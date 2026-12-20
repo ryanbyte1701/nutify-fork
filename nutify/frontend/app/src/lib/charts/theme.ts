@@ -3,6 +3,9 @@
  *
  * Canvas charts cannot use CSS variables directly, so colors are resolved from
  * the active document theme before they are passed to Chart.js/ApexCharts.
+ * Skins may set --chart-grid-color / --chart-tooltip-bg / --chart-tooltip-text
+ * (the Material 3 skin maps them to its tonal roles); otherwise the built-in
+ * fallbacks below apply, so classic and next render exactly as before.
  */
 
 export type ChartTheme = {
@@ -36,9 +39,45 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value && typeof value === 'object' && !Array.isArray(value))
 }
 
+const resolvedColorCache = new Map<string, string>()
+
+/**
+ * Custom properties come back unevaluated (e.g. `oklch(0.48 calc(...) 185)`
+ * from the Material 3 skin). Canvas/SVG chart libraries expect plain colors,
+ * so anything that is not already a hex/rgb/hsl literal is rasterised once
+ * through a 1x1 canvas and returned as rgba().
+ */
+function toPlainColor(value: string): string {
+  if (!/(oklch|oklab|color-mix|calc|var\(|lab\(|lch\(|color\()/i.test(value)) {
+    return value
+  }
+  const cached = resolvedColorCache.get(value)
+  if (cached) {
+    return cached
+  }
+  try {
+    const canvas = document.createElement('canvas')
+    canvas.width = 1
+    canvas.height = 1
+    const context = canvas.getContext('2d', { willReadFrequently: true })
+    if (!context) {
+      return value
+    }
+    context.clearRect(0, 0, 1, 1)
+    context.fillStyle = value
+    context.fillRect(0, 0, 1, 1)
+    const [r, g, b, a] = context.getImageData(0, 0, 1, 1).data
+    const plain = `rgba(${r}, ${g}, ${b}, ${Math.round((a / 255) * 1000) / 1000})`
+    resolvedColorCache.set(value, plain)
+    return plain
+  } catch {
+    return value
+  }
+}
+
 function readCssVar(style: CSSStyleDeclaration, name: string, fallback: string): string {
   const value = style.getPropertyValue(name).trim()
-  return value || fallback
+  return value ? toPlainColor(value) : fallback
 }
 
 function containsCssVar(value: unknown): boolean {
@@ -69,9 +108,9 @@ export function resolveChartTheme(): ChartTheme {
       mode,
       textColor: readCssVar(style, '--text-primary', '#0f172a'),
       mutedTextColor: readCssVar(style, '--text-secondary', '#475569'),
-      gridColor: 'rgba(15, 23, 42, 0.12)',
-      tooltipBackground: 'rgba(255, 255, 255, 0.96)',
-      tooltipTextColor: readCssVar(style, '--text-primary', '#0f172a'),
+      gridColor: readCssVar(style, '--chart-grid-color', 'rgba(15, 23, 42, 0.12)'),
+      tooltipBackground: readCssVar(style, '--chart-tooltip-bg', 'rgba(255, 255, 255, 0.96)'),
+      tooltipTextColor: readCssVar(style, '--chart-tooltip-text', readCssVar(style, '--text-primary', '#0f172a')),
     }
   }
 
@@ -79,9 +118,9 @@ export function resolveChartTheme(): ChartTheme {
     mode,
     textColor: readCssVar(style, '--text-primary', '#e6edf7'),
     mutedTextColor: readCssVar(style, '--text-secondary', '#b8c1d7'),
-    gridColor: 'rgba(255, 255, 255, 0.08)',
-    tooltipBackground: 'rgba(15, 23, 42, 0.92)',
-    tooltipTextColor: '#ffffff',
+    gridColor: readCssVar(style, '--chart-grid-color', 'rgba(255, 255, 255, 0.08)'),
+    tooltipBackground: readCssVar(style, '--chart-tooltip-bg', 'rgba(15, 23, 42, 0.92)'),
+    tooltipTextColor: readCssVar(style, '--chart-tooltip-text', '#ffffff'),
   }
 }
 

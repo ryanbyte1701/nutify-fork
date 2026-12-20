@@ -1,0 +1,2144 @@
+/*
+ * Material 3 (Material Design 3 Expressive) skin.
+ *
+ * Everything here is scoped to :root[data-ui-skin="material"]. The skin sits
+ * on top of the classic base styles (styles.css + the shared responsive and
+ * settings layers), so classic and next are untouched.
+ *
+ * Structure
+ *   1. Reference tokens: seed hue/chroma per accent (data-accent)
+ *   2. System tokens: tonal color roles (light + dark), shape, type, motion
+ *   3. Bridge: classic variables (--bg-primary, --text-primary, ...) -> roles
+ *   4. Base (body, focus, selection, scrollbars)
+ *   5. Navigation rail / bar, top app bar, page headers
+ *   6. Cards, buttons, text fields, selection controls, chips, tables
+ *   7. Tabs, menus, dialogs, settings layout, feature surfaces
+ *   8. Responsive + reduced motion
+ *
+ * Color roles are generated from the accent seed in OKLCH. The lightness
+ * steps approximate the HCT tones Material uses (T4 ... T100), so contrast
+ * pairs (primary/on-primary, *-container/on-*-container, surface/on-surface)
+ * keep M3's ratios for every accent. Status colors (online / on battery /
+ * alarm) are fixed custom roles that do not move with the accent.
+ *
+ * No web fonts are requested (the CSP blocks them): Roboto Flex / Google Sans
+ * are used only when already installed locally.
+ */
+
+/* ------------------------------------------------------------------ */
+/* 1. Reference tokens: accent seeds                                   */
+/* ------------------------------------------------------------------ */
+
+:root[data-ui-skin="material"] {
+  /* Seed: hue in OKLCH degrees + a chroma multiplier. */
+  --md-ref-hue: 185;          /* Nutify teal */
+  --md-ref-chroma: 1;
+  --md-ref-hue-tertiary: calc(var(--md-ref-hue) + 60);
+}
+
+:root[data-ui-skin="material"][data-accent="blue"]    { --md-ref-hue: 262; --md-ref-chroma: 1.05; }
+:root[data-ui-skin="material"][data-accent="violet"]  { --md-ref-hue: 295; --md-ref-chroma: 1.05; }
+:root[data-ui-skin="material"][data-accent="emerald"] { --md-ref-hue: 158; --md-ref-chroma: 1; }
+:root[data-ui-skin="material"][data-accent="amber"]   { --md-ref-hue: 72;  --md-ref-chroma: 0.95; }
+:root[data-ui-skin="material"][data-accent="rose"]    { --md-ref-hue: 12;  --md-ref-chroma: 1.05; }
+:root[data-ui-skin="material"][data-accent="slate"]   { --md-ref-hue: 255; --md-ref-chroma: 0.35; }
+
+/* ------------------------------------------------------------------ */
+/* 2. System tokens                                                    */
+/* ------------------------------------------------------------------ */
+
+/* ---- Light scheme ---- */
+:root[data-ui-skin="material"] {
+  --md-sys-color-primary: oklch(0.483 calc(0.125 * var(--md-ref-chroma)) var(--md-ref-hue));            /* T40 */
+  --md-sys-color-on-primary: oklch(1 0 0);                                                                 /* T100 */
+  --md-sys-color-primary-container: oklch(0.914 calc(0.07 * var(--md-ref-chroma)) var(--md-ref-hue));     /* T90 */
+  --md-sys-color-on-primary-container: oklch(0.31 calc(0.075 * var(--md-ref-chroma)) var(--md-ref-hue));  /* T20/30 */
+  --md-sys-color-secondary: oklch(0.483 calc(0.04 * var(--md-ref-chroma)) var(--md-ref-hue));
+  --md-sys-color-on-secondary: oklch(1 0 0);
+  --md-sys-color-secondary-container: oklch(0.914 calc(0.04 * var(--md-ref-chroma)) var(--md-ref-hue));
+  --md-sys-color-on-secondary-container: oklch(0.31 calc(0.035 * var(--md-ref-chroma)) var(--md-ref-hue));
+  --md-sys-color-tertiary: oklch(0.483 calc(0.09 * var(--md-ref-chroma)) var(--md-ref-hue-tertiary));
+  --md-sys-color-on-tertiary: oklch(1 0 0);
+  --md-sys-color-tertiary-container: oklch(0.914 calc(0.055 * var(--md-ref-chroma)) var(--md-ref-hue-tertiary));
+  --md-sys-color-on-tertiary-container: oklch(0.31 calc(0.06 * var(--md-ref-chroma)) var(--md-ref-hue-tertiary));
+
+  --md-sys-color-error: #ba1a1a;
+  --md-sys-color-on-error: #ffffff;
+  --md-sys-color-error-container: #ffdad6;
+  --md-sys-color-on-error-container: #93000a;
+
+  --md-sys-color-surface: oklch(0.983 0.005 var(--md-ref-hue));                   /* T98 */
+  --md-sys-color-surface-dim: oklch(0.89 0.008 var(--md-ref-hue));                /* T87 */
+  --md-sys-color-surface-bright: oklch(0.983 0.005 var(--md-ref-hue));
+  --md-sys-color-surface-container-lowest: oklch(1 0 0);                          /* T100 */
+  --md-sys-color-surface-container-low: oklch(0.966 0.007 var(--md-ref-hue));     /* T96 */
+  --md-sys-color-surface-container: oklch(0.948 0.009 var(--md-ref-hue));         /* T94 */
+  --md-sys-color-surface-container-high: oklch(0.931 0.01 var(--md-ref-hue));     /* T92 */
+  --md-sys-color-surface-container-highest: oklch(0.914 0.011 var(--md-ref-hue)); /* T90 */
+  --md-sys-color-on-surface: oklch(0.224 0.01 var(--md-ref-hue));                 /* T10 */
+  --md-sys-color-on-surface-variant: oklch(0.397 0.02 var(--md-ref-hue));         /* NV30 */
+  --md-sys-color-outline: oklch(0.569 0.02 var(--md-ref-hue));                    /* NV50 */
+  --md-sys-color-outline-variant: oklch(0.827 0.017 var(--md-ref-hue));           /* NV80 */
+  --md-sys-color-inverse-surface: oklch(0.31 0.01 var(--md-ref-hue));
+  --md-sys-color-inverse-on-surface: oklch(0.955 0.007 var(--md-ref-hue));
+  --md-sys-color-inverse-primary: oklch(0.827 calc(0.1 * var(--md-ref-chroma)) var(--md-ref-hue));
+  --md-sys-color-scrim: rgb(0 0 0 / 0.32);
+  --md-sys-color-shadow: rgb(0 0 0);
+
+  /* Custom (harmonised but fixed-hue) status roles. */
+  --md-custom-color-success: oklch(0.5 0.13 150);
+  --md-custom-color-on-success: #ffffff;
+  --md-custom-color-success-container: oklch(0.92 0.07 150);
+  --md-custom-color-on-success-container: oklch(0.3 0.08 150);
+  --md-custom-color-warning: oklch(0.55 0.12 70);
+  --md-custom-color-on-warning: #ffffff;
+  --md-custom-color-warning-container: oklch(0.93 0.07 85);
+  --md-custom-color-on-warning-container: oklch(0.34 0.08 65);
+  /* Status hues readable on inverse-surface (snackbars). */
+  --md-custom-color-inverse-success: oklch(0.8 0.14 150);
+  --md-custom-color-inverse-warning: oklch(0.84 0.13 80);
+  --md-custom-color-inverse-error: #ffb4ab;
+
+  /* Shape scale */
+  --md-sys-shape-corner-none: 0;
+  --md-sys-shape-corner-extra-small: 4px;
+  --md-sys-shape-corner-small: 8px;
+  --md-sys-shape-corner-medium: 12px;
+  --md-sys-shape-corner-large: 16px;
+  --md-sys-shape-corner-large-increased: 20px;
+  --md-sys-shape-corner-extra-large: 28px;
+  --md-sys-shape-corner-extra-large-increased: 32px;
+  --md-sys-shape-corner-full: 9999px;
+
+  /* State layer opacities */
+  --md-sys-state-hover: 8%;
+  --md-sys-state-focus: 10%;
+  --md-sys-state-pressed: 12%;
+  --md-sys-state-dragged: 16%;
+
+  /* Motion */
+  --md-sys-motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
+  --md-sys-motion-easing-emphasized: cubic-bezier(0.2, 0, 0, 1);
+  --md-sys-motion-easing-emphasized-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --md-sys-motion-easing-emphasized-accelerate: cubic-bezier(0.3, 0, 0.8, 0.15);
+  --md-sys-motion-duration-short: 150ms;
+  --md-sys-motion-duration-medium: 300ms;
+  --md-sys-motion-duration-long: 450ms;
+
+  /* Elevation (used sparingly: menus, dialogs, FAB) */
+  --md-sys-elevation-1: 0 1px 2px rgb(0 0 0 / 0.3), 0 1px 3px 1px rgb(0 0 0 / 0.15);
+  --md-sys-elevation-2: 0 1px 2px rgb(0 0 0 / 0.3), 0 2px 6px 2px rgb(0 0 0 / 0.15);
+  --md-sys-elevation-3: 0 1px 3px rgb(0 0 0 / 0.3), 0 4px 8px 3px rgb(0 0 0 / 0.15);
+
+  /* Typography */
+  --md-ref-typeface-brand: "Google Sans Flex", "Google Sans", "Roboto Flex", Roboto, "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --md-ref-typeface-plain: "Google Sans Text", "Roboto Flex", Roboto, "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --md-ref-typeface-mono: "Roboto Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+
+  /* Component aliases */
+  --m3-card: var(--md-sys-color-surface-container);
+  --m3-card-nested: var(--md-sys-color-surface-container-high);
+  --m3-field-height: 44px;
+  --m3-rail-width: 88px;
+}
+
+/* ---- Dark scheme ---- */
+:root[data-ui-skin="material"][data-theme="dark"] {
+  --md-sys-color-primary: oklch(0.827 calc(0.105 * var(--md-ref-chroma)) var(--md-ref-hue));             /* T80 */
+  --md-sys-color-on-primary: oklch(0.31 calc(0.07 * var(--md-ref-chroma)) var(--md-ref-hue));             /* T20 */
+  --md-sys-color-primary-container: oklch(0.397 calc(0.085 * var(--md-ref-chroma)) var(--md-ref-hue));    /* T30 */
+  --md-sys-color-on-primary-container: oklch(0.914 calc(0.065 * var(--md-ref-chroma)) var(--md-ref-hue)); /* T90 */
+  --md-sys-color-secondary: oklch(0.827 calc(0.04 * var(--md-ref-chroma)) var(--md-ref-hue));
+  --md-sys-color-on-secondary: oklch(0.31 calc(0.03 * var(--md-ref-chroma)) var(--md-ref-hue));
+  --md-sys-color-secondary-container: oklch(0.397 calc(0.035 * var(--md-ref-chroma)) var(--md-ref-hue));
+  --md-sys-color-on-secondary-container: oklch(0.914 calc(0.035 * var(--md-ref-chroma)) var(--md-ref-hue));
+  --md-sys-color-tertiary: oklch(0.827 calc(0.08 * var(--md-ref-chroma)) var(--md-ref-hue-tertiary));
+  --md-sys-color-on-tertiary: oklch(0.31 calc(0.06 * var(--md-ref-chroma)) var(--md-ref-hue-tertiary));
+  --md-sys-color-tertiary-container: oklch(0.397 calc(0.07 * var(--md-ref-chroma)) var(--md-ref-hue-tertiary));
+  --md-sys-color-on-tertiary-container: oklch(0.914 calc(0.05 * var(--md-ref-chroma)) var(--md-ref-hue-tertiary));
+
+  --md-sys-color-error: #ffb4ab;
+  --md-sys-color-on-error: #690005;
+  --md-sys-color-error-container: #93000a;
+  --md-sys-color-on-error-container: #ffdad6;
+
+  --md-sys-color-surface: oklch(0.188 0.008 var(--md-ref-hue));                   /* T6 */
+  --md-sys-color-surface-dim: oklch(0.188 0.008 var(--md-ref-hue));
+  --md-sys-color-surface-bright: oklch(0.36 0.012 var(--md-ref-hue));             /* T24 */
+  --md-sys-color-surface-container-lowest: oklch(0.164 0.007 var(--md-ref-hue));  /* T4 */
+  --md-sys-color-surface-container-low: oklch(0.224 0.01 var(--md-ref-hue));      /* T10 */
+  --md-sys-color-surface-container: oklch(0.241 0.011 var(--md-ref-hue));         /* T12 */
+  --md-sys-color-surface-container-high: oklch(0.284 0.012 var(--md-ref-hue));    /* T17 */
+  --md-sys-color-surface-container-highest: oklch(0.328 0.013 var(--md-ref-hue)); /* T22 */
+  --md-sys-color-on-surface: oklch(0.914 0.008 var(--md-ref-hue));                /* T90 */
+  --md-sys-color-on-surface-variant: oklch(0.827 0.017 var(--md-ref-hue));        /* NV80 */
+  --md-sys-color-outline: oklch(0.655 0.018 var(--md-ref-hue));                   /* NV60 */
+  --md-sys-color-outline-variant: oklch(0.397 0.018 var(--md-ref-hue));           /* NV30 */
+  --md-sys-color-inverse-surface: oklch(0.914 0.008 var(--md-ref-hue));
+  --md-sys-color-inverse-on-surface: oklch(0.31 0.01 var(--md-ref-hue));
+  --md-sys-color-inverse-primary: oklch(0.483 calc(0.125 * var(--md-ref-chroma)) var(--md-ref-hue));
+
+  --md-custom-color-success: oklch(0.8 0.14 150);
+  --md-custom-color-on-success: oklch(0.3 0.08 150);
+  --md-custom-color-success-container: oklch(0.38 0.08 150);
+  --md-custom-color-on-success-container: oklch(0.92 0.07 150);
+  --md-custom-color-warning: oklch(0.84 0.13 80);
+  --md-custom-color-on-warning: oklch(0.32 0.07 65);
+  --md-custom-color-warning-container: oklch(0.42 0.08 70);
+  --md-custom-color-on-warning-container: oklch(0.93 0.07 85);
+  --md-custom-color-inverse-success: oklch(0.5 0.13 150);
+  --md-custom-color-inverse-warning: oklch(0.55 0.12 70);
+  --md-custom-color-inverse-error: #ba1a1a;
+
+  color-scheme: dark;
+}
+
+/* ------------------------------------------------------------------ */
+/* 3. Bridge: classic variables -> M3 roles                            */
+/* ------------------------------------------------------------------ */
+
+:root[data-ui-skin="material"],
+:root[data-ui-skin="material"][data-theme="light"],
+:root[data-ui-skin="material"][data-theme="dark"] {
+  --bg-primary: var(--md-sys-color-surface);
+  --bg-main: var(--md-sys-color-surface);
+  --bg-secondary: var(--md-sys-color-surface-container-low);
+  --bg-tertiary: var(--md-sys-color-surface-container-high);
+  --bg-sidebar: var(--md-sys-color-surface);
+  --bg-card: var(--m3-card);
+  --card-bg: var(--m3-card);
+  --text-primary: var(--md-sys-color-on-surface);
+  --text-secondary: var(--md-sys-color-on-surface-variant);
+  --border-color: var(--md-sys-color-outline-variant);
+  --primary-color: var(--md-sys-color-primary);
+  --accent-color: var(--md-sys-color-primary);
+  --hover-bg: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
+  --card-shadow: none;
+  --shadow-sm: none;
+  --shadow-md: var(--md-sys-elevation-3);
+  --overlay-color: var(--md-sys-color-scrim);
+  --success-color: var(--md-custom-color-success);
+  --warning-color: var(--md-custom-color-warning);
+  --danger-color: var(--md-sys-color-error);
+
+  /* Classic topbar geometry: a solid top app bar band above the content. */
+  --topbar-top-offset: 0px;
+  --topbar-height: 80px;
+  --topbar-left-offset: var(--m3-rail-width);
+  --topbar-inline-padding: 0px;
+  --topbar-main-content-gap: 8px;
+  --topbar-container-padding-x: 0px;
+
+  /* Read by src/lib/charts/theme.ts (canvas/SVG charts). */
+  --chart-grid-color: var(--md-sys-color-outline-variant);
+  --chart-tooltip-bg: var(--md-sys-color-inverse-surface);
+  --chart-tooltip-text: var(--md-sys-color-inverse-on-surface);
+}
+
+/* ------------------------------------------------------------------ */
+/* 4. Base                                                             */
+/* ------------------------------------------------------------------ */
+
+html[data-ui-skin="material"] {
+  background: var(--md-sys-color-surface);
+}
+
+:root[data-ui-skin="material"] body {
+  color: var(--md-sys-color-on-surface);
+  font-family: var(--md-ref-typeface-plain);
+  font-size: 14px;
+  letter-spacing: 0.01em;
+  background: var(--md-sys-color-surface);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+:root[data-ui-skin="material"] button,
+:root[data-ui-skin="material"] input,
+:root[data-ui-skin="material"] select,
+:root[data-ui-skin="material"] textarea {
+  font-family: inherit;
+}
+
+:root[data-ui-skin="material"] button,
+:root[data-ui-skin="material"] a,
+:root[data-ui-skin="material"] input,
+:root[data-ui-skin="material"] select,
+:root[data-ui-skin="material"] textarea,
+:root[data-ui-skin="material"] summary {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* M3 focus indicator: 3dp, secondary, 2dp offset. */
+:root[data-ui-skin="material"] :focus-visible {
+  outline: 3px solid var(--md-sys-color-secondary);
+  outline-offset: 2px;
+}
+
+:root[data-ui-skin="material"] ::selection {
+  color: var(--md-sys-color-on-primary-container);
+  background: var(--md-sys-color-primary-container);
+}
+
+:root[data-ui-skin="material"] * {
+  scrollbar-color: var(--md-sys-color-outline-variant) transparent;
+  scrollbar-width: thin;
+}
+
+:root[data-ui-skin="material"] #root a:not([class]) {
+  color: var(--md-sys-color-primary);
+}
+
+:root[data-ui-skin="material"] #root code,
+:root[data-ui-skin="material"] #root pre {
+  font-family: var(--md-ref-typeface-mono);
+}
+
+:root[data-ui-skin="material"] #root pre {
+  color: var(--md-sys-color-on-surface);
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: var(--md-sys-color-surface-container-highest);
+}
+
+/* Page header, kicker and Home's header are hidden in classic; show them. */
+:root[data-ui-skin="material"] .page-kicker,
+:root[data-ui-skin="material"] .sidebar-mark {
+  display: block;
+}
+
+:root[data-ui-skin="material"] .page_header--next-only {
+  display: flex;
+}
+
+/* ------------------------------------------------------------------ */
+/* 5. Navigation rail, top app bar, page headers                       */
+/* ------------------------------------------------------------------ */
+
+:root[data-ui-skin="material"] #root .main-content,
+:root[data-ui-skin="material"][data-theme="dark"] #root .main-content {
+  margin-left: var(--m3-rail-width);
+  padding-right: 24px;
+  padding-bottom: 24px;
+  padding-left: 0;
+  background: var(--md-sys-color-surface);
+}
+
+:root[data-ui-skin="material"] #root .main-content > section,
+:root[data-ui-skin="material"] #root .main-content > div.page,
+:root[data-ui-skin="material"] #root .main-content > .events_container {
+  width: min(100%, 1560px);
+  margin-inline: auto;
+}
+
+:root[data-ui-skin="material"] #root .page,
+:root[data-ui-skin="material"][data-theme="light"] #root .page,
+:root[data-ui-skin="material"][data-theme="dark"] #root .page {
+  /* Align every page with the top app bar (the rail already provides the gutter). */
+  padding-right: 0;
+  padding-left: 0;
+  color: var(--md-sys-color-on-surface) !important;
+  border: 0;
+  background: transparent !important;
+}
+
+/* ---- Navigation rail ---- */
+:root[data-ui-skin="material"] #root .sidebar,
+:root[data-ui-skin="material"][data-theme="dark"] #root .sidebar,
+:root[data-ui-skin="material"][data-theme="light"] #root .sidebar {
+  width: var(--m3-rail-width);
+  padding-top: 12px;
+  border: 0;
+  background: var(--md-sys-color-surface);
+  box-shadow: none;
+}
+
+:root[data-ui-skin="material"] #root .sidebar-logo {
+  display: grid;
+  width: 56px;
+  height: 56px;
+  margin: 0 0 20px;
+  place-items: center;
+  border-radius: var(--md-sys-shape-corner-large);
+  color: var(--md-sys-color-on-primary-container);
+  background: var(--md-sys-color-primary-container);
+}
+
+:root[data-ui-skin="material"] #root .sidebar-mark {
+  color: inherit;
+  font-family: var(--md-ref-typeface-brand);
+  font-size: 1.5rem;
+  font-weight: 500;
+  line-height: 1;
+}
+
+:root[data-ui-skin="material"] #root .sidebar-nav {
+  gap: 4px;
+  padding: 0 0 16px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+:root[data-ui-skin="material"] #root .nav-item {
+  display: flex;
+  width: var(--m3-rail-width);
+  min-height: 56px;
+  padding: 0;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 4px;
+  color: var(--md-sys-color-on-surface-variant);
+  text-decoration: none;
+  border: 0;
+  border-radius: 0;
+  background: transparent !important;
+  transform: none !important;
+  transition: color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+
+/* The icon doubles as the pill-shaped active indicator. */
+:root[data-ui-skin="material"] #root .nav-item i {
+  display: grid;
+  width: 56px;
+  height: 32px;
+  flex: 0 0 auto;
+  place-items: center;
+  font-size: 1.05rem;
+  color: inherit;
+  border-radius: var(--md-sys-shape-corner-full);
+  transition:
+    background-color var(--md-sys-motion-duration-medium) var(--md-sys-motion-easing-emphasized),
+    box-shadow var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+
+:root[data-ui-skin="material"] #root .nav-item:hover i {
+  box-shadow: inset 0 0 0 100px color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-sys-state-hover), transparent);
+}
+
+:root[data-ui-skin="material"] #root .nav-item:active i {
+  box-shadow: inset 0 0 0 100px color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-sys-state-pressed), transparent);
+}
+
+:root[data-ui-skin="material"] #root .nav-item:focus-visible {
+  outline: 0;
+}
+
+:root[data-ui-skin="material"] #root .nav-item:focus-visible i {
+  outline: 3px solid var(--md-sys-color-secondary);
+  outline-offset: 2px;
+}
+
+:root[data-ui-skin="material"] #root .nav-item.active,
+:root[data-ui-skin="material"][data-theme="dark"] #root .nav-item.active {
+  color: var(--md-sys-color-on-surface) !important;
+}
+
+:root[data-ui-skin="material"] #root .nav-item.active i {
+  color: var(--md-sys-color-on-secondary-container) !important;
+  background: var(--md-sys-color-secondary-container);
+}
+
+:root[data-ui-skin="material"] #root .nav-item.active:hover i {
+  box-shadow: inset 0 0 0 100px color-mix(in srgb, var(--md-sys-color-on-secondary-container) var(--md-sys-state-hover), transparent);
+}
+
+:root[data-ui-skin="material"] #root .nav-item .nav-label,
+:root[data-ui-skin="material"] #root .nav-item:not(.active):hover .nav-label {
+  position: static;
+  max-width: calc(var(--m3-rail-width) - 8px);
+  padding: 0;
+  color: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  letter-spacing: 0.04em;
+  text-align: center;
+  white-space: normal;
+  opacity: 1;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  transform: none;
+}
+
+:root[data-ui-skin="material"] #root .nav-item.active .nav-label {
+  font-weight: 700;
+}
+
+/* Short windows: icon-only rail (labels stay available as title tooltips). */
+@media (min-width: 1025px) and (max-height: 760px) {
+  :root[data-ui-skin="material"] #root .nav-item {
+    min-height: 40px;
+  }
+
+  :root[data-ui-skin="material"] #root .nav-item .nav-label {
+    display: none;
+  }
+
+  :root[data-ui-skin="material"] #root .sidebar-logo {
+    width: 48px;
+    height: 48px;
+    margin-bottom: 12px;
+  }
+}
+
+/* ---- Top app bar ---- */
+:root[data-ui-skin="material"] #root .header_top {
+  padding: 0 24px 0 0;
+  background: var(--md-sys-color-surface) !important;
+}
+
+:root[data-ui-skin="material"] #root .header_top-status_container {
+  width: min(100%, 1560px);
+  margin-inline: auto;
+}
+
+:root[data-ui-skin="material"] #root .header_top-status_bar,
+:root[data-ui-skin="material"][data-theme="dark"] #root .header_top-status_bar {
+  min-height: 64px;
+  max-height: 64px;
+  padding: 8px 12px 8px 24px;
+  color: var(--md-sys-color-on-surface);
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-extra-large);
+  background: var(--md-sys-color-surface-container-high);
+  box-shadow: none;
+}
+
+:root[data-ui-skin="material"] #root .header_top-status_bar h3,
+:root[data-ui-skin="material"] #root .header_top-model {
+  color: var(--md-sys-color-on-surface);
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+:root[data-ui-skin="material"] #root .header_top-ups_info,
+:root[data-ui-skin="material"] #root .header_top-status_info h3,
+:root[data-ui-skin="material"] #root .header_top-battery,
+:root[data-ui-skin="material"] #root .header_top-load,
+:root[data-ui-skin="material"] #root .header_top-power {
+  border-color: var(--md-sys-color-outline-variant);
+}
+
+:root[data-ui-skin="material"] #root .header_top-status_info i {
+  color: var(--md-sys-color-primary);
+}
+
+:root[data-ui-skin="material"] #root .header_top-serial {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+:root[data-ui-skin="material"] #root .header_top-clock,
+:root[data-ui-skin="material"][data-theme="dark"] #root .header_top-clock {
+  color: var(--md-sys-color-on-surface-variant);
+  font-family: var(--md-ref-typeface-mono);
+  font-size: 0.85rem;
+}
+
+:root[data-ui-skin="material"] #root .header_top-clock i {
+  color: var(--md-sys-color-primary);
+}
+
+:root[data-ui-skin="material"] #root .header_top-system_stats,
+:root[data-ui-skin="material"] #root .header_top-system_stats * {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+:root[data-ui-skin="material"] #root .header_target_selector_button {
+  color: var(--md-sys-color-on-surface);
+  border-radius: var(--md-sys-shape-corner-small);
+}
+
+/* Standard icon buttons */
+:root[data-ui-skin="material"] #root .theme-toggle,
+:root[data-ui-skin="material"] #root .header_top-notify a,
+:root[data-ui-skin="material"] #root .header_top-settings a,
+:root[data-ui-skin="material"] #root .header_top-logout_btn {
+  display: inline-grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  color: var(--md-sys-color-on-surface-variant);
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: transparent;
+  transform: none !important;
+  transition: box-shadow var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+
+:root[data-ui-skin="material"] #root .theme-toggle i,
+:root[data-ui-skin="material"] #root .header_top-notify a i,
+:root[data-ui-skin="material"] #root .header_top-settings a i,
+:root[data-ui-skin="material"] #root .header_top-logout_btn i {
+  color: inherit;
+}
+
+:root[data-ui-skin="material"] #root .theme-toggle:hover,
+:root[data-ui-skin="material"] #root .header_top-notify a:hover,
+:root[data-ui-skin="material"] #root .header_top-settings a:hover,
+:root[data-ui-skin="material"] #root .header_top-logout_btn:hover {
+  box-shadow: inset 0 0 0 40px color-mix(in srgb, var(--md-sys-color-on-surface-variant) var(--md-sys-state-hover), transparent);
+}
+
+:root[data-ui-skin="material"] #root .theme-toggle:active,
+:root[data-ui-skin="material"] #root .header_top-notify a:active,
+:root[data-ui-skin="material"] #root .header_top-settings a:active,
+:root[data-ui-skin="material"] #root .header_top-logout_btn:active {
+  box-shadow: inset 0 0 0 40px color-mix(in srgb, var(--md-sys-color-on-surface-variant) var(--md-sys-state-pressed), transparent);
+}
+
+:root[data-ui-skin="material"] #root .theme-toggle[aria-expanded="true"] {
+  color: var(--md-sys-color-on-secondary-container);
+  background: var(--md-sys-color-secondary-container);
+}
+
+:root[data-ui-skin="material"] #root .header_top-notify a.has-alert i {
+  color: var(--md-sys-color-error);
+}
+
+:root[data-ui-skin="material"] #root .header_top-notify a.has-warning i {
+  color: var(--md-custom-color-warning);
+}
+
+/* ---- Page headers (headline + tonal hero) ---- */
+:root[data-ui-skin="material"] #root .page_header,
+:root[data-ui-skin="material"] #root .events_header {
+  position: relative;
+  display: flex;
+  min-height: 136px;
+  margin: 0 0 16px;
+  padding: 28px 32px;
+  overflow: hidden;
+  isolation: isolate;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 24px;
+  color: var(--md-sys-color-on-primary-container);
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-extra-large);
+  background: var(--md-sys-color-primary-container);
+  box-shadow: none;
+}
+
+/* Expressive decorative shapes: a soft circle and a pill, in tone. */
+:root[data-ui-skin="material"] #root .page_header::after,
+:root[data-ui-skin="material"] #root .events_header::after {
+  position: absolute;
+  z-index: -1;
+  top: -64px;
+  right: -40px;
+  width: 260px;
+  height: 260px;
+  content: "";
+  pointer-events: none;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--md-sys-color-primary) 16%, transparent);
+}
+
+:root[data-ui-skin="material"] #root .page_header::before,
+:root[data-ui-skin="material"] #root .events_header::before {
+  position: absolute;
+  z-index: -1;
+  right: 150px;
+  bottom: -46px;
+  width: 180px;
+  height: 92px;
+  content: "";
+  pointer-events: none;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: color-mix(in srgb, var(--md-sys-color-tertiary) 14%, transparent);
+  transform: rotate(-18deg);
+}
+
+:root[data-ui-skin="material"] #root .page-header-orbit {
+  display: none;
+}
+
+:root[data-ui-skin="material"] #root .page_title,
+:root[data-ui-skin="material"] #root .page_actions,
+:root[data-ui-skin="material"] #root .events_title,
+:root[data-ui-skin="material"] #root .events_actions {
+  position: relative;
+  z-index: 1;
+}
+
+:root[data-ui-skin="material"] #root .page-kicker {
+  margin-bottom: 8px;
+  color: var(--md-sys-color-on-primary-container);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  opacity: 0.82;
+}
+
+:root[data-ui-skin="material"] #root .page_title h1,
+:root[data-ui-skin="material"][data-theme="dark"] #root .page_title h1,
+:root[data-ui-skin="material"] #root .events_title {
+  margin: 0 0 4px;
+  color: var(--md-sys-color-on-primary-container) !important;
+  font-family: var(--md-ref-typeface-brand);
+  font-size: clamp(28px, 3vw, 45px);
+  font-weight: 400;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+
+:root[data-ui-skin="material"] #root .page_subtitle,
+:root[data-ui-skin="material"] #root .page_header p {
+  max-width: 760px;
+  margin: 0;
+  color: color-mix(in srgb, var(--md-sys-color-on-primary-container) 82%, transparent) !important;
+  font-size: 16px;
+  line-height: 24px;
+  letter-spacing: 0.01em;
+}
+
+:root[data-ui-skin="material"] #root .page_actions,
+:root[data-ui-skin="material"] #root .events_actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* ------------------------------------------------------------------ */
+/* 6. Cards                                                            */
+/* ------------------------------------------------------------------ */
+
+:root[data-ui-skin="material"] #root .stat_card,
+:root[data-ui-skin="material"] #root .chart_card,
+:root[data-ui-skin="material"] #root .combined_card,
+:root[data-ui-skin="material"] #root .options_card,
+:root[data-ui-skin="material"] #root .card-base,
+:root[data-ui-skin="material"] #root .table_info_card,
+:root[data-ui-skin="material"] #root .events_filters,
+:root[data-ui-skin="material"] #root .events_table_container,
+:root[data-ui-skin="material"] #root .ups_info_card,
+:root[data-ui-skin="material"] #root .command-card,
+:root[data-ui-skin="material"] #root .rw-variable-card,
+:root[data-ui-skin="material"] #root .options_notification_card,
+:root[data-ui-skin="material"][data-theme="dark"] #root .stat_card,
+:root[data-ui-skin="material"][data-theme="dark"] #root .chart_card,
+:root[data-ui-skin="material"][data-theme="dark"] #root .combined_card,
+:root[data-ui-skin="material"][data-theme="dark"] #root .options_card,
+:root[data-ui-skin="material"][data-theme="dark"] #root .table_info_card,
+:root[data-ui-skin="material"][data-theme="dark"] #root .options_notification_card {
+  color: var(--md-sys-color-on-surface) !important;
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-large-increased);
+  background: var(--m3-card);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+:root[data-ui-skin="material"] #root .stat_card {
+  position: relative;
+  min-height: 132px;
+  padding: 20px;
+  align-items: flex-start;
+  gap: 16px;
+  overflow: hidden;
+  transition: background-color var(--md-sys-motion-duration-medium) var(--md-sys-motion-easing-emphasized);
+}
+
+:root[data-ui-skin="material"] #root .stat_card:hover {
+  transform: none;
+  background: var(--md-sys-color-surface-container-high);
+}
+
+:root[data-ui-skin="material"] #root .stat_card .stat-icon,
+:root[data-ui-skin="material"][data-theme="dark"] #root .stat_card .stat-icon {
+  display: grid;
+  width: 48px;
+  min-width: 48px;
+  height: 48px;
+  margin: 0;
+  place-items: center;
+  color: var(--md-sys-color-on-primary-container);
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--md-sys-color-primary-container);
+}
+
+:root[data-ui-skin="material"] #root .stat_card .stat-icon i {
+  color: inherit !important;
+}
+
+:root[data-ui-skin="material"] #root .stat_card .stat-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+:root[data-ui-skin="material"] #root .stat_card .stat-content {
+  min-width: 0;
+  text-align: left;
+}
+
+:root[data-ui-skin="material"] #root .stat_card .stat-content .stat-header {
+  align-items: flex-start;
+  justify-content: flex-start;
+  text-align: left;
+}
+
+:root[data-ui-skin="material"] #root .stat_card .stat-label,
+:root[data-ui-skin="material"][data-theme="dark"] #root .stat_card .stat-label {
+  color: var(--md-sys-color-on-surface-variant) !important;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  letter-spacing: 0.01em;
+  text-transform: none;
+}
+
+:root[data-ui-skin="material"] #root .stat_card .selected-period,
+:root[data-ui-skin="material"][data-theme="dark"] #root .stat_card .selected-period {
+  color: var(--md-sys-color-primary) !important;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+  letter-spacing: 0.05em;
+}
+
+:root[data-ui-skin="material"] #root .stat_card .stat-value,
+:root[data-ui-skin="material"][data-theme="dark"] #root .stat_card .stat-value {
+  color: var(--md-sys-color-on-surface) !important;
+  font-family: var(--md-ref-typeface-brand);
+  font-size: clamp(24px, 2.3vw, 36px);
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: 0;
+}
+
+:root[data-ui-skin="material"] #root .stat-detail,
+:root[data-ui-skin="material"] #root .stat-row-label,
+:root[data-ui-skin="material"] #root .card_subtitle {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+:root[data-ui-skin="material"] #root .stat-row-value {
+  color: var(--md-sys-color-on-surface);
+  font-weight: 500;
+}
+
+:root[data-ui-skin="material"] #root .chart_card,
+:root[data-ui-skin="material"] #root .combined_card,
+:root[data-ui-skin="material"] #root .options_card,
+:root[data-ui-skin="material"] #root .card-base {
+  padding: 24px;
+}
+
+:root[data-ui-skin="material"] #root .chart_header,
+:root[data-ui-skin="material"] #root .combined_header,
+:root[data-ui-skin="material"] #root .card_header {
+  margin-bottom: 16px;
+  padding-bottom: 0;
+  border: 0;
+}
+
+:root[data-ui-skin="material"] #root .chart_header h2,
+:root[data-ui-skin="material"] #root .combined_header h2,
+:root[data-ui-skin="material"] #root .card_header h2,
+:root[data-ui-skin="material"] #root .options_card h2,
+:root[data-ui-skin="material"] #root .card-base h2 {
+  margin: 0;
+  color: var(--md-sys-color-on-surface);
+  font-family: var(--md-ref-typeface-brand);
+  font-size: 22px;
+  font-weight: 400;
+  line-height: 28px;
+  letter-spacing: 0;
+}
+
+:root[data-ui-skin="material"] #root .options_card h3,
+:root[data-ui-skin="material"] #root .card-base h3 {
+  color: var(--md-sys-color-on-surface);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 24px;
+  letter-spacing: 0.01em;
+}
+
+:root[data-ui-skin="material"] #root .chart_header h2 i,
+:root[data-ui-skin="material"] #root .combined_header h2 i,
+:root[data-ui-skin="material"] #root .card_header h2 i,
+:root[data-ui-skin="material"] #root .options_card h2 i {
+  color: var(--md-sys-color-primary);
+}
+
+:root[data-ui-skin="material"] #root .chart_container {
+  border-radius: var(--md-sys-shape-corner-medium);
+}
+
+/* Nested surfaces inside cards step up one container tier. */
+:root[data-ui-skin="material"] #root .options_checkbox_item,
+:root[data-ui-skin="material"] #root .schedule-item,
+:root[data-ui-skin="material"] #root .alert-item,
+:root[data-ui-skin="material"] #root .tables_grid,
+:root[data-ui-skin="material"] #root .ntp-status-grid > div,
+:root[data-ui-skin="material"][data-theme="dark"] #root .schedule-item,
+:root[data-ui-skin="material"][data-theme="dark"] #root .alert-item,
+:root[data-ui-skin="material"][data-theme="dark"] #root .tables_grid {
+  color: var(--md-sys-color-on-surface);
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: var(--m3-card-nested);
+}
+
+/* ------------------------------------------------------------------ */
+/* Buttons: filled, tonal, outlined, text + state layers               */
+/* ------------------------------------------------------------------ */
+
+:root[data-ui-skin="material"] #root .options_btn,
+:root[data-ui-skin="material"] #root .btn-primary,
+:root[data-ui-skin="material"] #root .btn-secondary,
+:root[data-ui-skin="material"] #root .database_action_btn,
+:root[data-ui-skin="material"] #root .action-button,
+:root[data-ui-skin="material"] #root .upscmd_btn,
+:root[data-ui-skin="material"] #root .event_action_btn,
+:root[data-ui-skin="material"] #root .execute-button,
+:root[data-ui-skin="material"] #root .scan-button,
+:root[data-ui-skin="material"] #root .save-btn,
+:root[data-ui-skin="material"] #root .btn-text,
+:root[data-ui-skin="material"] #root button.auth-action,
+:root[data-ui-skin="material"][data-theme="dark"] #root .btn-primary,
+:root[data-ui-skin="material"][data-theme="dark"] #root .database_action_btn {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 24px;
+  font-family: var(--md-ref-typeface-plain);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  white-space: nowrap;
+  border-radius: var(--md-sys-shape-corner-full) !important;
+  cursor: pointer;
+  transform: none !important;
+  transition:
+    box-shadow var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+    background-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+    border-radius var(--md-sys-motion-duration-medium) var(--md-sys-motion-easing-emphasized);
+}
+
+:root[data-ui-skin="material"] #root .options_btn:has(> i:first-child),
+:root[data-ui-skin="material"] #root .btn-primary:has(> i:first-child),
+:root[data-ui-skin="material"] #root .btn-secondary:has(> i:first-child) {
+  padding-left: 16px;
+}
+
+/* Outlined (default for un-modified buttons) */
+:root[data-ui-skin="material"] #root .options_btn,
+:root[data-ui-skin="material"] #root .database_action_btn,
+:root[data-ui-skin="material"] #root .action-button,
+:root[data-ui-skin="material"] #root .upscmd_btn,
+:root[data-ui-skin="material"] #root .event_action_btn,
+:root[data-ui-skin="material"] #root .scan-button,
+:root[data-ui-skin="material"] #root button.auth-action,
+:root[data-ui-skin="material"][data-theme="dark"] #root .database_action_btn {
+  color: var(--md-sys-color-primary) !important;
+  border: 1px solid var(--md-sys-color-outline) !important;
+  background: transparent !important;
+}
+
+/* Filled */
+:root[data-ui-skin="material"] #root .options_btn_primary,
+:root[data-ui-skin="material"] #root .btn-primary,
+:root[data-ui-skin="material"] #root .upscmd_btn-primary,
+:root[data-ui-skin="material"] #root .execute-button,
+:root[data-ui-skin="material"] #root .save-btn,
+:root[data-ui-skin="material"] #root .auth-action-primary,
+:root[data-ui-skin="material"][data-theme="dark"] #root .btn-primary {
+  color: var(--md-sys-color-on-primary) !important;
+  border: 0 !important;
+  background: var(--md-sys-color-primary) !important;
+}
+
+/* Filled tonal */
+:root[data-ui-skin="material"] #root .options_btn_secondary,
+:root[data-ui-skin="material"] #root .btn-secondary,
+:root[data-ui-skin="material"] #root .upscmd_btn-secondary,
+:root[data-ui-skin="material"][data-theme="dark"] #root .options_btn_secondary {
+  color: var(--md-sys-color-on-secondary-container) !important;
+  border: 0 !important;
+  background: var(--md-sys-color-secondary-container) !important;
+}
+
+/* Error (filled) */
+:root[data-ui-skin="material"] #root .options_btn_danger,
+:root[data-ui-skin="material"] #root .upscmd_btn-danger,
+:root[data-ui-skin="material"] #root .btn-danger {
+  color: var(--md-sys-color-on-error) !important;
+  border: 0 !important;
+  background: var(--md-sys-color-error) !important;
+}
+
+/* Text */
+:root[data-ui-skin="material"] #root .btn-text {
+  padding: 0 12px;
+  color: var(--md-sys-color-primary) !important;
+  border: 0 !important;
+  background: transparent !important;
+}
+
+:root[data-ui-skin="material"] #root .options_btn_small,
+:root[data-ui-skin="material"] #root .btn-small {
+  min-height: 32px;
+  padding: 0 16px;
+  font-size: 13px;
+}
+
+:root[data-ui-skin="material"] #root .options_btn i,
+:root[data-ui-skin="material"] #root .btn-primary i,
+:root[data-ui-skin="material"] #root .btn-secondary i {
+  color: inherit;
+  font-size: 0.95em;
+}
+
+/* State layers: inset shadow painted in the content color. */
+:root[data-ui-skin="material"] #root .options_btn:hover:not(:disabled),
+:root[data-ui-skin="material"] #root .btn-primary:hover:not(:disabled),
+:root[data-ui-skin="material"] #root .btn-secondary:hover:not(:disabled),
+:root[data-ui-skin="material"] #root .database_action_btn:hover:not(:disabled),
+:root[data-ui-skin="material"] #root .action-button:hover:not(:disabled),
+:root[data-ui-skin="material"] #root .upscmd_btn:hover:not(:disabled),
+:root[data-ui-skin="material"] #root .event_action_btn:hover:not(:disabled),
+:root[data-ui-skin="material"] #root .execute-button:hover:not(:disabled),
+:root[data-ui-skin="material"] #root .scan-button:hover:not(:disabled),
+:root[data-ui-skin="material"] #root .save-btn:hover:not(:disabled),
+:root[data-ui-skin="material"] #root .btn-text:hover:not(:disabled),
+:root[data-ui-skin="material"] #root button.auth-action:hover:not(:disabled) {
+  box-shadow: inset 0 0 0 100px color-mix(in srgb, currentColor var(--md-sys-state-hover), transparent);
+}
+
+:root[data-ui-skin="material"] #root .options_btn:focus-visible,
+:root[data-ui-skin="material"] #root .btn-primary:focus-visible,
+:root[data-ui-skin="material"] #root .btn-secondary:focus-visible,
+:root[data-ui-skin="material"] #root .database_action_btn:focus-visible,
+:root[data-ui-skin="material"] #root .action-button:focus-visible,
+:root[data-ui-skin="material"] #root .upscmd_btn:focus-visible,
+:root[data-ui-skin="material"] #root .btn-text:focus-visible {
+  box-shadow: inset 0 0 0 100px color-mix(in srgb, currentColor var(--md-sys-state-focus), transparent);
+}
+
+:root[data-ui-skin="material"] #root .options_btn:active:not(:disabled),
+:root[data-ui-skin="material"] #root .btn-primary:active:not(:disabled),
+:root[data-ui-skin="material"] #root .btn-secondary:active:not(:disabled),
+:root[data-ui-skin="material"] #root .database_action_btn:active:not(:disabled),
+:root[data-ui-skin="material"] #root .action-button:active:not(:disabled),
+:root[data-ui-skin="material"] #root .upscmd_btn:active:not(:disabled),
+:root[data-ui-skin="material"] #root .execute-button:active:not(:disabled),
+:root[data-ui-skin="material"] #root .btn-text:active:not(:disabled) {
+  /* Expressive: pressed buttons morph toward a squarer shape. */
+  border-radius: var(--md-sys-shape-corner-medium) !important;
+  box-shadow: inset 0 0 0 100px color-mix(in srgb, currentColor var(--md-sys-state-pressed), transparent);
+}
+
+:root[data-ui-skin="material"] #root button:disabled,
+:root[data-ui-skin="material"] #root .options_btn:disabled,
+:root[data-ui-skin="material"] #root .btn-primary:disabled {
+  color: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent) !important;
+  border-color: color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent) !important;
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent) !important;
+  box-shadow: none !important;
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+:root[data-ui-skin="material"] #root .options_btn:not(.options_btn_primary):not(.options_btn_secondary):not(.options_btn_danger):disabled {
+  background: transparent !important;
+}
+
+/* ------------------------------------------------------------------ */
+/* Outlined text fields                                                */
+/* ------------------------------------------------------------------ */
+
+:root[data-ui-skin="material"] #root input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]),
+:root[data-ui-skin="material"] #root select,
+:root[data-ui-skin="material"] #root textarea,
+:root[data-ui-skin="material"] #root .input-base,
+:root[data-ui-skin="material"] #root .options_input,
+:root[data-ui-skin="material"] #root .date-picker,
+:root[data-ui-skin="material"][data-theme="dark"] #root .options_input,
+:root[data-ui-skin="material"][data-theme="dark"] #root .events_filter_group select,
+:root[data-ui-skin="material"][data-theme="dark"] #root .events_filter_group input {
+  min-height: var(--m3-field-height);
+  box-sizing: border-box;
+  color: var(--md-sys-color-on-surface);
+  font-size: 14px;
+  letter-spacing: 0.02em;
+  caret-color: var(--md-sys-color-primary);
+  border: 1px solid var(--md-sys-color-outline);
+  border-radius: var(--md-sys-shape-corner-extra-small);
+  outline: 0;
+  background-color: transparent;
+  box-shadow: none;
+  transition:
+    border-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard),
+    box-shadow var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+
+:root[data-ui-skin="material"] #root textarea {
+  padding: 12px 16px;
+}
+
+:root[data-ui-skin="material"] #root select option {
+  color: var(--md-sys-color-on-surface);
+  background: var(--md-sys-color-surface-container);
+}
+
+:root[data-ui-skin="material"] #root input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):hover:not(:focus):not(:disabled),
+:root[data-ui-skin="material"] #root select:hover:not(:focus):not(:disabled),
+:root[data-ui-skin="material"] #root textarea:hover:not(:focus):not(:disabled) {
+  border-color: var(--md-sys-color-on-surface);
+}
+
+/* Focused: 2dp primary outline (1dp border + 1dp inset ring, no layout shift). */
+:root[data-ui-skin="material"] #root input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
+:root[data-ui-skin="material"] #root select:focus,
+:root[data-ui-skin="material"] #root textarea:focus,
+:root[data-ui-skin="material"] #root .input-base:focus,
+:root[data-ui-skin="material"] #root .options_input:focus {
+  border-color: var(--md-sys-color-primary);
+  outline: 0;
+  box-shadow: inset 0 0 0 1px var(--md-sys-color-primary);
+}
+
+:root[data-ui-skin="material"] #root input:invalid:not(:placeholder-shown):not(:focus),
+:root[data-ui-skin="material"] #root input[aria-invalid="true"] {
+  border-color: var(--md-sys-color-error);
+}
+
+:root[data-ui-skin="material"] #root input:disabled,
+:root[data-ui-skin="material"] #root select:disabled,
+:root[data-ui-skin="material"] #root textarea:disabled {
+  color: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
+  border-color: color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent);
+}
+
+:root[data-ui-skin="material"] #root input::placeholder,
+:root[data-ui-skin="material"] #root textarea::placeholder {
+  color: var(--md-sys-color-on-surface-variant);
+  opacity: 0.8;
+}
+
+:root[data-ui-skin="material"] #root label,
+:root[data-ui-skin="material"] #root .field-label,
+:root[data-ui-skin="material"] #root .options_form_label {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+/* Selection controls */
+:root[data-ui-skin="material"] #root input[type="checkbox"],
+:root[data-ui-skin="material"] #root input[type="radio"],
+:root[data-ui-skin="material"] #root input[type="range"],
+:root[data-ui-skin="material"] #root progress {
+  accent-color: var(--md-sys-color-primary);
+}
+
+:root[data-ui-skin="material"] #root input[type="checkbox"],
+:root[data-ui-skin="material"] #root input[type="radio"] {
+  width: 18px;
+  height: 18px;
+}
+
+/* M3 switch: 52x32 track, 16dp thumb (off) growing to 24dp (on). */
+:root[data-ui-skin="material"] #root .toggle-switch {
+  width: 52px;
+  height: 32px;
+  flex: 0 0 auto;
+}
+
+:root[data-ui-skin="material"] #root .toggle-switch .toggle-label,
+:root[data-ui-skin="material"][data-theme="dark"] #root .toggle-switch .toggle-label {
+  box-sizing: border-box;
+  border: 2px solid var(--md-sys-color-outline);
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-surface-container-highest);
+  transition:
+    background-color var(--md-sys-motion-duration-medium) var(--md-sys-motion-easing-emphasized),
+    border-color var(--md-sys-motion-duration-medium) var(--md-sys-motion-easing-emphasized);
+}
+
+:root[data-ui-skin="material"] #root .toggle-switch .toggle-label .toggle-inner,
+:root[data-ui-skin="material"][data-theme="dark"] #root .toggle-switch .toggle-label .toggle-inner {
+  top: 6px;
+  bottom: auto;
+  left: 6px;
+  width: 16px;
+  height: 16px;
+  opacity: 1;
+  background: var(--md-sys-color-outline);
+  transform: none;
+  transition:
+    left var(--md-sys-motion-duration-medium) var(--md-sys-motion-easing-emphasized),
+    width var(--md-sys-motion-duration-medium) var(--md-sys-motion-easing-emphasized),
+    height var(--md-sys-motion-duration-medium) var(--md-sys-motion-easing-emphasized),
+    top var(--md-sys-motion-duration-medium) var(--md-sys-motion-easing-emphasized),
+    background-color var(--md-sys-motion-duration-medium) var(--md-sys-motion-easing-emphasized);
+}
+
+:root[data-ui-skin="material"] #root .toggle-switch .toggle-switch-text-on,
+:root[data-ui-skin="material"] #root .toggle-switch .toggle-switch-text-off {
+  display: none;
+}
+
+:root[data-ui-skin="material"] #root .toggle-switch .toggle-input:checked + .toggle-label {
+  border-color: var(--md-sys-color-primary);
+  background: var(--md-sys-color-primary);
+}
+
+:root[data-ui-skin="material"] #root .toggle-switch .toggle-input:checked + .toggle-label .toggle-inner {
+  top: 2px;
+  left: 22px;
+  width: 24px;
+  height: 24px;
+  background: var(--md-sys-color-on-primary);
+  transform: none;
+}
+
+:root[data-ui-skin="material"] #root .toggle-switch .toggle-input:focus-visible + .toggle-label {
+  outline: 3px solid var(--md-sys-color-secondary);
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Chips, badges, segmented buttons                                    */
+/* ------------------------------------------------------------------ */
+
+:root[data-ui-skin="material"] #root .event_badge,
+:root[data-ui-skin="material"] #root .status-badge,
+:root[data-ui-skin="material"] #root .insight_badge,
+:root[data-ui-skin="material"] #root .default-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  padding: 2px 10px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  letter-spacing: 0.04em;
+  border-radius: var(--md-sys-shape-corner-small);
+}
+
+/* Assist chip: the date range trigger */
+:root[data-ui-skin="material"] #root .date-range-btn,
+:root[data-ui-skin="material"][data-theme="dark"] #root .date-range-btn {
+  min-height: 32px;
+  padding: 0 16px;
+  color: var(--md-sys-color-on-surface) !important;
+  font-size: 14px;
+  font-weight: 500;
+  border: 1px solid var(--md-sys-color-outline-variant) !important;
+  border-radius: var(--md-sys-shape-corner-small);
+  background: transparent !important;
+}
+
+:root[data-ui-skin="material"] #root .date-range-btn i {
+  color: var(--md-sys-color-primary);
+}
+
+:root[data-ui-skin="material"] #root .date-range-btn:hover {
+  box-shadow: inset 0 0 0 100px color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-sys-state-hover), transparent);
+}
+
+/* Segmented buttons: chart time windows */
+:root[data-ui-skin="material"] #root .chart-window-picker {
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid var(--md-sys-color-outline);
+  border-radius: var(--md-sys-shape-corner-full);
+  background: transparent;
+}
+
+:root[data-ui-skin="material"] #root .chart-window-picker button {
+  min-width: 48px;
+  min-height: 36px;
+  padding: 0 14px;
+  color: var(--md-sys-color-on-surface);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  border: 0;
+  border-left: 1px solid var(--md-sys-color-outline);
+  border-radius: 0;
+  background: transparent;
+  transition: background-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+
+:root[data-ui-skin="material"] #root .chart-window-picker button:first-child {
+  border-left: 0;
+}
+
+:root[data-ui-skin="material"] #root .chart-window-picker button:hover {
+  box-shadow: inset 0 0 0 100px color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-sys-state-hover), transparent);
+}
+
+:root[data-ui-skin="material"] #root .chart-window-picker button.active,
+:root[data-ui-skin="material"][data-theme="dark"] #root .chart-window-picker button.active {
+  color: var(--md-sys-color-on-secondary-container);
+  background: var(--md-sys-color-secondary-container);
+}
+
+/* ------------------------------------------------------------------ */
+/* Tables                                                              */
+/* ------------------------------------------------------------------ */
+
+:root[data-ui-skin="material"] #root table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  color: var(--md-sys-color-on-surface);
+}
+
+:root[data-ui-skin="material"] #root table thead th,
+:root[data-ui-skin="material"][data-theme="dark"] #root table thead th {
+  padding: 14px 16px;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  text-align: left;
+  text-transform: none;
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+  background: transparent;
+}
+
+:root[data-ui-skin="material"] #root table tbody td {
+  padding: 14px 16px;
+  color: var(--md-sys-color-on-surface);
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+}
+
+:root[data-ui-skin="material"] #root table tbody tr {
+  background: transparent;
+  transition: background-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+
+:root[data-ui-skin="material"] #root table tbody tr:hover,
+:root[data-ui-skin="material"][data-theme="dark"] #root table tbody tr:hover {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-sys-state-hover), transparent);
+}
+
+:root[data-ui-skin="material"] #root table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+:root[data-ui-skin="material"] #root .multi_ups_table_wrapper,
+:root[data-ui-skin="material"] #root .ups_info_table_wrapper,
+:root[data-ui-skin="material"] #root .scheduler-table-wrapper,
+:root[data-ui-skin="material"] #root .users-table-wrapper,
+:root[data-ui-skin="material"] #root .alerts-matrix-wrapper,
+:root[data-ui-skin="material"] #root .events-matrix-wrapper {
+  overflow: auto;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-medium);
+}
+
+/* ------------------------------------------------------------------ */
+/* Empty states, alerts                                                */
+/* ------------------------------------------------------------------ */
+
+:root[data-ui-skin="material"] #root .empty-state,
+:root[data-ui-skin="material"] #root .no-events,
+:root[data-ui-skin="material"] #root .no-alerts,
+:root[data-ui-skin="material"] #root .no-schedules,
+:root[data-ui-skin="material"] #root .no-data {
+  color: var(--md-sys-color-on-surface-variant);
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--md-sys-color-surface-container-low);
+}
+
+:root[data-ui-skin="material"] #root .alert,
+:root[data-ui-skin="material"] #root .options_alert {
+  border-radius: var(--md-sys-shape-corner-medium);
+}
+
+:root[data-ui-skin="material"] #root .alert-error,
+:root[data-ui-skin="material"] #root .options_alert_danger {
+  color: var(--md-sys-color-on-error-container);
+  border-color: transparent;
+  background: var(--md-sys-color-error-container);
+}
+
+:root[data-ui-skin="material"] #root .alert-warning {
+  color: var(--md-custom-color-on-warning-container);
+  border-color: transparent;
+  background: var(--md-custom-color-warning-container);
+}
+
+:root[data-ui-skin="material"] #root .alert-success {
+  color: var(--md-custom-color-on-success-container);
+  border-color: transparent;
+  background: var(--md-custom-color-success-container);
+}
+
+:root[data-ui-skin="material"] #root .alert-info,
+:root[data-ui-skin="material"] #root .options_alert_info {
+  color: var(--md-sys-color-on-secondary-container);
+  border-color: transparent;
+  background: var(--md-sys-color-secondary-container);
+}
+
+/* ------------------------------------------------------------------ */
+/* 7. Tabs                                                             */
+/* ------------------------------------------------------------------ */
+
+:root[data-ui-skin="material"] #root .options_tabs {
+  display: flex;
+  gap: 0;
+  margin-bottom: 16px;
+  padding: 0;
+  overflow-x: auto;
+  border: 0;
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+:root[data-ui-skin="material"] #root .options_tab_button {
+  position: relative;
+  display: inline-flex;
+  min-height: 48px;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 14px;
+  font-weight: 500;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+:root[data-ui-skin="material"] #root .options_tab_button:hover {
+  color: var(--md-sys-color-on-surface);
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-sys-state-hover), transparent);
+}
+
+:root[data-ui-skin="material"] #root .options_tab_button.active {
+  color: var(--md-sys-color-primary);
+  background: transparent;
+}
+
+:root[data-ui-skin="material"] #root .options_tab_button.active::after {
+  position: absolute;
+  right: 12px;
+  bottom: 0;
+  left: 12px;
+  height: 3px;
+  content: "";
+  border-radius: 3px 3px 0 0;
+  background: var(--md-sys-color-primary);
+}
+
+/* Secondary navigation groups -> connected button group */
+:root[data-ui-skin="material"] #root .options_subtabs,
+:root[data-ui-skin="material"] #root .notification-tabs,
+:root[data-ui-skin="material"] #root .config-tabs,
+:root[data-ui-skin="material"] #root .provision-tabs,
+:root[data-ui-skin="material"] #root .provider_tabs_buttons {
+  gap: 4px;
+  padding: 4px;
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-surface-container-high);
+}
+
+:root[data-ui-skin="material"] #root .options_subtab,
+:root[data-ui-skin="material"] #root .notification-tab,
+:root[data-ui-skin="material"] #root .config-tab {
+  color: var(--md-sys-color-on-surface-variant);
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-full);
+}
+
+:root[data-ui-skin="material"] #root .options_subtab.active,
+:root[data-ui-skin="material"] #root .notification-tab.active,
+:root[data-ui-skin="material"] #root .config-tab.active {
+  color: var(--md-sys-color-on-secondary-container);
+  background: var(--md-sys-color-secondary-container);
+}
+
+/* ------------------------------------------------------------------ */
+/* Menus                                                               */
+/* ------------------------------------------------------------------ */
+
+:root[data-ui-skin="material"] #root .header_target_selector_menu,
+:root[data-ui-skin="material"] #root .date-range-dropdown,
+:root[data-ui-skin="material"][data-theme="dark"] #root .date-range-dropdown,
+:root[data-ui-skin="material"] #root .dropdown-below,
+:root[data-ui-skin="material"] #root .appearance-popover {
+  padding: 8px;
+  color: var(--md-sys-color-on-surface);
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--md-sys-color-surface-container);
+  box-shadow: var(--md-sys-elevation-2);
+}
+
+:root[data-ui-skin="material"] #root .header_target_selector_item,
+:root[data-ui-skin="material"] #root .range-options a {
+  color: var(--md-sys-color-on-surface);
+  border-radius: var(--md-sys-shape-corner-medium);
+}
+
+:root[data-ui-skin="material"] #root .header_target_selector_item:hover,
+:root[data-ui-skin="material"] #root .range-options a:hover {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-sys-state-hover), transparent);
+}
+
+:root[data-ui-skin="material"] #root .header_target_selector_item.active,
+:root[data-ui-skin="material"] #root .header_target_selector_item[aria-selected="true"],
+:root[data-ui-skin="material"] #root .range-options a.active {
+  color: var(--md-sys-color-on-secondary-container);
+  background: var(--md-sys-color-secondary-container);
+}
+
+/* Appearance popover */
+:root[data-ui-skin="material"] #root .appearance-popover {
+  padding: 16px;
+  border-radius: var(--md-sys-shape-corner-extra-large);
+  background: var(--md-sys-color-surface-container-high);
+}
+
+:root[data-ui-skin="material"] #root .appearance-heading {
+  border-color: var(--md-sys-color-outline-variant);
+}
+
+:root[data-ui-skin="material"] #root .appearance-heading span {
+  font-size: 16px;
+  font-weight: 500;
+}
+
+:root[data-ui-skin="material"] #root .appearance-group legend {
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+}
+
+:root[data-ui-skin="material"] #root .appearance-options button {
+  color: var(--md-sys-color-on-surface);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-large);
+  background: transparent;
+  box-shadow: none;
+}
+
+:root[data-ui-skin="material"] #root .appearance-options button:hover {
+  border-color: var(--md-sys-color-outline);
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-sys-state-hover), transparent);
+}
+
+:root[data-ui-skin="material"] #root .appearance-options button.active {
+  color: var(--md-sys-color-on-secondary-container);
+  border-color: transparent;
+  background: var(--md-sys-color-secondary-container);
+  box-shadow: none;
+}
+
+:root[data-ui-skin="material"] #root .appearance-options button.active small {
+  color: inherit;
+}
+
+:root[data-ui-skin="material"] #root .appearance-accents button.active {
+  border-color: var(--md-sys-color-on-surface);
+}
+
+/* ------------------------------------------------------------------ */
+/* Dialogs                                                             */
+/* ------------------------------------------------------------------ */
+
+:root[data-ui-skin="material"] #root .modal,
+:root[data-ui-skin="material"] #root .modal_bar {
+  background: var(--md-sys-color-scrim);
+}
+
+:root[data-ui-skin="material"] #root .modal-content,
+:root[data-ui-skin="material"] #root .modal_bar-content,
+:root[data-ui-skin="material"] #root .modal-dialog,
+:root[data-ui-skin="material"] #root .dialog-content {
+  padding: 24px;
+  color: var(--md-sys-color-on-surface);
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-extra-large);
+  background: var(--md-sys-color-surface-container-high);
+  box-shadow: var(--md-sys-elevation-3);
+}
+
+:root[data-ui-skin="material"] #root .modal-header,
+:root[data-ui-skin="material"] #root .modal_bar-header {
+  border-color: transparent;
+}
+
+:root[data-ui-skin="material"] #root .modal-header h3,
+:root[data-ui-skin="material"] #root .modal-title {
+  color: var(--md-sys-color-on-surface);
+  font-family: var(--md-ref-typeface-brand);
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 32px;
+}
+
+:root[data-ui-skin="material"] #root .modal-footer,
+:root[data-ui-skin="material"] #root .modal-actions {
+  gap: 8px;
+  border-color: transparent;
+}
+
+:root[data-ui-skin="material"] #root .modal-close {
+  color: var(--md-sys-color-on-surface-variant);
+  border-radius: var(--md-sys-shape-corner-full);
+}
+
+/* ------------------------------------------------------------------ */
+/* Snackbars (legacy notify toasts live outside #root)                 */
+/* ------------------------------------------------------------------ */
+
+:root[data-ui-skin="material"] #notification-container .notification,
+:root[data-ui-skin="material"][data-theme] #notification-container .notification {
+  min-height: 48px;
+  padding: 14px 16px;
+  color: var(--md-sys-color-inverse-on-surface);
+  font-family: var(--md-ref-typeface-plain);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  letter-spacing: 0.02em;
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-small);
+  background: var(--md-sys-color-inverse-surface);
+  box-shadow: var(--md-sys-elevation-3);
+  transition:
+    transform var(--md-sys-motion-duration-medium) var(--md-sys-motion-easing-emphasized-decelerate),
+    opacity var(--md-sys-motion-duration-medium) var(--md-sys-motion-easing-emphasized-decelerate);
+}
+
+:root[data-ui-skin="material"] #notification-container .notification i { color: var(--md-sys-color-inverse-primary); }
+:root[data-ui-skin="material"] #notification-container .notification-success i { color: var(--md-custom-color-inverse-success); }
+:root[data-ui-skin="material"] #notification-container .notification-warning i { color: var(--md-custom-color-inverse-warning); }
+:root[data-ui-skin="material"] #notification-container .notification-error i { color: var(--md-custom-color-inverse-error); }
+
+@media (max-width: 1024px) {
+  :root[data-ui-skin="material"] #notification-container {
+    right: 12px;
+    bottom: calc(var(--mobile-tabbar-height) + var(--safe-bottom) + 12px);
+    left: 12px;
+    max-width: none;
+    align-items: stretch;
+  }
+
+  :root[data-ui-skin="material"] #notification-container .notification {
+    min-width: 0;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Settings layout: navigation drawer + content                        */
+/* ------------------------------------------------------------------ */
+
+:root[data-ui-skin="material"] #root .settings-nav {
+  top: 96px;
+  gap: 12px;
+  padding: 12px;
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-large-increased);
+  background: var(--md-sys-color-surface-container-low);
+  box-shadow: none;
+}
+
+:root[data-ui-skin="material"] #root .settings-nav__heading,
+:root[data-ui-skin="material"] #root .settings-content__group {
+  padding: 0 16px;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+}
+
+:root[data-ui-skin="material"] #root .settings-content__group {
+  padding: 0;
+}
+
+:root[data-ui-skin="material"] #root .settings-nav__hint {
+  padding: 0 16px;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+:root[data-ui-skin="material"] #root .settings-nav__item {
+  min-height: 40px;
+  padding: 0 16px;
+  gap: 12px;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-full);
+}
+
+:root[data-ui-skin="material"] #root .settings-nav__item i {
+  color: inherit;
+}
+
+:root[data-ui-skin="material"] #root .settings-nav__item:hover {
+  color: var(--md-sys-color-on-surface);
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-sys-state-hover), transparent);
+}
+
+:root[data-ui-skin="material"] #root .settings-nav__item.active {
+  color: var(--md-sys-color-on-secondary-container);
+  font-weight: 600;
+  background: var(--md-sys-color-secondary-container);
+}
+
+:root[data-ui-skin="material"] #root .settings-nav__item.active i {
+  color: inherit;
+}
+
+:root[data-ui-skin="material"] #root .settings-nav__ups {
+  color: var(--md-sys-color-primary);
+}
+
+:root[data-ui-skin="material"] #root .settings-nav__group--footer {
+  border-color: var(--md-sys-color-outline-variant);
+}
+
+/* Search field inside the drawer: M3 search bar (pill, filled). */
+:root[data-ui-skin="material"] #root .settings-nav__search input {
+  min-height: 44px;
+  padding-left: 2.4rem;
+  border: 0 !important;
+  border-radius: var(--md-sys-shape-corner-full) !important;
+  background: var(--md-sys-color-surface-container-high) !important;
+}
+
+:root[data-ui-skin="material"] #root .settings-nav__search input:focus {
+  box-shadow: inset 0 0 0 2px var(--md-sys-color-primary) !important;
+}
+
+:root[data-ui-skin="material"] #root .settings-nav__search i {
+  left: 1rem;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+:root[data-ui-skin="material"] #root .settings-content__header {
+  padding: 20px 24px;
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-large-increased);
+  background: var(--md-sys-color-surface-container-low);
+  box-shadow: none;
+}
+
+:root[data-ui-skin="material"] #root .settings-content__title h1 {
+  color: var(--md-sys-color-on-surface);
+  font-family: var(--md-ref-typeface-brand);
+  font-size: 28px;
+  font-weight: 400;
+  line-height: 36px;
+}
+
+:root[data-ui-skin="material"] #root .settings-content__title p {
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* Suggestion chip */
+:root[data-ui-skin="material"] #root .settings-content__scope {
+  min-height: 32px;
+  padding: 0 12px;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 14px;
+  font-weight: 500;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-small);
+  background: transparent;
+}
+
+:root[data-ui-skin="material"] #root .settings-content__scope i,
+:root[data-ui-skin="material"] #root .settings-mobile-picker__control > i:first-child {
+  color: var(--md-sys-color-primary);
+}
+
+:root[data-ui-skin="material"] #root .settings-mobile-picker select {
+  min-height: 48px;
+  border: 0 !important;
+  border-radius: var(--md-sys-shape-corner-full) !important;
+  background: var(--md-sys-color-surface-container-high) !important;
+}
+
+/* ------------------------------------------------------------------ */
+/* Feature surfaces                                                    */
+/* ------------------------------------------------------------------ */
+
+:root[data-ui-skin="material"] #root .main_dashboard_page,
+:root[data-ui-skin="material"] #root .energy_page,
+:root[data-ui-skin="material"] #root .power_page,
+:root[data-ui-skin="material"] #root .battery_page,
+:root[data-ui-skin="material"] #root .voltage_page {
+  gap: 16px;
+}
+
+:root[data-ui-skin="material"] #root .stats_grid,
+:root[data-ui-skin="material"] #root .main_dashboard_page .bottom_grid,
+:root[data-ui-skin="material"] #root .charts_grid {
+  gap: 12px;
+}
+
+:root[data-ui-skin="material"] #root .main_dashboard_page .chart_card,
+:root[data-ui-skin="material"] #root .energy_page .chart_card,
+:root[data-ui-skin="material"] #root .power_page .chart_card,
+:root[data-ui-skin="material"] #root .battery_page .chart_card,
+:root[data-ui-skin="material"] #root .voltage_page .chart_card {
+  margin-bottom: 0;
+}
+
+:root[data-ui-skin="material"] #root .performance-chart-card {
+  height: auto !important;
+  min-height: 500px;
+}
+
+/* Flex/grid pages space sections with gap; drop the legacy margins. */
+:root[data-ui-skin="material"] #root .main_dashboard_page > *,
+:root[data-ui-skin="material"] #root .page_header + .stats_grid,
+:root[data-ui-skin="material"] #root .page_header + * {
+  margin-top: 0;
+}
+
+:root[data-ui-skin="material"] #root .main_dashboard_page > * {
+  margin-bottom: 0;
+}
+
+/* Events */
+:root[data-ui-skin="material"] #root .events_container {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 0;
+}
+
+:root[data-ui-skin="material"] #root .events_container > * {
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+}
+
+:root[data-ui-skin="material"] #root .events_header {
+  padding-top: 56px;
+}
+
+:root[data-ui-skin="material"] #root .events_header .events_title::before {
+  position: absolute;
+  top: -28px;
+  left: 0;
+  content: "Event log";
+  color: var(--md-sys-color-on-primary-container);
+  font-family: var(--md-ref-typeface-plain);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  opacity: 0.82;
+}
+
+:root[data-ui-skin="material"] #root .events_filters,
+:root[data-ui-skin="material"][data-theme="dark"] #root .events_filters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  padding: 20px;
+}
+
+:root[data-ui-skin="material"] #root .events_filter_group {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+}
+
+:root[data-ui-skin="material"] #root .events_table_container {
+  padding: 8px;
+  overflow: auto;
+}
+
+:root[data-ui-skin="material"] #root .events_table th,
+:root[data-ui-skin="material"][data-theme="dark"] #root .events_table th {
+  color: var(--md-sys-color-on-surface-variant);
+  background: transparent;
+}
+
+/* UPS info */
+:root[data-ui-skin="material"] #root .ups_info_card li {
+  border-color: var(--md-sys-color-outline-variant);
+}
+
+/* Tailwind utility leftovers used by a few legacy panels */
+:root[data-ui-skin="material"] #root .text-slate-100,
+:root[data-ui-skin="material"] #root .text-slate-200,
+:root[data-ui-skin="material"] #root .text-slate-300 {
+  color: var(--md-sys-color-on-surface);
+}
+
+:root[data-ui-skin="material"] #root .text-slate-400,
+:root[data-ui-skin="material"] #root .text-slate-500 {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+:root[data-ui-skin="material"] #root .border-slate-700,
+:root[data-ui-skin="material"] #root .border-slate-800 {
+  border-color: var(--md-sys-color-outline-variant);
+}
+
+:root[data-ui-skin="material"] #root .bg-slate-950\/70 {
+  background: var(--md-sys-color-surface-container-lowest);
+}
+
+/* Status colors stay meaningful and readable on tonal surfaces. */
+:root[data-ui-skin="material"] #root .target-status-dot.is-online { background: var(--md-custom-color-success); }
+:root[data-ui-skin="material"] #root .target-status-dot.is-attention { background: var(--md-custom-color-warning); }
+:root[data-ui-skin="material"] #root .target-status-dot.is-offline { background: var(--md-sys-color-error); }
+
+:root[data-ui-skin="material"] #root .header_top-clock.has-drift,
+:root[data-ui-skin="material"] #root .header_top-clock.has-drift span,
+:root[data-ui-skin="material"] #root .header_top-clock.has-drift i {
+  color: var(--md-custom-color-warning) !important;
+}
+
+/* ------------------------------------------------------------------ */
+/* 8. Responsive                                                       */
+/* ------------------------------------------------------------------ */
+
+@media (max-width: 1024px) {
+  /* Navigation bar (bottom): surface container, pill indicator, icons only. */
+  :root[data-ui-skin="material"] #root .sidebar,
+  :root[data-ui-skin="material"][data-theme="dark"] #root .sidebar,
+  :root[data-ui-skin="material"][data-theme="light"] #root .sidebar {
+    border-top: 0;
+    background: var(--md-sys-color-surface-container);
+  }
+
+  :root[data-ui-skin="material"] #root .sidebar-nav {
+    padding: 0 4px !important;
+    gap: 0;
+  }
+
+  :root[data-ui-skin="material"] #root .nav-item {
+    width: auto !important;
+    min-width: 36px;
+    max-width: 72px;
+    height: var(--mobile-tabbar-height);
+    min-height: 0;
+    justify-content: center;
+  }
+
+  :root[data-ui-skin="material"] #root .nav-item i {
+    width: min(100%, 56px);
+    height: 32px;
+  }
+
+  :root[data-ui-skin="material"] #root .main-content,
+  :root[data-ui-skin="material"][data-theme="dark"] #root .main-content {
+    margin-left: 0 !important;
+  }
+
+  :root[data-ui-skin="material"] #root .header_top {
+    padding: 8px 0 8px !important;
+  }
+
+  :root[data-ui-skin="material"] #root .header_top-status_bar,
+  :root[data-ui-skin="material"][data-theme="dark"] #root .header_top-status_bar {
+    padding: 10px 12px 10px 16px !important;
+    border-radius: var(--md-sys-shape-corner-extra-large);
+  }
+
+  :root[data-ui-skin="material"] #root .settings-nav {
+    top: 1rem;
+  }
+}
+
+@media (max-width: 900px) {
+  :root[data-ui-skin="material"] #root .header_top-status_bar,
+  :root[data-ui-skin="material"][data-theme="dark"] #root .header_top-status_bar {
+    border-radius: var(--md-sys-shape-corner-large-increased);
+  }
+
+  :root[data-ui-skin="material"] #root .header_top-status_info h3,
+  :root[data-ui-skin="material"] #root .header_top-battery,
+  :root[data-ui-skin="material"] #root .header_top-load,
+  :root[data-ui-skin="material"] #root .header_top-power {
+    min-height: 32px;
+    color: var(--md-sys-color-on-surface);
+    font-size: 13px !important;
+    font-weight: 500;
+    border-radius: var(--md-sys-shape-corner-small);
+    background: var(--md-sys-color-surface-container-highest);
+  }
+
+  :root[data-ui-skin="material"] #root .page_header,
+  :root[data-ui-skin="material"] #root .events_header {
+    min-height: 0;
+    padding: 20px !important;
+    border-radius: var(--md-sys-shape-corner-extra-large);
+  }
+
+  :root[data-ui-skin="material"] #root .events_header {
+    padding-top: 44px !important;
+  }
+
+  :root[data-ui-skin="material"] #root .events_filters,
+  :root[data-ui-skin="material"][data-theme="dark"] #root .events_filters {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  :root[data-ui-skin="material"] #root .stat_card {
+    min-height: 0 !important;
+    padding: 14px !important;
+    border-radius: var(--md-sys-shape-corner-large);
+  }
+
+  :root[data-ui-skin="material"] #root .stat_card .stat-icon {
+    width: 36px;
+    min-width: 36px;
+    height: 36px;
+    border-radius: var(--md-sys-shape-corner-medium);
+  }
+
+  :root[data-ui-skin="material"] #root .stat_card .stat-label {
+    font-size: 12px !important;
+    line-height: 16px;
+  }
+
+  :root[data-ui-skin="material"] #root .stat_card .stat-value {
+    font-size: 22px !important;
+  }
+
+  :root[data-ui-skin="material"] #root .chart_card,
+  :root[data-ui-skin="material"] #root .combined_card,
+  :root[data-ui-skin="material"] #root .options_card,
+  :root[data-ui-skin="material"] #root .card-base {
+    padding: 16px !important;
+    border-radius: var(--md-sys-shape-corner-large);
+  }
+
+  :root[data-ui-skin="material"] #root .chart_header h2,
+  :root[data-ui-skin="material"] #root .combined_header h2,
+  :root[data-ui-skin="material"] #root .card_header h2,
+  :root[data-ui-skin="material"] #root .options_card h2 {
+    font-size: 18px !important;
+    line-height: 24px;
+  }
+
+  :root[data-ui-skin="material"] #root .page_title h1,
+  :root[data-ui-skin="material"][data-theme="dark"] #root .page_title h1,
+  :root[data-ui-skin="material"] #root .events_title {
+    font-size: 26px !important;
+  }
+
+  :root[data-ui-skin="material"] #root .page_subtitle,
+  :root[data-ui-skin="material"] #root .page_header p {
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  :root[data-ui-skin="material"] #root .page_header::after,
+  :root[data-ui-skin="material"] #root .events_header::after {
+    width: 180px;
+    height: 180px;
+  }
+
+  :root[data-ui-skin="material"] #root .page_header::before,
+  :root[data-ui-skin="material"] #root .events_header::before {
+    right: 40px;
+  }
+
+  :root[data-ui-skin="material"] #root .page_actions,
+  :root[data-ui-skin="material"] #root .events_actions {
+    justify-content: flex-start;
+  }
+
+  :root[data-ui-skin="material"] #root .main-content {
+    padding-right: 0.6rem !important;
+  }
+
+  :root[data-ui-skin="material"] #root .chart-window-picker button {
+    min-width: 44px;
+    padding: 0 10px;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Motion                                                              */
+/* ------------------------------------------------------------------ */
+
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-ui-skin="material"] #root .main-content > section,
+  :root[data-ui-skin="material"] #root .main-content > div.page,
+  :root[data-ui-skin="material"] #root .main-content > .events_container {
+    animation: md-enter var(--md-sys-motion-duration-long) var(--md-sys-motion-easing-emphasized-decelerate) both;
+  }
+
+  :root[data-ui-skin="material"] #root .appearance-popover,
+  :root[data-ui-skin="material"] #root .header_target_selector_menu,
+  :root[data-ui-skin="material"] #root .date-range-dropdown {
+    transform-origin: top right;
+    animation: md-menu-in var(--md-sys-motion-duration-medium) var(--md-sys-motion-easing-emphasized-decelerate) both;
+  }
+
+  :root[data-ui-skin="material"] #root .header_target_selector_menu {
+    transform-origin: top left;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-ui-skin="material"] *,
+  :root[data-ui-skin="material"] *::before,
+  :root[data-ui-skin="material"] *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@keyframes md-enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes md-menu-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

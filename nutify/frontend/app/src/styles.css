@@ -8912,3 +8912,161 @@ code {
 :root[data-theme=dark] .wizard-primary-two-col .wizard-auto-detect-details-title {
     color: var(--text-primary);
 }
+
+/* Stale data recovery card (NUT Manager target editor) */
+.nut_recovery_card {
+    margin-top: 1rem
+}
+
+.nut_recovery_header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: .75rem
+}
+
+.nut_recovery_title {
+    font-size: 1rem;
+    font-weight: 700;
+    margin: 0 0 .25rem;
+    color: var(--text-primary)
+}
+
+.nut_recovery_help {
+    margin-top: .75rem;
+    font-size: .88rem
+}
+
+.nut_recovery_help p {
+    margin: .4rem 0
+}
+
+.nut_recovery_pre {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    padding: .5rem .75rem;
+    margin: .4rem 0;
+    overflow-x: auto;
+    font-size: .82rem;
+    white-space: pre
+}
+
+.nut_recovery_state {
+    margin-top: .75rem
+}
+
+.nut_recovery_grid {
+    margin-top: .5rem
+}
+
+.nut_recovery_clear {
+    margin-top: .35rem;
+    font-size: .85rem;
+    font-weight: 400
+}
+
+.nut_recovery_kind {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+    font-weight: 600;
+    white-space: nowrap
+}
+
+.nut_recovery_kind_success {
+    color: var(--success-color, #16a34a)
+}
+
+.nut_recovery_kind_danger {
+    color: var(--danger-color, #dc2626)
+}
+
+.nut_recovery_kind_warning {
+    color: var(--warning-color, #d97706)
+}
+
+.nut_recovery_kind_info {
+    color: var(--primary-color)
+}
+
+.nut_recovery_kind_muted {
+    color: var(--text-secondary)
+}
+
+.nut_recovery_log_wrap {
+    max-height: 320px;
+    overflow: auto;
+    border: 1px solid var(--border-color);
+    border-radius: 6px
+}
+
+.nut_recovery_log_wrap .doc-table.nut_recovery_log {
+    margin: 0;
+    font-size: .84rem;
+    color: var(--text-primary)
+}
+
+.nut_recovery_log th {
+    position: sticky;
+    top: 0;
+    z-index: 1
+}
+
+.nut_recovery_log td {
+    vertical-align: top
+}
+
+.nut_recovery_log td:first-child {
+    white-space: nowrap;
+    color: var(--text-secondary)
+}
+
+.nut_recovery_detail {
+    word-break: break-word
+}
+
+.nut_recovery_duration {
+    color: var(--text-secondary)
+}
+
+@media (max-width: 600px) {
+    .nut_recovery_grid {
+        grid-template-columns: 1fr !important
+    }
+
+    .nut_recovery_log thead {
+        display: none
+    }
+
+    .nut_recovery_log,
+    .nut_recovery_log tbody,
+    .nut_recovery_log tr,
+    .nut_recovery_log td {
+        display: block;
+        width: 100%
+    }
+
+    .nut_recovery_log tr {
+        border-bottom: 1px solid var(--border-color);
+        padding: .35rem 0
+    }
+
+    .nut_recovery_log td {
+        border: none !important;
+        padding: .15rem .6rem !important
+    }
+
+    .nut_recovery_log td[data-label="Action"]::before {
+        content: "Action: ";
+        color: var(--text-secondary)
+    }
+
+    .nut_recovery_header {
+        flex-direction: row
+    }
+
+    .nut_recovery_card .nut_manager_target_actions .options_btn {
+        flex: 1 1 100%
+    }
+}

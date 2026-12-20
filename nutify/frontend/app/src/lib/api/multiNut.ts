@@ -262,3 +262,114 @@ export async function downloadNotifyCmdScript(targetId: number, destinationIp?: 
   link.remove()
   window.URL.revokeObjectURL(linkUrl)
 }
+
+// ---------------------------------------------------------------------------
+// Stale data auto-recovery (per target)
+// ---------------------------------------------------------------------------
+
+export type RecoveryAction = 'reconnect' | 'driver_reload'
+
+const recoveryPolicySchema = z.object({
+  target_id: z.number(),
+  enabled: z.boolean(),
+  stale_after_seconds: z.number(),
+  cooldown_seconds: z.number(),
+  max_attempts_per_hour: z.number(),
+  action: z.enum(['reconnect', 'driver_reload']),
+  recovery_username: z.string(),
+  has_password: z.boolean(),
+  updated_at: z.string().nullable().optional(),
+  stored: z.boolean().optional(),
+})
+
+const recoveryLogRowSchema = z.object({
+  id: z.number(),
+  target_id: z.number(),
+  timestamp_utc: z.string(),
+  kind: z.string(),
+  action: z.string().nullable(),
+  detail: z.string().nullable(),
+  duration_seconds: z.number().nullable(),
+})
+
+const recoveryStateSchema = z.object({
+  stale: z.boolean(),
+  stale_since: z.string().nullable(),
+  stale_seconds: z.number().nullable(),
+  last_error: z.string().nullable(),
+  recovery_running: z.boolean(),
+  last_attempt_at: z.string().nullable(),
+  attempts_last_hour: z.number(),
+  next_attempt_allowed_at: z.string().nullable(),
+})
+
+const recoveryDetailsSchema = z.object({
+  success: z.boolean(),
+  data: z.object({
+    target_id: z.number(),
+    policy: recoveryPolicySchema,
+    state: recoveryStateSchema,
+    log: z.array(recoveryLogRowSchema),
+    warnings: z.array(z.string()).default([]),
+  }),
+})
+
+const recoverySaveSchema = z.object({
+  success: z.boolean(),
+  data: z.object({
+    target_id: z.number(),
+    policy: recoveryPolicySchema,
+    warnings: z.array(z.string()).default([]),
+  }),
+})
+
+const recoveryTestSchema = z.object({
+  success: z.boolean(),
+  data: z.object({
+    target_id: z.number(),
+    result: z.object({
+      success: z.boolean(),
+      action: z.string(),
+      detail: z.string(),
+      command: z.string().nullable().optional(),
+      duration_seconds: z.number(),
+    }),
+  }),
+})
+
+export type RecoveryPolicy = z.infer<typeof recoveryPolicySchema>
+export type RecoveryLogRow = z.infer<typeof recoveryLogRowSchema>
+export type RecoveryState = z.infer<typeof recoveryStateSchema>
+export type RecoveryDetails = z.infer<typeof recoveryDetailsSchema>['data']
+export type RecoveryTestResult = z.infer<typeof recoveryTestSchema>['data']['result']
+
+export type RecoveryPolicyPayload = {
+  enabled?: boolean
+  stale_after_seconds?: number
+  cooldown_seconds?: number
+  max_attempts_per_hour?: number
+  action?: RecoveryAction
+  recovery_username?: string
+  /** Write-only: omit to keep the stored password, '' to clear it. */
+  recovery_password?: string
+}
+
+export async function getTargetRecovery(targetId: number): Promise<RecoveryDetails> {
+  const payload = await requestJson(`/api/multi-nut/targets/${targetId}/recovery`, recoveryDetailsSchema)
+  return payload.data
+}
+
+export async function saveTargetRecovery(targetId: number, body: RecoveryPolicyPayload) {
+  const payload = await requestJson(`/api/multi-nut/targets/${targetId}/recovery`, recoverySaveSchema, {
+    method: 'PUT',
+    body: JSON.stringify(body),
+  })
+  return payload.data
+}
+
+export async function testTargetRecovery(targetId: number): Promise<RecoveryTestResult> {
+  const payload = await requestJson(`/api/multi-nut/targets/${targetId}/recovery/test`, recoveryTestSchema, {
+    method: 'POST',
+  })
+  return payload.data.result
+}

@@ -133,6 +133,18 @@ class NUTConfManager:
             'upsmon.conf': ''
         }
         
+        # Remote NUT servers on a non-default port must keep the port in the
+        # MONITOR line (ups@host:port), otherwise upsmon silently talks to 3493.
+        variables = dict(variables or {})
+        if mode == 'netclient':
+            host = str(variables.get('UPS_HOST') or '').strip()
+            try:
+                port = int(str(variables.get('REMOTE_PORT') or '3493').strip())
+            except (TypeError, ValueError):
+                port = 3493
+            if host and port != 3493 and ':' not in host.strip('[]'):
+                variables['UPS_HOST'] = f"{host}:{port}"
+
         # For each configuration file, get the appropriate template and render it
         for filename in conf_files.keys():
             template_path = self.get_template_path(filename, mode)

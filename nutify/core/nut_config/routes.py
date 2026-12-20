@@ -663,9 +663,15 @@ def test_config():
             return response_payload
 
         targets_to_test = build_targets_to_test()
-        all_remote_targets = bool(targets_to_test) and all(
-            target['host'] not in {'localhost', '127.0.0.1'}
-            for target in targets_to_test
+        # In netclient mode there are no local drivers to start, so every target is
+        # reached over the network even when it lives on 127.0.0.1 (for example the
+        # NAS's own NUT server when the container uses host networking on Synology).
+        all_remote_targets = bool(targets_to_test) and (
+            str(nut_mode or '').strip().lower() == 'netclient'
+            or all(
+                target['host'] not in {'localhost', '127.0.0.1'}
+                for target in targets_to_test
+            )
         )
 
         # For remote-only scenarios, test directly without touching local NUT services.

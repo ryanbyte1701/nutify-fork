@@ -1,0 +1,33 @@
+/* Styles for upstream feature requests (#205, #184, #219/#186, #218).
+   Imported by the components that use them; relies on shared theme variables. */
+
+/* #205: per-event notification delay input in the Event Matrix */
+.notify_delay_field {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.notify_delay_field .options_input {
+  width: 84px;
+  min-width: 0;
+  text-align: right;
+}
+
+.notify_delay_unit {
+  color: var(--text-secondary);
+  font-size: 0.85em;
+}
+
+.notify_delay_hint {
+  margin: 8px 8px 0;
+  color: var(--text-secondary);
+  font-size: 0.85em;
+}
+
+@media (max-width: 600px) {
+  .notify_delay_field .options_input {
+    width: 68px;
+  }
+}

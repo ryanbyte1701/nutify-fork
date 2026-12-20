@@ -510,6 +510,52 @@ def register_mail_api_routes(app):
             logger.error(f"Error updating single nutify setting: {str(e)}", exc_info=True)
             return jsonify({'success': False, 'error': str(e)}), 500
 
+    @app.route('/api/settings/nutify/delays', methods=['GET'])
+    def get_notification_delays():
+        """Return per-event notification delays (seconds) for the active scope (#205)."""
+        try:
+            from core.notifications import NOTIFICATION_EVENT_TYPES
+            from core.notifications.delay import MAX_DELAY_SECONDS, get_delay_map
+
+            scoped_target_id = resolve_settings_target_id(None)
+            stored = get_delay_map(scoped_target_id)
+            delays = {event: int(stored.get(event, 0)) for event in NOTIFICATION_EVENT_TYPES}
+            return jsonify({
+                'success': True,
+                'target_id': scoped_target_id,
+                'max_seconds': MAX_DELAY_SECONDS,
+                'data': delays,
+            })
+        except Exception as e:
+            logger.error(f"Error getting notification delays: {str(e)}", exc_info=True)
+            return jsonify({'success': False, 'error': str(e)}), 500
+
+    @app.route('/api/settings/nutify/delays', methods=['POST'])
+    def update_notification_delays():
+        """Store per-event notification delays: {"delays": {"ONBATT": 30, ...}} (#205)."""
+        try:
+            from core.notifications import NOTIFICATION_EVENT_TYPES
+            from core.notifications.delay import set_delays
+
+            body = request.get_json(silent=True) or {}
+            delays = body.get('delays') if isinstance(body, dict) else None
+            if not isinstance(delays, dict):
+                return jsonify({'success': False, 'error': 'delays must be an object'}), 400
+            unknown = [
+                key for key in delays
+                if str(key or '').strip().upper() not in NOTIFICATION_EVENT_TYPES
+            ]
+            if unknown:
+                return jsonify({'success': False, 'error': f"Unsupported event type: {unknown[0]}"}), 400
+
+            scoped_target_id = resolve_settings_target_id(None)
+            with data_lock:
+                saved = set_delays(delays, scoped_target_id, allowed_events=NOTIFICATION_EVENT_TYPES)
+            return jsonify({'success': True, 'target_id': scoped_target_id, 'data': saved})
+        except Exception as e:
+            logger.error(f"Error updating notification delays: {str(e)}", exc_info=True)
+            return jsonify({'success': False, 'error': str(e)}), 500
+
     @app.route('/api/settings/mail/<int:config_id>', methods=['DELETE'])
     def delete_mail_config(config_id):
         """Delete an email configuration and all associated records"""

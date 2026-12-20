@@ -108,6 +108,56 @@ class EventNotificationTests(unittest.TestCase):
         catalog = importlib.import_module('core.notifications.event_types')
         self.assertEqual(tuple(self.mail.EmailNotifier.EVENT_TYPES), catalog.NOTIFICATION_EVENT_TYPES)
 
+    def _delay_env(self, clock, coordinator, delays):
+        return (patch('core.notifications.delay.get_coordinator', return_value=coordinator),
+                patch('core.notifications.delay.get_delay_seconds',
+                      side_effect=lambda event, scope=None: delays.get(event, 0)))
+
+    def test_notifier_delay_cancelled_by_recovery_sends_nothing(self):
+        # #205: ONBATT delayed 30s, ONLINE arrives (another NOTIFYCMD process) after 5s.
+        delay = importlib.import_module('core.notifications.delay')
+        clock = [100.0]
+        store = delay.MemoryPendingStore()
+        coordinator = delay.DelayCoordinator(store, clock=lambda: clock[0])
+
+        def other_process_reports_online(seconds):
+            clock[0] += seconds
+            if clock[0] >= 105 and store.list_pending(7, ['ONBATT']):
+                coordinator.on_event(7, 'ONLINE', 0)
+
+        coordinator.sleep = other_process_reports_online
+        get_coordinator, get_delay = self._delay_env(clock, coordinator, {'ONBATT': 30})
+        with get_coordinator, get_delay:
+            self.assertEqual(self.notifier._apply_notification_delay('ups@h', 'ONBATT', 7, None), 'skip')
+            self.assertLess(clock[0], 130)
+            self.assertEqual(self.notifier._apply_notification_delay('ups@h', 'ONLINE', 7, None), 'now')
+
+    def test_notifier_delay_expires_and_sends(self):
+        delay = importlib.import_module('core.notifications.delay')
+        clock = [100.0]
+        coordinator = delay.DelayCoordinator(delay.MemoryPendingStore(), clock=lambda: clock[0],
+                                             sleep=lambda s: clock.__setitem__(0, clock[0] + s))
+        get_coordinator, get_delay = self._delay_env(clock, coordinator, {'OFF': 10})
+        with get_coordinator, get_delay:
+            self.assertEqual(self.notifier._apply_notification_delay('ups@h', 'OFF', 7, None), 'delayed')
+            self.assertGreaterEqual(clock[0], 110)
+
+    def test_notifier_delay_failure_sends_immediately(self):
+        with patch('core.notifications.delay.get_delay_seconds', side_effect=RuntimeError('no db')):
+            self.assertEqual(self.notifier._apply_notification_delay('ups@h', 'ONBATT', 7, None), 'now')
+
+    def test_skipped_delay_records_event_but_sends_no_channel(self):
+        with patch.object(self.notifier, 'resolve_target_id_for_ups_name', return_value=7), \
+                patch.object(self.notifier, '_load_power_event_sanity_metrics', return_value=({}, False)), \
+                patch('core.upsmon.event_dedupe.find_recent_duplicate_event', return_value=None), \
+                patch.object(self.notifier, 'store_event_in_database', return_value=True) as record, \
+                patch.object(self.notifier, '_apply_notification_delay', return_value='skip'), \
+                patch.object(self.notifier, 'get_enabled_notifications') as mail, \
+                patch.object(self.notifier, 'db', SimpleNamespace(session=Mock()), create=True):
+            self.assertTrue(self.notifier.process_ups_event('ups@nut.example', 'ONLINE'))
+        record.assert_called_once()
+        mail.assert_not_called()
+
     def test_card_contains_configured_server_name(self):
         self.assertEqual(self.card()['context']['serverName'], 'Lab server')
         self.server_name.assert_called_once_with()

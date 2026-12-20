@@ -12,7 +12,7 @@ from flask import current_app
 import pytz
 
 from .integrity import check_database_integrity
-from .db_patch import ensure_provider_render_mode_schema
+from .db_patch import ensure_notification_delay_schema, ensure_provider_render_mode_schema
 from core.logger import system_logger as logger
 from core.db.model_classes import init_model_classes, register_models_for_global_access
 
@@ -408,6 +408,10 @@ def init_database(app, db):
             logger.warning(
                 f"⚠️ Provider render-mode schema pre-check failed: {provider_schema_error}"
             )
+
+        # Step 4.6: Add new columns before the integrity check would treat
+        # their absence as a schema mismatch and recreate the table.
+        ensure_notification_delay_schema(db)
 
         # Step 5: Check database integrity
         logger.info("=" * 50)

@@ -274,6 +274,7 @@ def _rebuild_notification_table_with_target_scope(conn):
     has_id_telegram = 'id_telegram' in existing_columns
     has_webhook_enabled = 'webhook_enabled' in existing_columns
     has_id_webhook = 'id_webhook' in existing_columns
+    has_delay_seconds = 'delay_seconds' in existing_columns
 
     conn.execute(text("DROP TABLE IF EXISTS ups_opt_notification__migrating"))
     conn.execute(
@@ -292,7 +293,8 @@ def _rebuild_notification_table_with_target_scope(conn):
                 id_webhook INTEGER,
                 created_at DATETIME,
                 updated_at DATETIME,
-                target_id INTEGER
+                target_id INTEGER,
+                delay_seconds INTEGER NOT NULL DEFAULT 0
             )
             """
         )
@@ -305,6 +307,7 @@ def _rebuild_notification_table_with_target_scope(conn):
     id_telegram_expr = "id_telegram" if has_id_telegram else "NULL"
     webhook_enabled_expr = "webhook_enabled" if has_webhook_enabled else "0"
     id_webhook_expr = "id_webhook" if has_id_webhook else "NULL"
+    delay_seconds_expr = "COALESCE(delay_seconds, 0)" if has_delay_seconds else "0"
     conn.execute(
         text(
             f"""
@@ -321,7 +324,8 @@ def _rebuild_notification_table_with_target_scope(conn):
                 id_webhook,
                 created_at,
                 updated_at,
-                target_id
+                target_id,
+                delay_seconds
             )
             SELECT
                 id,
@@ -336,7 +340,8 @@ def _rebuild_notification_table_with_target_scope(conn):
                 {id_webhook_expr},
                 created_at,
                 updated_at,
-                {target_id_expr}
+                {target_id_expr},
+                {delay_seconds_expr}
             FROM ups_opt_notification
             """
         )
@@ -476,4 +481,16 @@ def ensure_provider_render_mode_schema(db):
     except Exception as exc:
         logger.error(f"❌ Error while checking provider render_mode schema: {exc}", exc_info=True)
         db.session.rollback()
+        return False
+
+
+def ensure_notification_delay_schema(db):
+    """Ensure ups_opt_notification has delay_seconds (#205) before integrity checks."""
+    try:
+        from core.notifications.delay import ensure_delay_column
+
+        ensure_delay_column(db.engine)
+        return True
+    except Exception as exc:
+        logger.error(f"❌ Error while checking notification delay schema: {exc}", exc_info=True)
         return False

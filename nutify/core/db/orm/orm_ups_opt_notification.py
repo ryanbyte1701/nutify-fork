@@ -30,6 +30,8 @@ class NotificationSettings:
     id_telegram = Column(Integer, nullable=True)
     webhook_enabled = Column(Boolean, default=False)
     id_webhook = Column(Integer, nullable=True)
+    # #205: seconds to wait before sending this event's notification (0 = now)
+    delay_seconds = Column(Integer, nullable=False, default=0, server_default='0')
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(pytz.UTC))
     updated_at = Column(DateTime(timezone=True), 
                        default=lambda: datetime.now(pytz.UTC),
@@ -52,6 +54,7 @@ class NotificationSettings:
             'id_telegram': getattr(self, 'id_telegram', None),
             'webhook_enabled': bool(getattr(self, 'webhook_enabled', False)),
             'id_webhook': getattr(self, 'id_webhook', None),
+            'delay_seconds': int(getattr(self, 'delay_seconds', 0) or 0),
             'created_at': utc_to_local(self.created_at).isoformat() if self.created_at else None,
             'updated_at': utc_to_local(self.updated_at).isoformat() if self.updated_at else None
         }

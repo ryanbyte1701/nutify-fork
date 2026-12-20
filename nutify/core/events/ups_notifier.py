@@ -2125,6 +2125,52 @@ def format_ups_details(ups_info):
     
     return formatted_details
 
+def _apply_notification_delay(ups_name, normalized_event, metrics_target_id, settings_target_id):
+    """Apply the configured notification delay for this event (#205).
+
+    Returns 'now' to send immediately, 'delayed' after waiting out the delay
+    (this NOTIFYCMD process stays alive meanwhile; upsmon does not wait for
+    it) or 'skip' when the notification was cancelled by a recovery event,
+    is already pending, or the incoming event is itself such a recovery.
+    Any failure falls back to immediate delivery.
+    """
+    try:
+        from core.notifications.delay import get_coordinator, get_delay_seconds
+
+        delay_seconds = get_delay_seconds(normalized_event, settings_target_id)
+        coordinator = get_coordinator()
+        target_key = metrics_target_id if metrics_target_id is not None else settings_target_id
+        decision = coordinator.on_event(
+            target_key,
+            normalized_event,
+            delay_seconds,
+            ups_name=ups_name,
+            origin='notifier',
+        )
+    except Exception as exc:
+        log_message(f"DEBUG: Notification delay unavailable, sending now: {exc}", True)
+        return 'now'
+
+    if decision.action == 'suppress':
+        log_message(f"Notification for {normalized_event} on {ups_name} skipped: {decision.message}")
+        return 'skip'
+    if decision.action != 'defer':
+        return 'now'
+
+    log_message(
+        f"Delaying {normalized_event} notification for {ups_name} by {decision.delay_seconds}s "
+        f"(pending id={decision.pending_id})"
+    )
+    try:
+        if coordinator.wait_and_claim(decision.pending_id):
+            return 'delayed'
+    except Exception as exc:
+        log_message(f"ERROR: Delayed notification wait failed, web process will retry: {exc}")
+        return 'skip'
+    log_message(f"Delayed {normalized_event} notification for {ups_name} cancelled before it was sent")
+    return 'skip'
+
+
 def process_ups_event(ups_name, event_type):
     """Process a UPS event and send notifications"""
     try:
@@ -2180,6 +2226,18 @@ def process_ups_event(ups_name, event_type):
             if not store_event_in_database(ups_name, normalized_event, target_id=target_id):
                 logger.error("Failed to store event in database")
                 return False
+
+        # #205: optional per-event delay; a recovery arriving first cancels it.
+        delay_outcome = _apply_notification_delay(ups_name, normalized_event, metrics_target_id, target_id)
+        if delay_outcome == 'skip':
+            return True
+        if delay_outcome == 'delayed':
+            # Fresh readings for a notification sent after the wait.
+            unified_card = build_unified_notification_card_for_event(
+                ups_name,
+                event_type,
+                target_id=metrics_target_id,
+            )
             
         # Get enabled email notifications
         notifications = get_enabled_notifications(normalized_event, target_id=target_id)

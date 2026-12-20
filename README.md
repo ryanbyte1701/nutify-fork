@@ -31,7 +31,12 @@
 <h1 align="center">Nutify - UPS Monitoring System</h1>
 
 Nutify is an open-source UPS monitoring and management platform built on top of <a href="https://networkupstools.org">Network UPS Tools (NUT)</a>. It provides real-time status, historical telemetry, alerts, scheduled reports, and interactive charts through a modern web interface. From single-UPS setups to mixed local/remote multi-UPS fleets, Nutify helps you configure, monitor, and operate your power infrastructure from one place.
-Join our <a href="https://discord.gg/ry82VdKK">Discord</a> community for support, testing, and feature discussions. If Nutify helps you, please consider starring the project on GitHub.
+> **About this fork.** `nutify-fork` is a maintained fork of
+> [DartSteven/Nutify](https://github.com/DartSteven/Nutify). It merges the open
+> upstream fixes and adds reliable Synology/NAS deployment, a mobile layout,
+> honest live charts, accent themes, NTP drift monitoring, an optional
+> no-login LAN mode, and a security review. See [`changelog.md`](changelog.md)
+> under *Fork* for the full list. Report fork issues in this repository.
 
 <p align="center">
   <img src="pic/Readme/Main-Light.jpg" alt="Energy dashboard" width="640"/>
@@ -82,93 +87,110 @@ Nutify is available for multiple hardware platforms:
 
 ## Quick Start (Docker)
 
-The supplied Compose profile avoids privileged mode, the complete host `/dev`
-tree, `SYS_ADMIN`, `SYS_RAWIO`, and `MKNOD`. It exposes only Linux USB device
-nodes (major 189) plus read-only udev metadata so the Wizard can discover and
-open directly attached USB HID UPS devices. Nutify starts with local
-authentication; SSO remains optional.
-
-Create a private `.env` with one persistent runtime secret:
+The Compose file builds this fork's image locally (or pulls it from GHCR when
+`NUTIFY_IMAGE` is set). It avoids privileged mode and the complete host
+`/dev` tree; only Linux USB device nodes (major 189) and read-only udev
+metadata are exposed so the setup wizard can find a USB UPS.
 
 ```bash
-printf 'SECRET_KEY=%s\n' "$(openssl rand -hex 32)" > .env
+git clone https://github.com/ryanbyte1701/nutify-fork.git && cd nutify-fork
+cp .env.example .env
+sed -i "s/^SECRET_KEY=.*/SECRET_KEY=$(openssl rand -hex 32)/" .env
+# edit .env: TZ, NUTIFY_CURRENCY, PUID/PGID, AUTH_ENABLED ...
+docker compose up -d --build
 ```
 
-### Standard Setup
+Open `http://<host>:5050` and follow the setup wizard.
 
-Best for most users. Start with a Nutify username/password. If required later,
-configure SSO from **System -> Authentication** without editing Compose.
+| File | Use it when |
+| --- | --- |
+| [`docker-compose.yaml`](docker-compose.yaml) | Standard Linux host; Nutify drives a USB UPS or talks to remote NUT servers. |
+| [`docker-compose.synology.yaml`](docker-compose.synology.yaml) | Synology DSM — DSM keeps the USB UPS, Nutify connects to DSM's NUT server. |
+| `docker-compose.hardware.yaml` (override) | A serial or non-USB device needs to be passed through. |
+| `docker-compose.oidc.yaml` (override) | SSO configured from environment variables. |
 
-```yaml
-services:
-  nut:
-    image: dartsteven/nutify:latest-amd64
-    container_name: Nutify
-    cap_drop:
-      - ALL
-    cap_add:
-      - CHOWN
-      - DAC_OVERRIDE
-      - FOWNER
-      - KILL
-      - SETGID
-      - SETUID
-    security_opt:
-      - no-new-privileges:true
-    device_cgroup_rules:
-      - "c 189:* rwm"
-    volumes:
-      - ./Nutify/logs:/app/nutify/logs
-      - ./Nutify/instance:/app/nutify/instance
-      - ./Nutify/ssl:/app/ssl
-      - ./Nutify/etc/nut:/etc/nut
-      - /dev/bus/usb:/dev/bus/usb:rw
-      - /run/udev:/run/udev:ro
-    environment:
-      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env}
-      NUTIFY_WEB_USER: nut
-      NUT_SERVICE_USER: nut
-      UDEV: "1"
-      SKIP_PERMCHECK: "true"
-      NUTIFY_USB_GID: ${NUTIFY_USB_GID:-}
-      SSL_ENABLED: "false"
-    ports:
-      - "3493:3493"
-      - "5050:5050"
-      - "443:443"
-    restart: always
-```
+### Synology DSM
 
-Repository file: [`docker-compose.yaml`](docker-compose.yaml)
+DSM grabs a USB UPS for its own UPS service, so a container cannot open the
+same device. The reliable setup is to let DSM keep it and run its NUT server:
 
-```bash
-docker compose up -d
-```
+1. **Control Panel → Hardware & Power → UPS**: enable UPS support, enable
+   *network UPS server*, and add the NAS's own IP under *Permitted DiskStation
+   Devices*.
+2. Create `/volume1/docker/nutify`, copy `docker-compose.synology.yaml` there
+   as `docker-compose.yaml`, and add a `.env` with `SECRET_KEY`, `PUID`/`PGID`
+   (run `id` over SSH; usually `1026`/`100`), `TZ` and `NUTIFY_CURRENCY`.
+3. **Container Manager → Project → Create** from that folder.
+4. In the wizard choose *Remote NUT*: host `127.0.0.1` (or the NAS IP), port
+   `3493`, UPS `ups`, user `monuser`, password `secret` (DSM's fixed
+   built-in credentials).
 
-For automated deployments that require environment-managed OIDC, follow the
-[OIDC Environment Configuration guide](https://github.com/DartSteven/Nutify/wiki/OIDC-Environment-Configuration).
+What changed for Synology in this fork: startup no longer crashes on
+ACL-managed shares, `PUID`/`PGID` match file ownership, port 443 is no
+longer claimed (HTTPS defaults to host port 5443), forced public DNS was
+removed, and remote-only setups on `127.0.0.1` no longer try to start local
+drivers. The container log prints exactly which folder is unwritable and how
+to fix it.
 
-Then open:
+To let Nutify own the USB UPS instead, disable UPS support in DSM and use the
+standard `docker-compose.yaml`.
 
-- `http://localhost:5050`
+### Login on or off
 
-Serial and non-USB devices may require an explicit Docker mapping. Follow the
-[Optional Direct Hardware Access guide](https://github.com/DartSteven/Nutify/wiki/Docker-Compose-Guide#7-optional-direct-hardware-access).
+`AUTH_ENABLED=true` (default) requires the Nutify login. For a trusted home or
+lab network you can set `AUTH_ENABLED=false`:
 
-When a reverse proxy cannot preserve `X-Forwarded-Proto` and
-`X-Forwarded-Host`, set `SOCKETIO_ALLOWED_ORIGINS` to its exact public
-origin. Multiple origins must be comma-separated, for example
-`https://nutify.example.com,https://nutify.example.net`. Wildcards are
-rejected. Proxies should still forward WebSocket upgrades for realtime data;
-the dashboard falls back to authenticated HTTP snapshots while Socket.IO is
-unavailable.
+- Only clients in `AUTH_DISABLED_ALLOWED_NETWORKS` are served (default:
+  loopback, `10/8`, `172.16/12`, `192.168/16`, `100.64/10`, link-local and
+  IPv6 ULA). Everyone else gets HTTP 403.
+- Everyone on those networks is an administrator, including UPS commands
+  such as shutdown. **Never publish the port to the internet with login off.**
+- Behind a reverse proxy, set `TRUSTED_PROXIES` so the real client address is
+  used.
 
-The guided SSO flow encrypts the client secret, validates discovery/signing
-keys, and requires a real browser login test before activation. The advanced
-profile requires HTTPS plus an explicit administrator group and intentionally
-keeps `OIDC_ALLOW_ALL_USERS=false`. See the
-[OpenID Connect SSO Guide](https://github.com/DartSteven/Nutify/wiki/OpenID-Connect-SSO-Guide)
-and [guided setup](https://github.com/DartSteven/Nutify/wiki/OIDC-Guided-Setup).
+Regardless of login, state-changing requests sent from another website are
+rejected (Origin check). Add public proxy origins to `NUTIFY_ALLOWED_ORIGINS`
+if your proxy rewrites the `Host` header.
+
+### Environment reference
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `SECRET_KEY` | *(required)* | Session signing and credential encryption. Keep it stable. |
+| `TZ` | `UTC` | Container timezone and the wizard's default timezone (IANA name). |
+| `NUTIFY_CURRENCY` | `USD` | Default energy-cost currency (ISO 4217). |
+| `PUID` / `PGID` | image default `1000` | Run as the owner of `./Nutify` (NAS shares). |
+| `AUTH_ENABLED` | `true` | `false` disables login (trusted LAN only). |
+| `AUTH_DISABLED_ALLOWED_NETWORKS` | private ranges | CIDRs allowed while login is off; `any` to skip. |
+| `TRUSTED_PROXIES` | *(empty)* | Proxies whose `X-Forwarded-For` is trusted. |
+| `NUTIFY_ALLOWED_ORIGINS` | *(empty)* | Extra origins allowed to make changes. |
+| `PUBLIC_STATUS_API` | `false` | Serve `/api/data/all` without login (dashboard widgets). |
+| `NTP_ENABLED` | `true` | Clock-drift monitoring. |
+| `NTP_SERVERS` | `pool.ntp.org,time.cloudflare.com` | Servers to compare against (`host` or `host:port`). |
+| `NTP_CHECK_INTERVAL` | `3600` | Seconds between checks. |
+| `NTP_MAX_DRIFT_MS` | `2000` | Drift that turns the top-bar clock amber. |
+| `NUTIFY_HTTP_PORT` / `NUTIFY_HTTPS_PORT` / `NUTIFY_NUT_PORT` | `5050` / `5443` / `3493` | Host ports. |
+| `NUTIFY_IMAGE` / `NUTIFY_DOCKERFILE` | local build / AMD64 | Use a registry image, or build for arm64. |
+| `SSL_ENABLED` | `false` | Serve HTTPS from `./Nutify/ssl`. |
+| `SOCKETIO_ALLOWED_ORIGINS` | *(empty)* | Exact reverse-proxy origins for realtime updates. |
+
+### Time sync (NTP)
+
+Containers share the host clock and Nutify never changes it. It compares the
+clock with NTP servers, shows offset/stratum/last check in
+**Settings → Advanced → Clock**, and turns the top-bar clock amber when the
+drift exceeds `NTP_MAX_DRIFT_MS`. Fix drift in the host settings (Synology:
+Control Panel → Regional Options → Time).
+
+### Appearance and mobile
+
+The palette button in the top bar switches between the Classic and Next
+skins, Light/Dark/Auto (follows the OS), and seven accent colors. On phones
+the sidebar becomes a bottom tab bar and the header shows the UPS picker and
+live metrics in two rows. Nutify can be added to the home screen.
+
+For reverse proxies, SSO and serial devices see the upstream
+[wiki](https://github.com/DartSteven/Nutify/wiki); those parts are unchanged.
 
 ## Web-Based Configuration
 

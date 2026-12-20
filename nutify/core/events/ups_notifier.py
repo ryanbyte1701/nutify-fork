@@ -2049,7 +2049,8 @@ def format_ups_details(ups_info):
     
     # Device information section
     device_model = ups_info.get('device_model') or ups_info.get('ups_model') or 'Unknown'
-    device_serial = ups_info.get('device_serial') or ups_info.get('ups_serial') or 'Unknown'
+    # #188: APC NMCs report their own serial as device.serial; ups.serial is the UPS.
+    device_serial = ups_info.get('ups_serial') or ups_info.get('device_serial') or 'Unknown'
     device_location = ups_info.get('device_location', '')
     
     device_section = [

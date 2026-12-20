@@ -35,6 +35,8 @@
 
 * Battery information you set (#184, #215): admins can set battery type, install date and manufacture date per UPS from the Battery page (pen button on Battery Status). Your values are marked "set by you" and replace NUT's often wrong `battery.type`/`battery.date`/`battery.mfr.date`; empty fields fall back to the UPS. Battery age (years/months) is shown from the install date. The Battery Status rows no longer run together (label/value aligned rows). Stored in `ups_battery_overrides` (created automatically).
 
+* Longer names and descriptions, NMC serial (#188): target names and UPS descriptions may be up to 255 characters; descriptions written to `ups.conf` are made config-safe (no line breaks, double quotes or backslashes that could break out of `desc = "..."`). The top bar and text notifications prefer `ups.serial` over `device.serial`, which APC Network Management Cards fill with the card's own serial.
+
 ### Fixes
 * Timestamps converted from UTC instead of attaching the display zone (bogus offsets such as -05:51).
 * History and UPS commands/variables now target the selected UPS in multi-UPS mode.

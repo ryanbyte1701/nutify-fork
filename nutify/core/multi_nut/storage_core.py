@@ -514,6 +514,15 @@ def set_single_primary(target_id: int):
 
 
 
+def _validate_target_name(name: str) -> None:
+    """Names up to 255 characters, single line (#188)."""
+    from core.nut_config.text_limits import MAX_TARGET_NAME_LENGTH, validate_display_text
+
+    error = validate_display_text(name, 'Target name', MAX_TARGET_NAME_LENGTH)
+    if error:
+        raise ValueError(error)
+
+
 def create_target(payload: Dict[str, object]) -> Dict[str, object]:
     """Create a new Multi-NUT target."""
     Target, Policy, _ = models()
@@ -526,6 +535,7 @@ def create_target(payload: Dict[str, object]) -> Dict[str, object]:
     port = coerce_int(payload.get('port', 3493), 3493, 1, 65535)
     existing_names = {item.name for item in Target.query.all()}
     preferred_name = str(payload.get('name', '')).strip() or f"{ups_name}@{host}"
+    _validate_target_name(preferred_name)
     if preferred_name in existing_names:
         raise ValueError('Target name already exists')
     duplicate_identity = Target.query.filter(
@@ -592,6 +602,8 @@ def update_target(target_id: int, payload: Dict[str, object]) -> Dict[str, objec
 
     if 'name' in payload:
         requested_name = str(payload.get('name') or '').strip()
+        if requested_name:
+            _validate_target_name(requested_name)
         if requested_name and requested_name != target.name:
             duplicate = Target.query.filter(Target.name == requested_name, Target.id != target.id).first()
             if duplicate:

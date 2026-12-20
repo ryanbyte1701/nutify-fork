@@ -4,6 +4,7 @@ Defines API endpoints and response handlers for this feature domain.
 """
 
 from flask import Blueprint, jsonify, request, current_app, send_file
+import math
 import os
 import re
 import sys
@@ -470,6 +471,15 @@ def save_variables_config():
             if field not in data:
                 logger.warning(f"Missing required field: {field}")
                 return jsonify({'success': False, 'error': f'Missing required field: {field}'}), 400
+
+        # Stored as-is (no rounding): tariffs need 5+ decimals and can be
+        # well above 1 in some currencies (#182). Only reject garbage.
+        try:
+            price_per_kwh = float(str(data['price_per_kwh']).strip().replace(',', '.'))
+        except (TypeError, ValueError):
+            price_per_kwh = float('nan')
+        if not math.isfinite(price_per_kwh) or price_per_kwh < 0:
+            return jsonify({'success': False, 'error': 'price_per_kwh must be a non-negative number'}), 400
         
         try:
             # Get existing configuration for current target scope or create a new one
@@ -496,7 +506,7 @@ def save_variables_config():
                 timezone_value = getattr(current_app.CACHE_TIMEZONE, 'zone', 'UTC')
 
             config.currency = data['currency']
-            config.price_per_kwh = float(data['price_per_kwh'])
+            config.price_per_kwh = price_per_kwh
             config.co2_factor = float(data['co2_factor'])
             config.timezone = timezone_value
 

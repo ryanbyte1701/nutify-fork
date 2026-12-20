@@ -237,7 +237,13 @@ export function EnergyPage() {
     if (!variableConfig) {
       return '--'
     }
-    return `${pricePerKwh.toFixed(4)}${summary.currencySymbol || currencySymbol}/kWh`
+    // Keep tariffs with 5+ decimals (#182) instead of rounding them to 4.
+    const rate = pricePerKwh.toLocaleString('en-US', {
+      minimumFractionDigits: 4,
+      maximumFractionDigits: 6,
+      useGrouping: false,
+    })
+    return `${rate}${summary.currencySymbol || currencySymbol}/kWh`
   }, [currencySymbol, pricePerKwh, summary.currencySymbol, variableConfig])
 
   const loadDetailSeries = useCallback(

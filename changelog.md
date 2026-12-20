@@ -6,6 +6,9 @@
 
 ## Fork: nutify-fork overhaul (unreleased)
 
+### Material 3 skin (new default)
+* New Material 3 Expressive skin: tonal colour roles generated from the chosen accent (light and dark), pill buttons, filled cards, navigation rail (bottom bar on phones), outlined fields, M3 switch, segmented chart-window buttons and snackbars. Classic and Next remain selectable; saved choices are kept. Needs a 2023+ browser (OKLCH and `color-mix`).
+
 ### Fleet overview (new main page)
 * With several UPS configured, Home is now an overview of all of them: cards, totals, and every warning and alarm in one list (computed server-side, `/api/fleet/overview`). The per-UPS dashboard moved to `/ups`.
 * Event messages that stored the whole reading dict are shown as a one-line summary.

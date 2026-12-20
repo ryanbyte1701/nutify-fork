@@ -190,3 +190,4 @@
 @media (prefers-reduced-motion: reduce) {
   .fleet_meter_fill { transition: none; }
 }
+:root[data-ui-skin="material"] .fleet_banner { border-radius: 16px; }

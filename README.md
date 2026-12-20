@@ -245,8 +245,10 @@ charts the last 12 months or 30 days; periods without data show "No data".
 
 ### Appearance and mobile
 
-The palette button in the top bar switches between the Classic and Next
-skins, Light/Dark/Auto (follows the OS), and seven accent colors. On phones
+The palette button in the top bar switches skins: **Material 3** (the default,
+Google's Material 3 Expressive look with tonal colors built from the accent),
+Classic and Next. It also sets Light/Dark/Auto (follows the OS) and one of
+seven accent colors. A skin you picked before keeps working. On phones
 the sidebar becomes a bottom tab bar and the header shows the UPS picker and
 live metrics in two rows. Nutify can be added to the home screen.
 

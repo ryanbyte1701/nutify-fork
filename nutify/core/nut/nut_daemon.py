@@ -30,7 +30,7 @@ from core.settings import (
 from flask import current_app
 from core.nut_config import check_nut_config_files
 from core.logger import system_logger  # Import system_logger for main console output
-from core.events.notifier_path import get_ups_notifier_command_path
+from core.events.notifier_path import apply_notifycmd_line
 from core.nut.service_user import get_nut_service_user
 
 # Set up logger
@@ -325,22 +325,7 @@ def _normalize_monitor_line(line, default_username='monuser', default_password='
 
 def _enforce_notifycmd_line(content):
     """Ensure upsmon.conf content contains one valid NOTIFYCMD line."""
-    notifycmd_line = f"NOTIFYCMD {get_ups_notifier_command_path()}"
-    safe_content = str(content or "")
-
-    if not safe_content.strip():
-        return notifycmd_line + '\n'
-
-    notifycmd_pattern = re.compile(r"(?im)^\s*NOTIFYCMD\s+.+$")
-    if notifycmd_pattern.search(safe_content):
-        return notifycmd_pattern.sub(notifycmd_line, safe_content)
-
-    shutdowncmd_pattern = re.compile(r"(?im)^\s*SHUTDOWNCMD\s+.+$")
-    if shutdowncmd_pattern.search(safe_content):
-        return shutdowncmd_pattern.sub(lambda match: f"{match.group(0)}\n{notifycmd_line}", safe_content, count=1)
-
-    suffix = '' if safe_content.endswith('\n') else '\n'
-    return safe_content + suffix + notifycmd_line + '\n'
+    return apply_notifycmd_line(content)
 
 
 def normalize_upsmon_configuration_file(default_username='monuser', default_password='monpass'):
@@ -372,7 +357,28 @@ def normalize_upsmon_configuration_file(default_username='monuser', default_pass
 
     logger.warning("Normalized upsmon.conf MONITOR/NOTIFYCMD entries before startup")
     system_logger.warning("Normalized upsmon.conf MONITOR/NOTIFYCMD entries before startup")
+    _reload_running_upsmon()
     return True
+
+
+def _reload_running_upsmon():
+    """Ask an already running upsmon to re-read upsmon.conf (new NOTIFYCMD).
+
+    upsmon only reads NOTIFYCMD at start/reload, so a rewritten path would
+    otherwise stay stale until the next full restart. When upsmon is not
+    running this fails quietly and the next start picks the file up.
+    """
+    try:
+        result = subprocess.run(
+            [UPSMON_BIN, "-c", "reload"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+        if result.returncode == 0:
+            logger.info("Reloaded running upsmon after upsmon.conf normalization")
+    except Exception as reload_error:
+        logger.debug(f"upsmon reload skipped: {reload_error}")
 
 def test_ups_connection(ups_name, ups_host):
     """

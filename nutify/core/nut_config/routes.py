@@ -52,7 +52,7 @@ from .target_validation import (
     wait_for_upsc_targets,
 )
 from core.multi_nut.connection import test_target_connection
-from core.events.notifier_path import get_ups_notifier_command_path
+from core.events.notifier_path import apply_notifycmd_line
 from core.nut.service_user import get_nut_service_user
 from core.upsc_readiness import nominal_power_metadata
 
@@ -2025,23 +2025,7 @@ def render_monitor_line(ups_name, host, username, password, role):
 
 def enforce_upsmon_notifycmd(upsmon_conf_content):
     """Ensure upsmon.conf always points NOTIFYCMD to the active notifier script path."""
-    notifycmd_path = get_ups_notifier_command_path()
-    notifycmd_line = f"NOTIFYCMD {notifycmd_path}"
-    content = str(upsmon_conf_content or "")
-
-    if not content.strip():
-        return notifycmd_line + "\n"
-
-    notifycmd_pattern = re.compile(r"(?im)^\s*NOTIFYCMD\s+.+$")
-    if notifycmd_pattern.search(content):
-        return notifycmd_pattern.sub(notifycmd_line, content)
-
-    shutdowncmd_pattern = re.compile(r"(?im)^\s*SHUTDOWNCMD\s+.+$")
-    if shutdowncmd_pattern.search(content):
-        return shutdowncmd_pattern.sub(lambda match: f"{match.group(0)}\n{notifycmd_line}", content, count=1)
-
-    suffix = "" if content.endswith("\n") else "\n"
-    return content + suffix + notifycmd_line + "\n"
+    return apply_notifycmd_line(upsmon_conf_content)
 
 
 def extend_upsd_users_monitor_permissions(

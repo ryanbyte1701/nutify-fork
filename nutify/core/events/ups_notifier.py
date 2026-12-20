@@ -2167,10 +2167,35 @@ def process_ups_event(ups_name, event_type):
             target_id=metrics_target_id,
         )
 
-        # Store event in database first
-        if not store_event_in_database(ups_name, event_type, target_id=target_id):
-            logger.error("Failed to store event in database")
-            return False
+        # Store event in database first. The same UPS event can also arrive via
+        # /api/nut_event (remote bridge script) or Multi-NUT polling, and
+        # internal_checker re-runs this script for COMMOK; check the event table
+        # under a cross-process lock so only the first path notifies.
+        from core.upsmon.event_dedupe import event_record_lock, find_recent_duplicate_event
+
+        with event_record_lock():
+            duplicate_event = None
+            try:
+                duplicate_event = find_recent_duplicate_event(
+                    session=db.session,
+                    event_model=UPSEventModel,
+                    event_type=normalized_event,
+                    target_id=target_id,
+                )
+            except Exception as dedupe_exc:
+                logger.warning(f"Duplicate event check failed, continuing: {dedupe_exc}")
+            if duplicate_event is not None:
+                logger.info(
+                    "Suppressed duplicate UPS event ups=%s event=%s target_id=%s (already recorded as id=%s)",
+                    ups_name,
+                    normalized_event,
+                    target_id,
+                    getattr(duplicate_event, 'id', 'unknown'),
+                )
+                return True
+            if not store_event_in_database(ups_name, normalized_event, target_id=target_id):
+                logger.error("Failed to store event in database")
+                return False
             
         # Get enabled email notifications
         notifications = get_enabled_notifications(normalized_event, target_id=target_id)

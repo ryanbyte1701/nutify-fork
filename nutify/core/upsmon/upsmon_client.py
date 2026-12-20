@@ -13,7 +13,7 @@ from ..db.ups import db, data_lock
 from ..logger import upsmon_logger as logger
 from core.events.time_utils import serialize_utc_timestamp, utc_now
 from core.multi_nut.target_scope import resolve_settings_target_id
-from .event_dedupe import find_recent_duplicate_event
+from .event_dedupe import event_record_lock, find_recent_duplicate_event
 from .event_payload import normalize_event_type, resolve_target_id_from_payload, safe_positive_int
 
 logger.info("🌑 Initializing upsmon_client")
@@ -233,7 +233,7 @@ def handle_nut_event(app, data):
         event_scope_target_id = resolve_settings_target_id(parsed_target_id)
 
         if is_db_ready and model_ready:
-            with data_lock:
+            with event_record_lock(), data_lock:
                 duplicate_event = find_recent_duplicate_event(
                     session=active_db.session,
                     event_model=UPSEvent,

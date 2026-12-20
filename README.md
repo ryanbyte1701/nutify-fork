@@ -259,6 +259,36 @@ The setup wizard allows you to configure:
 - Final configuration preview and controlled restart to apply generated NUT files
 
 
+## Provision a Raspberry Pi NUT server
+
+Settings → System → **Provision NUT Server** (admins only) turns a Raspberry Pi
+(Raspberry Pi OS Lite / Debian bookworm, e.g. a Pi Zero W) with a USB UPS into a
+NUT network server, so you no longer hand-edit five config files.
+
+1. **Nutify's SSH key** – Nutify creates one ed25519 key in `instance/ssh/`.
+   Copy the shown command onto the Pi (`mkdir -p ~/.ssh && echo '<key>' >> ~/.ssh/authorized_keys ...`),
+   or enter the Pi user's password once and Nutify installs the key itself. Passwords are never stored or logged.
+2. **Target Pi** – host, SSH user, UPS name. Click *Fetch host key*, compare the
+   fingerprint with `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` on the Pi and confirm it.
+   Trusted keys go to `instance/ssh/known_hosts`; if a key later changes, provisioning stops.
+   If sudo asks for a password, enter it (used for that run only, fed to `sudo -S`).
+3. **Run** – Nutify installs `nut nut-client nut-server` if needed (10+ minutes on a Zero W),
+   runs `nut-scanner -U`, and lets you pick the UPS if several are plugged in.
+4. **Review** – every generated file is shown before anything changes: `nut.conf` (netserver),
+   `ups.conf` (`pollinterval = 5`, and for APC `ignorelb` + `override.battery.charge.low/runtime.low`),
+   `upsd.conf` (`LISTEN`, `MAXAGE 30`), `upsd.users` (admin, monitor and a narrow `nutify` recovery
+   account with random passwords), `upsmon.conf`, a udev rule for USB reconnects and a one-minute
+   watchdog cron that restarts `nut-driver@<UPS>` when data goes stale.
+5. **Apply** – old files are backed up to `/etc/nut/backup-<timestamp>/`, the new ones are
+   installed as `root:nut 640`, udev and NUT are restarted and `upsc <UPS>@localhost` is checked on the Pi.
+6. **Verify & register** – Nutify runs `upsc <UPS>@<pi>:3493` itself. If that fails while the Pi works
+   locally, allow TCP 3493 from the Nutify host to the Pi (firewall / VLAN rule). In the Multi Monitor
+   profile the UPS is added as a target automatically; in Single Monitor you get the values to enter.
+   The generated accounts are shown once (masked, with reveal/copy) and kept encrypted in the job history.
+
+API: `GET /api/provision/ssh-key`, `POST /api/provision/hostkey`, `POST|GET /api/provision/jobs`,
+`GET /api/provision/jobs/<id>`, `POST /api/provision/jobs/<id>/continue`.
+
 ## Tested UPS Models
 
 Nutify aims for broad compatibility with UPS devices supported by Network UPS Tools (NUT). 

@@ -28,6 +28,7 @@ import { AdminSection } from './sections/AdminSection'
 import { AboutSection } from './sections/AboutSection'
 import { ScriptActionsSection } from './sections/ScriptActionsSection'
 import { AuthenticationSection } from './sections/AuthenticationSection'
+import { ProvisionSection } from './sections/ProvisionSection'
 
 type SettingsScope = 'target' | 'system'
 
@@ -174,6 +175,17 @@ const SETTINGS_TABS: SettingsTab[] = [
     legacyContentId: 'Log_tab',
   },
   {
+    id: 'provision',
+    label: 'Provision NUT Server',
+    icon: 'fa-server',
+    group: 'system',
+    scope: 'system',
+    targetAware: false,
+    keywords: 'provision raspberry pi zero nut server ssh install setup remote',
+    legacyDataTab: 'Provision',
+    legacyContentId: 'Provision_tab',
+  },
+  {
     id: 'authentication',
     label: 'Sign-in & SSO',
     icon: 'fa-fingerprint',
@@ -246,6 +258,7 @@ const TAB_DESCRIPTIONS: Record<string, string> = {
   operations: 'Build and validate derived values from available UPS telemetry.',
   scripts: 'Create guarded shell actions triggered by target battery conditions.',
   about: 'Review release, project, support, and license information.',
+  provision: 'Set up a Raspberry Pi as a NUT server over SSH',
 }
 
 function normalizeTabId(value: string | null): string | null {
@@ -333,6 +346,8 @@ function renderTab(tabId: string) {
       return <AuthenticationSection />
     case 'about':
       return <AboutSection />
+    case 'provision':
+      return <ProvisionSection />
     case 'scripts':
       return <ScriptActionsSection />
     case 'powerflow':
@@ -374,7 +389,7 @@ export function SettingsPage() {
         if (tab.id === 'about') {
           return true
         }
-        if (tab.id === 'authentication') {
+        if (tab.id === 'authentication' || tab.id === 'provision') {
           return isAdmin
         }
         if (isAdmin) {

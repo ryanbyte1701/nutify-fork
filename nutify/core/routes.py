@@ -19,6 +19,7 @@ from core.react_frontend import serve_react_index
 from core.events import routes_events
 from core.infoapi import routes_info
 from core.infoups.routes_infoups import routes_infoups
+from core.provision import register_provision_routes
 logger.info("📡 Initializing routes")
 
 def register_routes(app):
@@ -44,6 +45,7 @@ def register_routes(app):
     # Register infoapi blueprint for API documentation
     app.register_blueprint(routes_info)
     app.register_blueprint(routes_infoups)
+    register_provision_routes(app)  # /api/provision (Settings > Provision NUT Server)
     
     @app.route('/')
     @require_permission('home')

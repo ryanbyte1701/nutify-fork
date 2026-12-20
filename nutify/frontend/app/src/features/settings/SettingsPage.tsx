@@ -1,14 +1,20 @@
 /**
  * Settingspage.
  *
- * Frontend module used by Nutify React UI flows and state management.
+ * Unified settings page: every tab the current user may see, organised into
+ * labelled groups (This UPS, Delivery, System, Access, About) with a sticky
+ * grouped side nav on desktop and a compact grouped <select> on mobile.
+ *
+ * Per-UPS sections read the active target from `useAppStore().activeTargetId`
+ * (the UPS picked in the top bar) and scope their API calls with it; the
+ * legacy `?view=target|system` parameter never affected that scoping, so it is
+ * still accepted (to pick a sensible default tab) but no longer hides tabs.
  */
 
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 
 import { useAppStore } from '../../store/appStore'
-import { PageHeader } from '../../components/PageHeader'
 import { PowerFlowSection } from './sections/PowerFlowSection'
 import { ProviderSection } from './sections/ProviderSection'
 import { NotifySection } from './sections/NotifySection'
@@ -25,117 +31,178 @@ import { AuthenticationSection } from './sections/AuthenticationSection'
 
 type SettingsScope = 'target' | 'system'
 
+type SettingsGroupId = 'target' | 'delivery' | 'system' | 'access' | 'about'
+
+type SettingsGroup = {
+  id: SettingsGroupId
+  label: string
+  /** Groups without a visible heading (About) render as a separated footer item. */
+  showHeading: boolean
+}
+
 type SettingsTab = {
   id: string
   label: string
   icon: string
+  group: SettingsGroupId
   scope: SettingsScope
+  /** Section scopes its data to the UPS selected in the top bar. */
+  targetAware: boolean
+  /** Extra search terms, including the old tab names. */
+  keywords: string
   legacyDataTab: string
   legacyContentId: string
 }
 
+const SETTINGS_GROUPS: SettingsGroup[] = [
+  { id: 'target', label: 'This UPS', showHeading: true },
+  { id: 'delivery', label: 'Delivery', showHeading: true },
+  { id: 'system', label: 'System', showHeading: true },
+  { id: 'access', label: 'Access', showHeading: true },
+  { id: 'about', label: 'About', showHeading: false },
+]
+
 const SETTINGS_TABS: SettingsTab[] = [
   {
     id: 'notify',
-    label: 'Notify',
-    icon: 'fa-envelope',
+    label: 'Notifications',
+    icon: 'fa-bell',
+    group: 'target',
     scope: 'target',
+    targetAware: true,
+    keywords: 'notify events alerts on battery online offline',
     legacyDataTab: 'Notify',
     legacyContentId: 'Notify_tab',
   },
   {
     id: 'reporter',
-    label: 'Reporter',
+    label: 'Reports',
     icon: 'fa-file-alt',
+    group: 'target',
     scope: 'target',
+    targetAware: true,
+    keywords: 'reporter report schedule email pdf',
     legacyDataTab: 'Reporter',
     legacyContentId: 'Reporter_tab',
   },
   {
     id: 'powerflow',
-    label: 'PowerFlow',
-    icon: 'fa-sliders-h',
+    label: 'Power & Energy',
+    icon: 'fa-bolt',
+    group: 'target',
     scope: 'target',
+    targetAware: true,
+    keywords: 'powerflow variables energy cost price currency nominal power realtime',
     legacyDataTab: 'variables',
     legacyContentId: 'variables_tab',
   },
   {
+    id: 'scripts',
+    label: 'Battery Scripts',
+    icon: 'fa-terminal',
+    group: 'target',
+    scope: 'target',
+    targetAware: true,
+    keywords: 'scripts shell actions shutdown battery automation',
+    legacyDataTab: 'Scripts',
+    legacyContentId: 'Scripts_tab',
+  },
+  {
     id: 'provider',
-    label: 'Provider',
-    icon: 'fa-plug',
+    label: 'Notification Channels',
+    icon: 'fa-paper-plane',
+    group: 'delivery',
     scope: 'system',
+    targetAware: false,
+    keywords: 'provider mail email smtp ntfy telegram webhook',
     legacyDataTab: 'Provider',
     legacyContentId: 'Provider_tab',
   },
   {
     id: 'advanced',
-    label: 'Advanced',
+    label: 'NUT & Clock',
     icon: 'fa-cogs',
+    group: 'system',
     scope: 'system',
+    targetAware: false,
+    keywords: 'advanced nut upsd upsmon runtime diagnostics clock time format',
     legacyDataTab: 'Advanced',
     legacyContentId: 'Advanced_tab',
   },
   {
-    id: 'authentication',
-    label: 'Authentication',
-    icon: 'fa-fingerprint',
-    scope: 'system',
-    legacyDataTab: 'Authentication',
-    legacyContentId: 'Authentication_tab',
-  },
-  {
-    id: 'admin',
-    label: 'Admin',
-    icon: 'fa-user-shield',
-    scope: 'system',
-    legacyDataTab: 'Admin',
-    legacyContentId: 'Admin_tab',
-  },
-  {
-    id: 'database',
-    label: 'Database',
-    icon: 'fa-database',
-    scope: 'system',
-    legacyDataTab: 'Database',
-    legacyContentId: 'Database_tab',
-  },
-  {
-    id: 'log',
-    label: 'Log',
-    icon: 'fa-box',
-    scope: 'system',
-    legacyDataTab: 'Log',
-    legacyContentId: 'Log_tab',
-  },
-  {
     id: 'renamer',
-    label: 'Remapper',
+    label: 'Variable Mapping',
     icon: 'fa-exchange-alt',
+    group: 'system',
     scope: 'system',
+    targetAware: true,
+    keywords: 'remapper renamer variables mapping vendor canonical',
     legacyDataTab: 'Renamer',
     legacyContentId: 'Renamer_tab',
   },
   {
     id: 'operations',
-    label: 'Operations',
+    label: 'Derived Values',
     icon: 'fa-calculator',
+    group: 'system',
     scope: 'system',
+    targetAware: true,
+    keywords: 'operations formulas calculations derived metrics',
     legacyDataTab: 'Operations',
     legacyContentId: 'Operations_tab',
   },
   {
-    id: 'scripts',
-    label: 'Scripts',
-    icon: 'fa-terminal',
-    scope: 'target',
-    legacyDataTab: 'Scripts',
-    legacyContentId: 'Scripts_tab',
+    id: 'database',
+    label: 'Database',
+    icon: 'fa-database',
+    group: 'system',
+    scope: 'system',
+    targetAware: false,
+    keywords: 'storage retention backup restore maintenance',
+    legacyDataTab: 'Database',
+    legacyContentId: 'Database_tab',
+  },
+  {
+    id: 'log',
+    label: 'Logs',
+    icon: 'fa-stream',
+    group: 'system',
+    scope: 'system',
+    targetAware: false,
+    keywords: 'log diagnostics debug',
+    legacyDataTab: 'Log',
+    legacyContentId: 'Log_tab',
+  },
+  {
+    id: 'authentication',
+    label: 'Sign-in & SSO',
+    icon: 'fa-fingerprint',
+    group: 'access',
+    scope: 'system',
+    targetAware: false,
+    keywords: 'authentication login oidc sso password',
+    legacyDataTab: 'Authentication',
+    legacyContentId: 'Authentication_tab',
+  },
+  {
+    id: 'admin',
+    label: 'Users & Roles',
+    icon: 'fa-user-shield',
+    group: 'access',
+    scope: 'system',
+    targetAware: false,
+    keywords: 'admin users roles permissions accounts recovery',
+    legacyDataTab: 'Admin',
+    legacyContentId: 'Admin_tab',
   },
   {
     id: 'about',
     label: 'About',
-    icon: 'fa-home-user',
+    icon: 'fa-info-circle',
+    group: 'about',
     scope: 'system',
+    targetAware: false,
+    keywords: 'version release license support',
     legacyDataTab: 'About',
     legacyContentId: 'About_tab',
   },
@@ -171,6 +238,7 @@ const TAB_DESCRIPTIONS: Record<string, string> = {
   powerflow: 'Tune target display, electrical calculations, and realtime behavior.',
   provider: 'Configure mail, ntfy, Telegram, and webhook delivery providers.',
   advanced: 'Manage NUT runtime, target identity, diagnostics, and clock preferences.',
+  authentication: 'Configure local sign-in and single sign-on (OIDC).',
   admin: 'Control users, roles, permissions, and account recovery.',
   database: 'Inspect storage health, retention, backup, and maintenance operations.',
   log: 'Review application, NUT, event, and delivery diagnostics.',
@@ -197,30 +265,18 @@ function normalizeTabId(value: string | null): string | null {
   return null
 }
 
-function resolveSettingsView(
-  pathname: string,
-  queryView: string | null,
-  bootstrapView?: 'target' | 'system',
-): SettingsScope {
+/**
+ * Legacy scope hint (`?view=`, `/settings/system`, ...). Only used to choose the
+ * default tab when no explicit tab is requested; it never filters tabs.
+ */
+function resolveScopeHint(pathname: string, queryView: string | null): SettingsScope | null {
   if (queryView === 'system' || queryView === 'target') {
     return queryView
   }
   if (pathname.startsWith('/settings/system') || pathname.startsWith('/options/system')) {
     return 'system'
   }
-  if (
-    pathname.startsWith('/options/database')
-    || pathname.startsWith('/options/logs')
-    || pathname.startsWith('/options/log')
-    || pathname.startsWith('/options/renamer')
-    || pathname.startsWith('/options/operations')
-  ) {
-    return 'system'
-  }
-  if (bootstrapView === 'system' || bootstrapView === 'target') {
-    return bootstrapView
-  }
-  return 'target'
+  return null
 }
 
 function resolveTabFromRoute(pathname: string, searchTab: string | null): string | null {
@@ -236,6 +292,21 @@ function resolveTabFromRoute(pathname: string, searchTab: string | null): string
   if (pathname.startsWith('/options/scripts')) return 'scripts'
   if (pathname.startsWith('/settings/advanced')) return 'advanced'
   return null
+}
+
+function matchesQuery(tab: SettingsTab, query: string): boolean {
+  if (!query) {
+    return true
+  }
+  const group = SETTINGS_GROUPS.find((entry) => entry.id === tab.group)
+  const haystack = [tab.label, TAB_DESCRIPTIONS[tab.id] ?? '', tab.keywords, group?.label ?? '']
+    .join(' ')
+    .toLowerCase()
+  return query
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean)
+    .every((term) => haystack.includes(term))
 }
 
 function renderTab(tabId: string) {
@@ -274,30 +345,32 @@ export function SettingsPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const [searchParams] = useSearchParams()
+  const [filter, setFilter] = useState('')
   const bootstrap = useAppStore((state) => state.bootstrap)
+  const targets = useAppStore((state) => state.targets)
+  const activeTargetId = useAppStore((state) => state.activeTargetId)
 
   const isAdmin = Boolean(bootstrap?.settings?.is_admin)
   const optionsTabs = useMemo(
     () => bootstrap?.settings?.options_tabs ?? {},
     [bootstrap?.settings?.options_tabs],
   )
+  const isMultiUps =
+    bootstrap?.monitoring.monitoring_profile === 'multi' && targets.filter((t) => t.enabled !== false).length > 1
 
-  const settingsView = useMemo(
-    () =>
-      resolveSettingsView(
-        location.pathname,
-        searchParams.get('view'),
-        bootstrap?.settings?.settings_view,
-      ),
-    [bootstrap?.settings?.settings_view, location.pathname, searchParams],
-  )
+  const activeUpsName = useMemo(() => {
+    const fromStore = targets.find((target) => target.id === activeTargetId)?.name
+    if (fromStore) {
+      return fromStore
+    }
+    const active = bootstrap?.monitoring.active_target
+    const maybeName = active && typeof active === 'object' ? active['name'] : null
+    return typeof maybeName === 'string' && maybeName.trim() ? maybeName : 'Primary UPS'
+  }, [activeTargetId, bootstrap?.monitoring.active_target, targets])
 
   const visibleTabs = useMemo(
     () =>
       SETTINGS_TABS.filter((tab) => {
-        if (tab.scope !== settingsView) {
-          return false
-        }
         if (tab.id === 'about') {
           return true
         }
@@ -310,7 +383,7 @@ export function SettingsPage() {
         const permissionKeys = TAB_PERMISSION_ALIASES[tab.id] ?? [tab.id]
         return permissionKeys.some((key) => Boolean(optionsTabs[key]))
       }),
-    [isAdmin, optionsTabs, settingsView],
+    [isAdmin, optionsTabs],
   )
 
   const activeTab = useMemo(() => {
@@ -318,65 +391,180 @@ export function SettingsPage() {
     if (fromRoute && visibleTabs.some((tab) => tab.id === fromRoute)) {
       return fromRoute
     }
+    const scopeHint = resolveScopeHint(location.pathname, searchParams.get('view'))
+    if (scopeHint) {
+      const firstInScope = visibleTabs.find((tab) => tab.scope === scopeHint && tab.id !== 'about')
+      if (firstInScope) {
+        return firstInScope.id
+      }
+    }
     return visibleTabs[0]?.id ?? null
   }, [location.pathname, searchParams, visibleTabs])
 
-  const handleTabClick = (tabId: string, scope: SettingsScope) => {
+  const filteredTabs = useMemo(
+    () => visibleTabs.filter((tab) => matchesQuery(tab, filter.trim())),
+    [filter, visibleTabs],
+  )
+
+  const groupedTabs = useMemo(
+    () =>
+      SETTINGS_GROUPS.map((group) => ({
+        group,
+        tabs: filteredTabs.filter((tab) => tab.group === group.id),
+      })).filter((entry) => entry.tabs.length > 0),
+    [filteredTabs],
+  )
+
+  const selectGroups = useMemo(
+    () =>
+      SETTINGS_GROUPS.map((group) => ({
+        group,
+        tabs: visibleTabs.filter((tab) => tab.group === group.id),
+      })).filter((entry) => entry.tabs.length > 0),
+    [visibleTabs],
+  )
+
+  const selectTab = (tabId: string) => {
     const params = new URLSearchParams()
-    params.set('view', scope)
     params.set('tab', tabId)
     navigate(`/settings?${params.toString()}`)
   }
 
   const activeTabDefinition = visibleTabs.find((tab) => tab.id === activeTab)
 
-  if (!activeTab) {
+  if (!activeTab || !activeTabDefinition) {
     return (
       <section className="page">
         <article className="options_card">
-          <p className="text-sm text-slate-400">
-            No settings tabs are available for your account in this scope.
-          </p>
+          <p className="text-sm text-slate-400">No settings are available for your account.</p>
         </article>
       </section>
     )
   }
 
+  const activeGroup = SETTINGS_GROUPS.find((group) => group.id === activeTabDefinition.group)
+
   return (
-    <section className="page" data-settings-view={settingsView}>
-      {activeTab !== 'authentication' && activeTabDefinition ? (
-        <PageHeader
-          kicker={`${settingsView} settings`}
-          title={activeTabDefinition.label}
-          subtitle={TAB_DESCRIPTIONS[activeTabDefinition.id] ?? 'Configure Nutify behavior and runtime preferences.'}
-          nextOnly
-        />
-      ) : null}
-      <div className="options_tabs">
-        {visibleTabs.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            className={['options_tab_button', activeTab === tab.id ? 'active' : ''].join(' ').trim()}
-            data-tab={tab.legacyDataTab}
-            data-settings-scope={tab.scope}
-            onClick={() => handleTabClick(tab.id, tab.scope)}
+    <section className="page settings-layout" data-settings-view={activeTabDefinition.scope}>
+      <nav className="settings-nav" aria-label="Settings sections">
+        <div className="settings-nav__search">
+          <i className="fas fa-search" aria-hidden="true" />
+          <input
+            type="search"
+            value={filter}
+            placeholder="Find a setting…"
+            aria-label="Filter settings sections"
+            onChange={(event) => setFilter(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') {
+                setFilter('')
+              } else if (event.key === 'Enter' && filteredTabs.length > 0) {
+                selectTab(filteredTabs[0].id)
+              }
+            }}
+          />
+        </div>
+
+        <div className="settings-nav__groups">
+          {groupedTabs.length === 0 ? (
+            <p className="settings-nav__empty">No sections match “{filter.trim()}”.</p>
+          ) : null}
+          {groupedTabs.map(({ group, tabs }) => (
+            <div
+              key={group.id}
+              className={['settings-nav__group', group.showHeading ? '' : 'settings-nav__group--footer'].join(' ').trim()}
+            >
+              {group.showHeading ? (
+                <div className="settings-nav__heading">
+                  <span>{group.label}</span>
+                  {group.id === 'target' ? (
+                    <span
+                      className="settings-nav__ups"
+                      title={isMultiUps ? 'These settings apply to the UPS selected in the top bar' : undefined}
+                    >
+                      <i className="fas fa-car-battery" aria-hidden="true" />
+                      {activeUpsName}
+                    </span>
+                  ) : null}
+                </div>
+              ) : null}
+              {group.id === 'target' && isMultiUps ? (
+                <p className="settings-nav__hint">Applies to the UPS selected in the top bar.</p>
+              ) : null}
+              <ul>
+                {tabs.map((tab) => (
+                  <li key={tab.id}>
+                    <button
+                      type="button"
+                      className={['settings-nav__item', activeTab === tab.id ? 'active' : ''].join(' ').trim()}
+                      aria-current={activeTab === tab.id ? 'page' : undefined}
+                      data-tab={tab.legacyDataTab}
+                      data-settings-scope={tab.scope}
+                      onClick={() => selectTab(tab.id)}
+                    >
+                      <i className={`fas ${tab.icon}`} aria-hidden="true" />
+                      <span>{tab.label}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </nav>
+
+      <div className="settings-mobile-picker">
+        <label htmlFor="settings-section-select">Settings section</label>
+        <div className="settings-mobile-picker__control">
+          <i className={`fas ${activeTabDefinition.icon}`} aria-hidden="true" />
+          <select
+            id="settings-section-select"
+            value={activeTab}
+            onChange={(event) => selectTab(event.target.value)}
           >
-            <i className={`fas ${tab.icon}`} aria-hidden="true" />
-            <span>{tab.label}</span>
-          </button>
-        ))}
+            {selectGroups.map(({ group, tabs }) => (
+              <optgroup
+                key={group.id}
+                label={group.id === 'target' ? `${group.label} — ${activeUpsName}` : group.label}
+              >
+                {tabs.map((tab) => (
+                  <option key={tab.id} value={tab.id}>
+                    {tab.label}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+          <i className="fas fa-chevron-down settings-mobile-picker__caret" aria-hidden="true" />
+        </div>
       </div>
 
-      {visibleTabs.map((tab) => (
+      <div className="settings-content">
+        <header className="settings-content__header">
+          <div className="settings-content__title">
+            <span className="settings-content__group">{activeGroup?.label ?? 'Settings'}</span>
+            <h1>{activeTabDefinition.label}</h1>
+            <p>{TAB_DESCRIPTIONS[activeTabDefinition.id] ?? 'Configure Nutify behavior and runtime preferences.'}</p>
+          </div>
+          {activeTabDefinition.targetAware ? (
+            <span
+              className="settings-content__scope"
+              title="This section is scoped to the UPS selected in the top bar"
+            >
+              <i className="fas fa-car-battery" aria-hidden="true" />
+              {isMultiUps ? `Applies to ${activeUpsName}` : activeUpsName}
+            </span>
+          ) : null}
+        </header>
+
         <div
-          key={tab.id}
-          id={tab.legacyContentId}
-          className={['options_tab_content', activeTab === tab.id ? 'active' : 'hidden'].join(' ').trim()}
+          key={activeTabDefinition.id}
+          id={activeTabDefinition.legacyContentId}
+          className="options_tab_content active"
         >
-          {activeTab === tab.id ? renderTab(tab.id) : null}
+          {renderTab(activeTabDefinition.id)}
         </div>
-      ))}
+      </div>
     </section>
   )
 }

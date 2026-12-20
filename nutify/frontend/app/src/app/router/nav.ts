@@ -20,5 +20,5 @@ export const dashboardNav: NavItem[] = [
   { path: '/upscmd', label: 'Command', icon: 'fa-terminal' },
   { path: '/upsrw', label: 'Settings', icon: 'fa-edit' },
   { path: '/events', label: 'Events', icon: 'fa-bell' },
-  { path: '/settings/system', label: 'System', icon: 'fa-sliders-h' },
+  { path: '/settings', label: 'Config', icon: 'fa-sliders-h' },
 ]

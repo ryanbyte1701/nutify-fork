@@ -10,11 +10,8 @@ import { dashboardNav } from '../app/router/nav'
 
 export function AppSidebar() {
   const location = useLocation()
-  const settingsView = new URLSearchParams(location.search).get('view') === 'system' ? 'system' : 'target'
-
-  const isSystemSettingsRoute =
-    (location.pathname.startsWith('/settings') || location.pathname.startsWith('/options')) &&
-    settingsView === 'system'
+  const isSettingsRoute =
+    location.pathname.startsWith('/settings') || location.pathname.startsWith('/options')
 
   return (
     <aside className="sidebar">
@@ -28,8 +25,8 @@ export function AppSidebar() {
             to={item.path}
             className={({ isActive }) => {
               const active =
-                item.path === '/settings/system'
-                  ? isSystemSettingsRoute
+                item.path === '/settings'
+                  ? isSettingsRoute
                   : isActive
               return ['nav-item', active ? 'active' : ''].join(' ')
             }}

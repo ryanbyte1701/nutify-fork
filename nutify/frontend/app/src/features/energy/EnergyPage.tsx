@@ -21,8 +21,11 @@ import { getVariableConfig } from '../../lib/api/settings'
 import { getAllUpsData } from '../../lib/api/ups'
 import { useCacheWebSocketManager } from '../../lib/realtime/cacheWebSocketManager'
 import { useAppStore } from '../../store/appStore'
+import { EnergyComparisons } from './EnergyComparisons'
 import { EnergyDetailModal } from './EnergyDetailModal'
 import { EnergyRealtimeCostChart, type RealtimeStats } from './EnergyRealtimeCostChart'
+import { getEnergyRates } from './energyRatesApi'
+import '../../design-system/energy-extra.css'
 import {
   buildDetailChartOptions,
   buildDistributionChartOptions,
@@ -192,7 +195,23 @@ export function EnergyPage() {
 
   const variableCurrencyCode = normalizeCurrencyCode(variableConfig?.currency ?? 'EUR')
   const variableCurrencySymbol = getCurrencySymbol(variableCurrencyCode)
-  const pricePerKwh = Number.isFinite(variableConfig?.price_per_kwh) ? Math.max(0, variableConfig?.price_per_kwh ?? 0) : 0
+  const flatPricePerKwh = Number.isFinite(variableConfig?.price_per_kwh) ? Math.max(0, variableConfig?.price_per_kwh ?? 0) : 0
+
+  // Time-of-use schedule (#202): the active rate drives realtime cost and the header.
+  const { data: ratesPayload } = useQuery({
+    queryKey: ['energy', 'rates', activeTargetId],
+    queryFn: () => getEnergyRates(activeTargetId),
+    staleTime: 15_000,
+    // Refresh right after the active rate ends so realtime cost switches on time.
+    refetchInterval: (query) => {
+      const until = Date.parse(query.state.data?.current_rate?.until_utc ?? '')
+      return Number.isFinite(until) ? Math.min(60_000, Math.max(1_000, until - Date.now() + 1_000)) : 60_000
+    },
+  })
+  const hasRateSchedule = (ratesPayload?.rules?.length ?? 0) > 0
+  const activeRateName = hasRateSchedule ? ratesPayload?.current_rate?.name ?? '' : ''
+  const activeRatePrice = Number(ratesPayload?.current_rate?.price_per_kwh)
+  const pricePerKwh = hasRateSchedule && Number.isFinite(activeRatePrice) ? Math.max(0, activeRatePrice) : flatPricePerKwh
   const co2Factor = Number.isFinite(variableConfig?.co2_factor) ? Math.max(0, variableConfig?.co2_factor ?? 0) : 0
 
   const apiSummary = useMemo(() => parseSummary(summaryPayload, variableCurrencyCode), [summaryPayload, variableCurrencyCode])
@@ -404,6 +423,18 @@ export function EnergyPage() {
           <>
             <div className="rate_display">
               <span className="rate_label">Current Rate:</span>
+              {activeRateName ? (
+                <span
+                  className="rate_name"
+                  title={
+                    ratesPayload?.current_rate?.until_utc
+                      ? `Until ${new Date(ratesPayload.current_rate.until_utc).toLocaleString(undefined, { timeZone: timezone, weekday: 'short', hour: '2-digit', minute: '2-digit' })}`
+                      : 'Time-of-use rate'
+                  }
+                >
+                  {activeRateName}
+                </span>
+              ) : null}
               <span className="rate_value">{currentRate}</span>
               <a className="rate_edit" href="/settings?view=target&tab=powerflow" title="Edit in Settings">
                 <i className="fas fa-edit" aria-hidden="true" />
@@ -485,6 +516,8 @@ export function EnergyPage() {
           </article>
         ) : null}
       </div>
+
+      <EnergyComparisons key={String(activeTargetId ?? 'single')} targetId={activeTargetId} currencySymbol={variableCurrencySymbol} />
 
       <EnergyDetailModal
         open={detailState.open && !isRealtimeMode}

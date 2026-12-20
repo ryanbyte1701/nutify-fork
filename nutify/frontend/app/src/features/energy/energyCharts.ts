@@ -28,6 +28,20 @@ type DetailChartOptionsInput = {
   onBarSelect?: (point: EnergySeriesPoint) => void
 }
 
+type ApexTooltipContext = {
+  seriesIndex?: number
+  dataPointIndex?: number
+  w?: { config?: { series?: Array<{ data?: unknown[] }> } }
+}
+
+/** Energy (Wh) of the hovered bucket when the API sent it, else null. */
+function tooltipEnergyWh(context: unknown): number | null {
+  const ctx = (context ?? {}) as ApexTooltipContext
+  const point = ctx.w?.config?.series?.[ctx.seriesIndex ?? 0]?.data?.[ctx.dataPointIndex ?? -1]
+  const energyWh = (point as EnergySeriesPoint | undefined)?.energyWh
+  return typeof energyWh === 'number' && Number.isFinite(energyWh) ? energyWh : null
+}
+
 type ApexSelectionPayload = {
   dataPointIndex?: number
   w?: {
@@ -204,9 +218,10 @@ export function buildTrendChartOptions({
         formatter: (value: number) => formatBucketTooltip(value, timezone, bucketLevel),
       },
       y: {
-        formatter: (value: number) => {
+        formatter: (value: number, context?: unknown) => {
           const numeric = Number(value)
-          const energyKwh = pricePerKwh > 0 ? numeric / pricePerKwh : 0
+          const bucketWh = tooltipEnergyWh(context)
+          const energyKwh = bucketWh !== null ? bucketWh / 1000 : pricePerKwh > 0 ? numeric / pricePerKwh : 0
           return `${currencySymbol}${numeric.toFixed(4)} ( ${energyKwh.toFixed(4)} kWh )`
         },
       },
@@ -369,8 +384,12 @@ export function buildDetailChartOptions({
         formatter: (value: number) => formatBucketTooltip(value, timezone, level),
       },
       y: {
-        formatter: (value: number) => {
+        formatter: (value: number, context?: unknown) => {
           const numeric = Number(value)
+          const bucketWh = tooltipEnergyWh(context)
+          if (bucketWh !== null) {
+            return `${currencySymbol}${numeric.toFixed(4)} ( ${(bucketWh / 1000).toFixed(4)} kWh )`
+          }
           const watt = pricePerKwh > 0 ? (numeric * 1000) / pricePerKwh : 0
           return `${currencySymbol}${numeric.toFixed(4)} ( ${watt.toFixed(1)} W )`
         },

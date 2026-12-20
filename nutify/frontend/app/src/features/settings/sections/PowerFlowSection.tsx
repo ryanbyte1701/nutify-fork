@@ -9,6 +9,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { getVariableConfig, saveVariableConfig } from '../../../lib/api/settings'
 import { getAllUpsData } from '../../../lib/api/ups'
+import { EnergyRatesEditor } from '../../energy/EnergyRatesEditor'
 import { useAppStore } from '../../../store/appStore'
 
 type AlertState = {
@@ -280,6 +281,7 @@ export function PowerFlowSection() {
     onSuccess: async () => {
       setAlert({ tone: 'success', text: 'PowerFlow settings saved successfully.' })
       await queryClient.invalidateQueries({ queryKey: ['settings', 'variables', resolvedTargetId] })
+      await queryClient.invalidateQueries({ queryKey: ['energy', 'rates', resolvedTargetId] })
     },
     onError: (error: unknown) => {
       const text = error instanceof Error ? error.message : 'Unable to save PowerFlow settings'
@@ -300,6 +302,7 @@ export function PowerFlowSection() {
   const currencySymbol = CURRENCY_SYMBOL_MAP[currency] || currency
 
   return (
+    <>
     <div className="combined_card">
       <div className="card_header">
         <div className="notification_header">
@@ -473,5 +476,7 @@ export function PowerFlowSection() {
         </div>
       </form>
     </div>
+    <EnergyRatesEditor targetId={resolvedTargetId} enabled={hasScopedTarget} />
+    </>
   )
 }

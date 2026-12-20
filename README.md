@@ -230,6 +230,18 @@ once. A watchdog on the NUT server itself (cron running
 `systemctl restart nut-driver@<ups>` when `upsc` says stale) remains a good
 backup, for example when the Pi is unreachable.
 
+### Energy rates
+
+**Settings → Power & Energy** holds the flat price per kWh and optional
+time-of-use rates per UPS: each rate has a price, days, a start/end time
+(22:00–06:00 runs into the next morning, equal times mean all day), optional
+months for seasonal prices and a priority (highest wins). Times use the UPS
+timezone; hours outside every rate use the flat price.
+
+The Energy page compares today, this week, month and year with the previous
+period (the % change is measured against the same point of that period) and
+charts the last 12 months or 30 days; periods without data show "No data".
+
 ### Appearance and mobile
 
 The palette button in the top bar switches between the Classic and Next

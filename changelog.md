@@ -30,6 +30,9 @@
 * Per-target stale data auto-recovery for remote NUT servers (e.g. Raspberry Pi): after `Data stale`/`Driver not connected` persists, Nutify reconnects or runs `upscmd driver.reload-or-exit` (fallback `driver.reload`) with cooldown and hourly limit, logs every step, and exposes settings, a Test now button and the log in the NUT Manager target editor.
 * Provision a Raspberry Pi as a NUT server over SSH (Settings → System → Provision NUT Server): installs NUT, detects the UPS, previews and applies tested configs (pollinterval/MAXAGE, udev rule, APC low-battery overrides, stale-data watchdog) with backups, verifies from both sides and adds the Multi-NUT target. Host keys are trust-on-first-use with explicit fingerprint confirmation; adds `paramiko`.
 
+* Time-of-use and seasonal electricity rates per UPS (#202): rules with days, start/end time (may wrap past midnight), optional months and priority, matched on the UPS local time with the flat price as fallback. Editor with today's timeline in Settings → Power & Energy; the Energy page shows the active rate and all energy costs (summary, trend, drill-down, realtime) use it. `GET`/`PUT /api/energy/rates` (writes admin-only).
+* Energy comparisons (#183): today/week/month/year vs the previous period (kWh and cost, % change against the same point of the previous period, up/down badges) and a 12 month / 30 day bar chart on the Energy page, per selected UPS, from hourly rollups with time-of-use costs. Periods without samples show "No data" instead of 0. `GET /api/energy/comparisons`.
+
 ### Fixes
 * Timestamps converted from UTC instead of attaching the display zone (bogus offsets such as -05:51).
 * History and UPS commands/variables now target the selected UPS in multi-UPS mode.

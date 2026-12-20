@@ -118,7 +118,7 @@ function buildHistoryOptions(buckets: ComparisonBucket[], symbol: string): Recor
         min: 0,
         forceNiceScale: true,
         title: { text: 'kWh' },
-        labels: { formatter: (value: number) => (Number.isFinite(value) ? value.toFixed(value >= 10 ? 0 : 1) : '') },
+        labels: { formatter: (value: number) => (Number.isFinite(value) ? value.toFixed(value >= 10 ? 0 : value >= 1 ? 1 : value >= 0.1 ? 2 : 3) : '') },
       },
       {
         seriesName: 'Cost',

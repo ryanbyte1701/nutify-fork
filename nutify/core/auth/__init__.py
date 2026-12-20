@@ -61,8 +61,10 @@ def _get_env_flag(name: str) -> bool:
     return value in {'1', 'true', 'yes', 'on'}
 
 def is_auth_disabled() -> bool:
-    """Check if authentication is disabled via environment variable."""
-    return _get_env_flag('DISABLE_AUTH')
+    """Check if login is turned off (AUTH_ENABLED=false or legacy DISABLE_AUTH=true)."""
+    from .network_policy import auth_enabled
+
+    return not auth_enabled()
 
 def init_auth_module(login_model, auth_logger=None):
     """

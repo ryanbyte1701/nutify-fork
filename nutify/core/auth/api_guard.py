@@ -17,9 +17,25 @@ _PUBLIC_ALWAYS_PATHS = frozenset(
     {
         '/api/frontend/bootstrap',
         '/api/nut_event',
-        '/api/data/all',
     }
 )
+
+# Read-only status endpoint for dashboards such as Homepage/Home Assistant.
+# It exposes model/serial/runtime data, so it is only public when the
+# operator opts in with PUBLIC_STATUS_API=true.
+_OPTIONAL_PUBLIC_PATHS = frozenset({'/api/data/all'})
+
+
+def _public_status_api_enabled() -> bool:
+    import os
+
+    return str(os.getenv('PUBLIC_STATUS_API', '') or '').strip().lower() in {'1', 'true', 'yes', 'on'}
+
+
+def _is_public_path(path: str) -> bool:
+    if path in _PUBLIC_ALWAYS_PATHS:
+        return True
+    return path in _OPTIONAL_PUBLIC_PATHS and _public_status_api_enabled()
 
 _SETUP_BOOTSTRAP_PATHS = frozenset(
     {
@@ -104,7 +120,7 @@ def classify_route_access(path: str, methods: Iterable[str] | None):
     normalized_path = str(path or '').strip()
     normalized_methods = {str(method or '').upper() for method in (methods or ())}
 
-    if normalized_path in _PUBLIC_ALWAYS_PATHS:
+    if _is_public_path(normalized_path):
         if normalized_path == '/api/nut_event':
             return (
                 'token',
@@ -138,7 +154,7 @@ def register_api_request_guard(app):
         if not _is_guarded_path(request_path):
             return None
 
-        if request_path in _PUBLIC_ALWAYS_PATHS:
+        if _is_public_path(request_path):
             return None
 
         if is_auth_disabled():

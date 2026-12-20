@@ -334,9 +334,12 @@ try:
     from core.auth.security import init_auth_security
     from core.auth.oidc import init_oidc_module
 
+    from core.auth.network_policy import register_network_policy
+
     setup_session_config(app)
     init_auth_security(app, logger)
     init_oidc_module(app, logger)
+    register_network_policy(app, logger)
 except Exception as auth_bootstrap_error:
     logger.warning(f"⚠️ Early auth security bootstrap failed: {auth_bootstrap_error}")
 

@@ -49,7 +49,7 @@ class EventNotificationTests(unittest.TestCase):
         modules = {name: module(name) for name in (
             'core.db', 'core.events', 'core.multi_nut', 'core.mail',
             'core.extranotifs', 'core.extranotifs.ntfy',
-            'core.extranotifs.telegram', 'core.report',
+            'core.extranotifs.telegram', 'core.report', 'core.upsmon',
         )}
         modules.update({
             'core': module('core', create_app=lambda: cls.app),
@@ -139,6 +139,47 @@ class EventNotificationTests(unittest.TestCase):
         record.assert_called_once_with('ups@nut.example', 'ONBATT', target_id=7)
         post.assert_called_once()
         self.assertIn('Lab server', post.call_args.kwargs['json']['text'])
+
+    def _process_with_duplicate(self, duplicate):
+        with patch.object(self.notifier, 'resolve_target_id_for_ups_name', return_value=7), \
+                patch.object(self.notifier, '_load_power_event_sanity_metrics', return_value=({}, False)), \
+                patch('core.upsmon.event_dedupe.find_recent_duplicate_event',
+                      return_value=duplicate) as find_duplicate, \
+                patch.object(self.notifier, 'store_event_in_database', return_value=True) as record, \
+                patch.object(self.notifier, 'get_enabled_notifications', return_value=[]), \
+                patch.object(self.notifier, 'get_enabled_ntfy_configs', return_value=[]), \
+                patch.object(self.notifier, 'get_enabled_telegram_configs', return_value=[]), \
+                patch.object(self.notifier, 'HAS_WEBHOOK', True), \
+                patch.object(self.notifier, 'send_webhook_notification',
+                             return_value={'success': True, 'message': 'sent'}) as webhook, \
+                patch.object(self.notifier, 'db', SimpleNamespace(session=Mock()), create=True):
+            self.assertTrue(self.notifier.process_ups_event('ups@nut.example', 'ONBATT'))
+        find_duplicate.assert_called_once()
+        self.assertEqual(find_duplicate.call_args.kwargs['event_type'], 'ONBATT')
+        self.assertEqual(find_duplicate.call_args.kwargs['target_id'], 7)
+        return record, webhook
+
+    def test_upsmon_event_already_recorded_by_another_path_sends_no_webhook(self):
+        # #222: the same ONBATT already arrived via /api/nut_event or polling.
+        record, webhook = self._process_with_duplicate(SimpleNamespace(id=41))
+        record.assert_not_called()
+        webhook.assert_not_called()
+
+    def test_first_upsmon_event_records_and_sends_webhook_once(self):
+        record, webhook = self._process_with_duplicate(None)
+        record.assert_called_once_with('ups@nut.example', 'ONBATT', target_id=7)
+        webhook.assert_called_once()
+        self.assertEqual(webhook.call_args.args[0], 'ONBATT')
+
+    def test_upsmon_localhost_identifier_resolves_loopback_target(self):
+        # #192: MONITOR lines say ups2@localhost, local targets are stored as 127.0.0.1.
+        targets = [SimpleNamespace(id=1, name='Primary', ups_name='ups', host='10.0.0.5', port=3493),
+                   SimpleNamespace(id=2, name='Local', ups_name='ups', host='127.0.0.1', port=3493)]
+        model = Mock()
+        model.query.filter.return_value.order_by.return_value.all.return_value = targets
+        with patch.object(self.notifier, 'UPSMonitorTargetModel', model, create=True):
+            self.assertEqual(self.notifier.resolve_target_id_for_ups_name('ups@localhost'), 2)
+            self.assertEqual(self.notifier.resolve_target_id_for_ups_name('ups@10.0.0.5'), 1)
 
     def test_telegram_card_without_server_name_uses_settings(self):
         card = self.card()

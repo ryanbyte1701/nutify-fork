@@ -258,40 +258,18 @@ def resolve_target_id_for_ups_name(ups_name):
         if not UPSMonitorTargetModel:
             return None
 
-        parsed_ups_name, parsed_host, parsed_port = _parse_ups_identity(ups_name)
-        query = UPSMonitorTargetModel.query.filter(UPSMonitorTargetModel.enabled.is_(True))
+        # Match in Python with the shared resolver: upsmon reports local
+        # targets as ups@localhost while they are stored as 127.0.0.1, and a
+        # plain SQL equality on host never matched them (falling back to the
+        # first target with the same UPS name, often the wrong one).
+        from core.upsmon.event_payload import match_target_id
 
-        if parsed_ups_name and parsed_host:
-            scoped = query.filter(
-                UPSMonitorTargetModel.ups_name == parsed_ups_name,
-                UPSMonitorTargetModel.host == parsed_host,
-            )
-            if parsed_port is not None:
-                scoped = scoped.filter(UPSMonitorTargetModel.port == parsed_port)
-            target = scoped.order_by(
-                UPSMonitorTargetModel.is_primary.desc(),
-                UPSMonitorTargetModel.id.asc(),
-            ).first()
-            if target:
-                return int(target.id)
-
-        if parsed_host:
-            target = query.filter(UPSMonitorTargetModel.host == parsed_host).order_by(
-                UPSMonitorTargetModel.is_primary.desc(),
-                UPSMonitorTargetModel.id.asc(),
-            ).first()
-            if target:
-                return int(target.id)
-
-        if parsed_ups_name:
-            target = query.filter(UPSMonitorTargetModel.ups_name == parsed_ups_name).order_by(
-                UPSMonitorTargetModel.is_primary.desc(),
-                UPSMonitorTargetModel.id.asc(),
-            ).first()
-            if target:
-                return int(target.id)
-
-        return None
+        targets = (
+            UPSMonitorTargetModel.query.filter(UPSMonitorTargetModel.enabled.is_(True))
+            .order_by(UPSMonitorTargetModel.is_primary.desc(), UPSMonitorTargetModel.id.asc())
+            .all()
+        )
+        return match_target_id(targets, {'ups': ups_name}, prefer_first=True)
     except Exception as exc:
         log_message(f"WARNING: Failed to resolve target_id for UPS '{ups_name}': {exc}", True)
         return None
@@ -2167,10 +2145,35 @@ def process_ups_event(ups_name, event_type):
             target_id=metrics_target_id,
         )
 
-        # Store event in database first
-        if not store_event_in_database(ups_name, event_type, target_id=target_id):
-            logger.error("Failed to store event in database")
-            return False
+        # Store event in database first. The same UPS event can also arrive via
+        # /api/nut_event (remote bridge script) or Multi-NUT polling, and
+        # internal_checker re-runs this script for COMMOK; check the event table
+        # under a cross-process lock so only the first path notifies.
+        from core.upsmon.event_dedupe import event_record_lock, find_recent_duplicate_event
+
+        with event_record_lock():
+            duplicate_event = None
+            try:
+                duplicate_event = find_recent_duplicate_event(
+                    session=db.session,
+                    event_model=UPSEventModel,
+                    event_type=normalized_event,
+                    target_id=target_id,
+                )
+            except Exception as dedupe_exc:
+                logger.warning(f"Duplicate event check failed, continuing: {dedupe_exc}")
+            if duplicate_event is not None:
+                logger.info(
+                    "Suppressed duplicate UPS event ups=%s event=%s target_id=%s (already recorded as id=%s)",
+                    ups_name,
+                    normalized_event,
+                    target_id,
+                    getattr(duplicate_event, 'id', 'unknown'),
+                )
+                return True
+            if not store_event_in_database(ups_name, normalized_event, target_id=target_id):
+                logger.error("Failed to store event in database")
+                return False
             
         # Get enabled email notifications
         notifications = get_enabled_notifications(normalized_event, target_id=target_id)

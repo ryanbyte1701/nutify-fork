@@ -40,7 +40,7 @@ class SetUpsVariableTests(unittest.TestCase):
             is_initialized=lambda: True, host='nut.example', name='ups',
         )
         modules = {name: module(name) for name in (
-            'core', 'core.db', 'core.multi_nut', 'core.upsrw',
+            'core', 'core.db', 'core.multi_nut', 'core.upscmd', 'core.upsrw',
         )}
         modules.update({
             'core.db.ups': module('core.db.ups', db=cls.db, data_lock=threading.Lock()),

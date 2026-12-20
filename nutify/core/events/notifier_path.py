@@ -4,6 +4,7 @@ Implements core runtime logic and helpers used by this feature.
 """
 
 import os
+import re
 from pathlib import Path
 
 
@@ -52,3 +53,42 @@ def get_ups_notifier_command_path():
         notifier_path = _ensure_tmp_symlink(notifier_path)
 
     return str(notifier_path)
+
+
+_NOTIFYCMD_LINE_RE = re.compile(r"^[ \t]*NOTIFYCMD\b.*$", re.IGNORECASE | re.MULTILINE)
+_SHUTDOWNCMD_LINE_RE = re.compile(r"^[ \t]*SHUTDOWNCMD\b.*$", re.IGNORECASE | re.MULTILINE)
+
+
+def apply_notifycmd_line(content, command_path=None):
+    """Return upsmon.conf content with exactly one NOTIFYCMD for Nutify.
+
+    The first active NOTIFYCMD line is rewritten to the current notifier path
+    and any further active NOTIFYCMD lines are dropped, so an old path left by
+    a previous release, template or manual edit can never win. The command is
+    inserted as a literal (no regex escape processing of the path).
+    """
+    notifycmd_line = f"NOTIFYCMD {command_path or get_ups_notifier_command_path()}"
+    safe_content = str(content or "")
+
+    if not safe_content.strip():
+        return notifycmd_line + "\n"
+
+    if _NOTIFYCMD_LINE_RE.search(safe_content):
+        lines = []
+        written = False
+        for line in safe_content.split("\n"):
+            if _NOTIFYCMD_LINE_RE.fullmatch(line):
+                if written:
+                    continue
+                line = notifycmd_line
+                written = True
+            lines.append(line)
+        return "\n".join(lines)
+
+    match = _SHUTDOWNCMD_LINE_RE.search(safe_content)
+    if match:
+        end = match.end()
+        return safe_content[:end] + "\n" + notifycmd_line + safe_content[end:]
+
+    suffix = "" if safe_content.endswith("\n") else "\n"
+    return safe_content + suffix + notifycmd_line + "\n"

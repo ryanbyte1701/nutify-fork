@@ -5,7 +5,48 @@ Implements core runtime logic and helpers used by this feature.
 
 import os
 import re
+import secrets
 from flask import current_app
+
+# Passwords that ship as examples in NUT docs / older Nutify templates. A
+# generated upsd.users must never contain one of these: in netserver mode upsd
+# listens on the LAN and the admin account has instcmds=ALL.
+# 'secret' is deliberately NOT rejected for the monitor user: Synology DSM
+# clients hard-code monuser/secret, so a netserver serving a NAS needs it.
+# It is rejected for the admin account, which can run instant commands.
+KNOWN_DEFAULT_MONITOR_PASSWORDS = frozenset({'monpass'})
+KNOWN_DEFAULT_ADMIN_PASSWORDS = frozenset({'adminpass', 'secret'})
+
+
+def generate_nut_password():
+    """Return a random password safe for upsd.users and upsmon.conf MONITOR lines."""
+    # token_urlsafe only emits [A-Za-z0-9_-]: no quotes, '#' or whitespace,
+    # so it needs no escaping in either file.
+    return secrets.token_urlsafe(16)
+
+
+def secure_nut_password(value, known_defaults):
+    """Return ``value`` unless it is blank or a well-known default; then a random one."""
+    normalized = str(value or '').strip()
+    if not normalized or normalized.lower() in known_defaults:
+        return generate_nut_password()
+    return normalized
+
+
+def secure_local_nut_variables(variables):
+    """Replace blank/default upsd credentials in template variables, once per generation.
+
+    Resolving them here (rather than per rendered file) guarantees upsd.users and
+    upsmon.conf receive the same generated monitor password.
+    """
+    variables = dict(variables or {})
+    variables['MONITOR_PASSWORD'] = secure_nut_password(
+        variables.get('MONITOR_PASSWORD'), KNOWN_DEFAULT_MONITOR_PASSWORDS
+    )
+    variables['ADMIN_PASSWORD'] = secure_nut_password(
+        variables.get('ADMIN_PASSWORD'), KNOWN_DEFAULT_ADMIN_PASSWORDS
+    )
+    return variables
 
 class NUTConfManager:
     """
@@ -92,10 +133,10 @@ class NUTConfManager:
                 
                 # Auto-replace common placeholders with sensible defaults
                 common_defaults = {
+                    # Passwords are intentionally absent: get_conf_files()
+                    # resolves them once so every file stays consistent.
                     'ADMIN_USERNAME': 'admin',
-                    'ADMIN_PASSWORD': 'adminpass',
                     'MONITOR_USERNAME': 'monuser',
-                    'MONITOR_PASSWORD': 'monpass',
                     'UPS_NAME': 'ups',
                     'DRIVER': 'usbhid-ups',
                     'PORT': 'auto',
@@ -136,6 +177,8 @@ class NUTConfManager:
         # Remote NUT servers on a non-default port must keep the port in the
         # MONITOR line (ups@host:port), otherwise upsmon silently talks to 3493.
         variables = dict(variables or {})
+        if mode in ('standalone', 'netserver'):
+            variables = secure_local_nut_variables(variables)
         if mode == 'netclient':
             host = str(variables.get('UPS_HOST') or '').strip()
             try:

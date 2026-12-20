@@ -281,11 +281,11 @@ export function registerConfigurationExecutionRuntime(ctx) {
         listen_address: document.getElementById('listen_address').value.trim() || '0.0.0.0',
         listen_port: document.getElementById('listen_port').value.trim() || '3493',
         admin_user: document.getElementById('nut_admin_user').value.trim() || 'admin',
-        admin_password: document.getElementById('nut_admin_password').value.trim() || 'adminpass',
+        admin_password: document.getElementById('nut_admin_password').value.trim(),
         upsc_command: 'upsc',
         upscmd_command: 'upscmd',
         upscmd_user: document.getElementById('nut_admin_user').value.trim() || 'admin',
-        upscmd_password: document.getElementById('nut_admin_password').value.trim() || 'adminpass',
+        upscmd_password: document.getElementById('nut_admin_password').value.trim(),
       }
     } else if (state.selectedMode === 'netclient') {
       if (state.selectedProfile === 'multi') {

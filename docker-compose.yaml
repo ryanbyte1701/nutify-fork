@@ -110,7 +110,9 @@ services:
     ports:
       - "${NUTIFY_HTTP_PORT:-5050}:5050"   # Nutify web UI.
       - "${NUTIFY_HTTPS_PORT:-5443}:443"   # Nutify HTTPS when SSL_ENABLED=true.
-      - "${NUTIFY_NUT_PORT:-3493}:3493"    # NUT upsd for network clients (netserver mode).
+      # NUT upsd for network clients: uncomment for netserver mode only.
+      # Standalone/netclient setups do not need upsd reachable from the LAN.
+      # - "${NUTIFY_NUT_PORT:-3493}:3493"
 
     # Restart after crashes and host reboots until explicitly stopped.
     restart: unless-stopped

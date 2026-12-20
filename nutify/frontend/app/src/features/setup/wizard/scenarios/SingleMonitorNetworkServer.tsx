@@ -118,8 +118,8 @@ export function SingleMonitorNetworkServer() {
               </div>
               <div className="form-group">
                 <label htmlFor="nut_admin_password">NUT Admin Password (`upsd.users`):</label>
-                <input type="password" id="nut_admin_password" name="nut_admin_password" required />
-                <div className="form-help">Password stored in `upsd.users` for NUT admin access used by tools like `upscmd` and writable commands.</div>
+                <input type="password" id="nut_admin_password" name="nut_admin_password" autoComplete="new-password" />
+                <div className="form-help">Password stored in `upsd.users` for NUT admin access used by tools like `upscmd` and writable commands. Leave empty to generate a random one (shown in the config preview); well-known defaults such as `adminpass` are replaced too.</div>
               </div>
             </div>
 

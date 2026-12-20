@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { setupDefaults } from '../setupDefaults'
 
 export function registerConfigurationExecutionRuntime(ctx) {
   const { elements, state } = ctx
@@ -235,7 +236,7 @@ export function registerConfigurationExecutionRuntime(ctx) {
         ups_port: document.getElementById('ups_port').value.trim(),
         ups_desc: document.getElementById('ups_desc').value.trim(),
         timezone: ctx.actions.normalizeSetupTimezone(elements.standaloneTimezone?.value, 'UTC'),
-        currency: ctx.actions.normalizeSetupCurrency(elements.standaloneCurrency?.value, 'EUR'),
+        currency: ctx.actions.normalizeSetupCurrency(elements.standaloneCurrency?.value, setupDefaults().currency),
         polling_interval: ctx.actions.parseIntClamped(elements.standalonePollingInterval?.value, 1, 1, 60),
         ...ctx.actions.readSnmpSettings(''),
         usb_vendorid: String(selectedPrimaryUsb?.vendorid || '').trim(),
@@ -264,7 +265,7 @@ export function registerConfigurationExecutionRuntime(ctx) {
         ups_port: document.getElementById('server_ups_port').value.trim(),
         ups_desc: document.getElementById('server_ups_desc').value.trim(),
         timezone: ctx.actions.normalizeSetupTimezone(elements.netserverTimezone?.value, 'UTC'),
-        currency: ctx.actions.normalizeSetupCurrency(elements.netserverCurrency?.value, 'EUR'),
+        currency: ctx.actions.normalizeSetupCurrency(elements.netserverCurrency?.value, setupDefaults().currency),
         polling_interval: ctx.actions.parseIntClamped(elements.netserverPollingInterval?.value, 1, 1, 60),
         ...ctx.actions.readSnmpSettings('server_'),
         usb_vendorid: String(selectedPrimaryUsb?.vendorid || '').trim(),
@@ -315,7 +316,7 @@ export function registerConfigurationExecutionRuntime(ctx) {
           remote_user: document.getElementById('remote_user').value.trim(),
           remote_password: document.getElementById('remote_password').value.trim(),
           timezone: ctx.actions.normalizeSetupTimezone(elements.netclientTimezone?.value, 'UTC'),
-          currency: ctx.actions.normalizeSetupCurrency(elements.netclientCurrency?.value, 'EUR'),
+          currency: ctx.actions.normalizeSetupCurrency(elements.netclientCurrency?.value, setupDefaults().currency),
           polling_interval: ctx.actions.parseIntClamped(elements.netclientPollingInterval?.value, 1, 1, 60),
           location_enabled: !!elements.netclientLocationEnabled?.checked,
           location: String(elements.netclientLocation?.value || '').trim(),

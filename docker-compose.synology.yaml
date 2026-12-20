@@ -58,7 +58,11 @@ services:
       SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env; generate it with openssl rand -hex 32}
       PUID: ${PUID:-1026}
       PGID: ${PGID:-100}
-      TZ: ${TZ:-UTC}
+      # Timezone for the container clock, logs, and the default pre-selected
+      # in the setup wizard (IANA name, e.g. America/Chicago, Europe/London).
+      TZ: ${TZ:-America/Chicago}
+      # Default currency for energy cost (ISO 4217: USD, EUR, GBP, CAD, ...).
+      NUTIFY_CURRENCY: ${NUTIFY_CURRENCY:-USD}
       SYNOLOGY: "1"
 
       # Set AUTH_ENABLED=false in .env to skip the login on a trusted LAN.

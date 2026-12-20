@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { setupDefaults } from '../setupDefaults'
 
 export function registerPrimaryTargetRuntime(ctx) {
   const { elements, state } = ctx
@@ -167,7 +168,7 @@ export function registerPrimaryTargetRuntime(ctx) {
       ? state.manualUsbDevicesByMode[usbMode].length
       : 0
     const targetTimezone = ctx.actions.normalizeSetupTimezone(isStandalone ? elements.standaloneTimezone?.value : elements.netserverTimezone?.value, 'UTC')
-    const targetCurrency = ctx.actions.normalizeSetupCurrency(isStandalone ? elements.standaloneCurrency?.value : elements.netserverCurrency?.value, 'EUR')
+    const targetCurrency = ctx.actions.normalizeSetupCurrency(isStandalone ? elements.standaloneCurrency?.value : elements.netserverCurrency?.value, setupDefaults().currency)
     const snmpPrefix = isStandalone ? '' : 'server_'
     const snmpSettings = ctx.actions.readSnmpSettings(snmpPrefix)
 

@@ -237,6 +237,24 @@ def get_supported_value(data, field, default='N/A'):
     except AttributeError:
         return default
 
+def _realpower_ceiling(data):
+    """Highest real power (W) a UPS can plausibly report.
+
+    Real power cannot exceed apparent power, so 1.5x the larger of the UPS's
+    nominal W and VA ratings leaves headroom for overload without accepting
+    sensor glitches. With no rating available, 100 kW still rejects garbage.
+    """
+    ratings = []
+    for key in ('ups.realpower.nominal', 'ups_realpower_nominal', 'ups.power.nominal', 'ups_power_nominal'):
+        try:
+            value = float(data.get(key))
+        except (TypeError, ValueError):
+            continue
+        if value > 0:
+            ratings.append(value)
+    return max(ratings) * 1.5 if ratings else 100000.0
+
+
 def calculate_realpower(data, target_id=None):
     """
     Calculate ups_realpower (real power) using scoped operation formulas.
@@ -269,8 +287,21 @@ def calculate_realpower(data, target_id=None):
 
         if current_value is not None:
             try:
-                if float(current_value) > 0:
+                reported = float(current_value)
+                ceiling = _realpower_ceiling(data)
+                if 0 < reported <= ceiling:
                     return data
+                if reported > ceiling:
+                    # A single glitched sample (e.g. a 16-bit overflow) used to be
+                    # stored as-is and then dominated "Real Power Max" (#221).
+                    logger.warning(
+                        "Discarding implausible realpower %.1fW (limit %.1fW, target_id=%s); recalculating",
+                        reported,
+                        ceiling,
+                        target_id,
+                    )
+                    data.pop(dot_key, None)
+                    data.pop(underscore_key, None)
             except (TypeError, ValueError):
                 pass
 

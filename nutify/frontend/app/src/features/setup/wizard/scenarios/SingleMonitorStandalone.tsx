@@ -5,6 +5,7 @@
  */
 
 import { SnmpFields } from '../components/SnmpFields'
+import { setupDefaults } from '../setupDefaults'
 
 export function SingleMonitorStandalone() {
   return (
@@ -118,7 +119,7 @@ export function SingleMonitorStandalone() {
               <div id="standalone-primary-timezone-anchor">
                 <div id="standalone-primary-timezone-block" className="form-group">
                   <label htmlFor="ups_timezone">Target Timezone:</label>
-                  <select id="ups_timezone" name="ups_timezone" className="setup-timezone-select" defaultValue="UTC">
+                  <select id="ups_timezone" name="ups_timezone" className="setup-timezone-select" defaultValue={setupDefaults().timezone} data-default-value={setupDefaults().timezone}>
                     <option value="UTC">UTC</option>
                   </select>
                   <div className="form-help">Timezone used for this UPS target.</div>
@@ -129,7 +130,7 @@ export function SingleMonitorStandalone() {
               <div id="standalone-primary-currency-anchor">
                 <div id="standalone-primary-currency-block" className="form-group">
                   <label htmlFor="ups_currency">Target Currency:</label>
-                  <select id="ups_currency" name="ups_currency" defaultValue="EUR">
+                  <select id="ups_currency" name="ups_currency" defaultValue={setupDefaults().currency}>
                     <option value="EUR">EUR</option>
                     <option value="USD">USD</option>
                     <option value="GBP">GBP</option>

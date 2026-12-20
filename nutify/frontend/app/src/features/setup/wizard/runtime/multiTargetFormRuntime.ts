@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { setupDefaults } from '../setupDefaults'
 
 export function registerMultiTargetFormRuntime(ctx) {
   const { elements, state } = ctx
@@ -189,7 +190,7 @@ export function registerMultiTargetFormRuntime(ctx) {
       elements.multiTargetTimezone.value = ctx.actions.normalizeSetupTimezone('UTC', 'UTC')
     }
     if (elements.multiTargetCurrency) {
-      elements.multiTargetCurrency.value = ctx.actions.normalizeSetupCurrency('EUR', 'EUR')
+      elements.multiTargetCurrency.value = ctx.actions.normalizeSetupCurrency('EUR', setupDefaults().currency)
     }
     ctx.actions.writeSnmpSettings('multi_target_')
     if (elements.multiTargetPolling) elements.multiTargetPolling.value = '1'
@@ -238,7 +239,7 @@ export function registerMultiTargetFormRuntime(ctx) {
     const connectionType = String(elements.multiTargetConnectionType?.value || 'remote_nut').toLowerCase()
     const isRemote = connectionType === 'remote_nut'
     const targetTimezone = ctx.actions.normalizeSetupTimezone(elements.multiTargetTimezone?.value, 'UTC')
-    const targetCurrency = ctx.actions.normalizeSetupCurrency(elements.multiTargetCurrency?.value, 'EUR')
+    const targetCurrency = ctx.actions.normalizeSetupCurrency(elements.multiTargetCurrency?.value, setupDefaults().currency)
 
     if (!upsName) {
       ctx.actions.showAlert('Please enter a UPS name for the additional target.', 'error')

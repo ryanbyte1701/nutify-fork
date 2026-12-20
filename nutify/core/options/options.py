@@ -845,12 +845,20 @@ def _normalize_nominal_power(value):
         return None
 
 
+def _default_currency_value():
+    try:
+        from core.settings import get_env_defaults
+        return get_env_defaults()['currency']
+    except Exception:
+        return 'EUR'
+
+
 def get_variable_config(target_id=None, include_global_fallback=True):
     """Return variable config payload for the current target scope."""
     defaults = {
         'timezone': _default_timezone_value(),
         'ups_realpower_nominal': None,
-        'currency': 'EUR',
+        'currency': _default_currency_value(),
         'price_per_kwh': 0.25,
         'co2_factor': 0.4,
         'polling_interval': 1,

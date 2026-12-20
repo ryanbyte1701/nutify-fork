@@ -48,11 +48,14 @@ def _normalize_timezone(value, fallback='UTC'):
         return fallback
 
 
-def _normalize_currency(value, fallback='EUR'):
+def _normalize_currency(value, fallback=None):
     candidate = str(value or '').strip().upper()
     if len(candidate) == 3 and candidate.isalpha():
         return candidate
-    return fallback
+    if fallback:
+        return fallback
+    from core.settings import get_env_defaults
+    return get_env_defaults()['currency']
 
 
 def _coerce_positive_int(value):
@@ -211,8 +214,8 @@ def synchronize_master_control_and_variable_scopes(db):
         fallback='UTC',
     )
     default_currency = _normalize_currency(
-        getattr(global_row, 'currency', None) or 'EUR',
-        fallback='EUR',
+        getattr(global_row, 'currency', None),
+        fallback=None,
     )
     default_nominal = _coerce_positive_int(
         getattr(global_row, 'ups_realpower_nominal', None)

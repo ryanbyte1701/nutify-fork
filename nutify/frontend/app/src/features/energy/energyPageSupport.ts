@@ -5,6 +5,7 @@
  */
 
 import type { PeriodMode, PeriodSelection } from '../../components/PeriodToolbar'
+import { toNumericOrNaN } from '../../lib/utils/numeric'
 
 export type CostDistribution = {
   morning: number
@@ -86,7 +87,7 @@ const CURRENCY_ICONS: Record<string, string> = {
 }
 
 export function asNumber(value: unknown, fallback = 0): number {
-  const numeric = Number(value)
+  const numeric = toNumericOrNaN(value)
   if (!Number.isFinite(numeric)) {
     return fallback
   }

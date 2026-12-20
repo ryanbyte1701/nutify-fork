@@ -5,6 +5,7 @@
  */
 
 import { SnmpFields } from '../components/SnmpFields'
+import { setupDefaults } from '../setupDefaults'
 
 export function SingleMonitorNetworkServer() {
   return (
@@ -138,7 +139,7 @@ export function SingleMonitorNetworkServer() {
               <div id="netserver-primary-timezone-anchor">
                 <div id="netserver-primary-timezone-block" className="form-group">
                   <label htmlFor="server_timezone">Target Timezone:</label>
-                  <select id="server_timezone" name="server_timezone" className="setup-timezone-select" defaultValue="UTC">
+                  <select id="server_timezone" name="server_timezone" className="setup-timezone-select" defaultValue={setupDefaults().timezone} data-default-value={setupDefaults().timezone}>
                     <option value="UTC">UTC</option>
                   </select>
                   <div className="form-help">Timezone used for this UPS target.</div>
@@ -149,7 +150,7 @@ export function SingleMonitorNetworkServer() {
               <div id="netserver-primary-currency-anchor">
                 <div id="netserver-primary-currency-block" className="form-group">
                   <label htmlFor="server_currency">Target Currency:</label>
-                  <select id="server_currency" name="server_currency" defaultValue="EUR">
+                  <select id="server_currency" name="server_currency" defaultValue={setupDefaults().currency}>
                     <option value="EUR">EUR</option>
                     <option value="USD">USD</option>
                     <option value="GBP">GBP</option>

@@ -3,6 +3,7 @@
  *
  * Frontend module used by Nutify React UI flows and state management.
  */
+import { setupDefaults } from '../setupDefaults'
 
 export function MultiMonitorMixedLocalRemoteStandalone() {
   return (
@@ -56,7 +57,7 @@ export function MultiMonitorMixedLocalRemoteStandalone() {
             </div>
             <div className="form-group">
               <label htmlFor="multi_target_timezone">Target Timezone:</label>
-              <select id="multi_target_timezone" className="setup-timezone-select" defaultValue="UTC">
+              <select id="multi_target_timezone" className="setup-timezone-select" defaultValue={setupDefaults().timezone} data-default-value={setupDefaults().timezone}>
                 <option value="UTC">UTC</option>
               </select>
               <div className="form-help">Timezone used for this UPS target.</div>
@@ -66,7 +67,7 @@ export function MultiMonitorMixedLocalRemoteStandalone() {
           <div className="multi-target-overview-bottom-grid">
             <div className="form-group">
               <label htmlFor="multi_target_currency">Target Currency:</label>
-              <select id="multi_target_currency" defaultValue="EUR">
+              <select id="multi_target_currency" defaultValue={setupDefaults().currency}>
                 <option value="EUR">EUR</option>
                 <option value="USD">USD</option>
                 <option value="GBP">GBP</option>

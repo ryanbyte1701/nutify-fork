@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { setupDefaults } from '../setupDefaults'
 
 export function registerMultiTargetCoreRuntime(ctx) {
   const { elements, state } = ctx
@@ -59,7 +60,7 @@ export function registerMultiTargetCoreRuntime(ctx) {
     targetData.ups_name = primaryUpsName
     targetData.ups_host = primaryHost
     targetData.timezone = ctx.actions.normalizeSetupTimezone(primaryTarget.timezone, 'UTC')
-    targetData.currency = ctx.actions.normalizeSetupCurrency(primaryTarget.currency, 'EUR')
+    targetData.currency = ctx.actions.normalizeSetupCurrency(primaryTarget.currency, setupDefaults().currency)
     targetData.ups_realpower_nominal = ctx.actions.coerceOptionalPositiveInt(primaryTarget.ups_realpower_nominal)
     return true
   }
@@ -166,7 +167,7 @@ export function registerMultiTargetCoreRuntime(ctx) {
       enabled: target.enabled,
       is_primary: target.is_primary,
       timezone: target.timezone || 'UTC',
-      currency: target.currency || 'EUR',
+      currency: target.currency || setupDefaults().currency,
       ups_realpower_nominal: ctx.actions.coerceOptionalPositiveInt(target.ups_realpower_nominal),
     }))
   }
@@ -227,7 +228,7 @@ export function registerMultiTargetCoreRuntime(ctx) {
       enabled: !!target.enabled,
       is_primary: !!target.is_primary,
       timezone: target.timezone || 'UTC',
-      currency: target.currency || 'EUR',
+      currency: target.currency || setupDefaults().currency,
       ups_realpower_nominal: ctx.actions.coerceOptionalPositiveInt(target.ups_realpower_nominal),
     }
   }
@@ -320,7 +321,7 @@ export function registerMultiTargetCoreRuntime(ctx) {
     }
 
     const currency = String(elements.multiTargetCurrency?.value || '').trim()
-    if (currency && currency !== 'EUR') {
+    if (currency && currency !== setupDefaults().currency) {
       return true
     }
 

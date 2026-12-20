@@ -3,6 +3,7 @@
  *
  * Frontend module used by Nutify React UI flows and state management.
  */
+import { setupDefaults } from '../setupDefaults'
 
 export function SingleMonitorNetworkClient() {
   return (
@@ -55,7 +56,7 @@ export function SingleMonitorNetworkClient() {
             </div>
             <div className="form-group">
               <label htmlFor="remote_timezone">Target Timezone:</label>
-              <select id="remote_timezone" name="remote_timezone" className="setup-timezone-select" defaultValue="UTC">
+              <select id="remote_timezone" name="remote_timezone" className="setup-timezone-select" defaultValue={setupDefaults().timezone} data-default-value={setupDefaults().timezone}>
                 <option value="UTC">UTC</option>
               </select>
               <div className="form-help">Timezone used for this UPS target.</div>
@@ -65,7 +66,7 @@ export function SingleMonitorNetworkClient() {
           <div className="wizard-single-remote-bottom-grid">
             <div className="form-group">
               <label htmlFor="remote_currency">Target Currency:</label>
-              <select id="remote_currency" name="remote_currency" defaultValue="EUR">
+              <select id="remote_currency" name="remote_currency" defaultValue={setupDefaults().currency}>
                 <option value="EUR">EUR</option>
                 <option value="USD">USD</option>
                 <option value="GBP">GBP</option>

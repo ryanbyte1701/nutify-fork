@@ -7,6 +7,7 @@
 import { z } from 'zod'
 
 import { requestJson, withTarget } from './client'
+import { toNumericOrNaN } from '../utils/numeric'
 
 const columnEnvelope = z.object({
   success: z.boolean(),
@@ -49,7 +50,7 @@ function toTimestamp(value: unknown): number {
 }
 
 function toNumeric(value: unknown): number | null {
-  const numeric = Number(value)
+  const numeric = toNumericOrNaN(value)
   if (!Number.isFinite(numeric)) {
     return null
   }

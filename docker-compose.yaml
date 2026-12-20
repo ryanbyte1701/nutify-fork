@@ -72,7 +72,11 @@ services:
       # (often PUID=1026 PGID=100). Leave empty to keep the image default 1000.
       PUID: ${PUID:-}
       PGID: ${PGID:-}
-      TZ: ${TZ:-UTC}
+      # Timezone for the container clock, logs, and the default pre-selected
+      # in the setup wizard (IANA name, e.g. America/Chicago, Europe/London).
+      TZ: ${TZ:-America/Chicago}
+      # Default currency for energy cost (ISO 4217: USD, EUR, GBP, CAD, ...).
+      NUTIFY_CURRENCY: ${NUTIFY_CURRENCY:-USD}
 
       # ---- Time sync (drift monitoring only; the host clock is not changed)
       NTP_ENABLED: ${NTP_ENABLED:-true}

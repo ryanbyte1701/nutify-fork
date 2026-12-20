@@ -15,6 +15,7 @@ import {
   resolveRealtimeRefreshMs,
 } from '../../lib/charts/realtimePerformance'
 import { applyChartJsTheme, resolveChartTheme, watchChartTheme } from '../../lib/charts/theme'
+import { toNumericOrNaN } from '../../lib/utils/numeric'
 
 type ChartPoint = {
   x: number
@@ -79,7 +80,7 @@ function sleep(ms: number): Promise<void> {
 }
 
 function toNumber(value: unknown): number | null {
-  const numeric = Number(value)
+  const numeric = toNumericOrNaN(value)
   if (!Number.isFinite(numeric)) {
     return null
   }

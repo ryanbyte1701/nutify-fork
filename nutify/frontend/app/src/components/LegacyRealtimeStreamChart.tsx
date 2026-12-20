@@ -15,6 +15,7 @@ import {
   resolveRealtimeRefreshMs,
 } from '../lib/charts/realtimePerformance'
 import { applyChartJsTheme, resolveChartTheme, watchChartTheme } from '../lib/charts/theme'
+import { toNumericOrNaN } from '../lib/utils/numeric'
 
 type ChartPoint = {
   x: number
@@ -186,7 +187,7 @@ function axisLabelFormatter(
   axis: RealtimeAxisConfig,
 ): (value: number | string) => string {
   return (value: number | string) => {
-    const numeric = Number(value)
+    const numeric = toNumericOrNaN(value)
     if (!Number.isFinite(numeric)) {
       return String(value)
     }

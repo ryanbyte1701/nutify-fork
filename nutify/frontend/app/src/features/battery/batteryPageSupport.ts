@@ -5,6 +5,7 @@
  */
 
 import type { BatteryHistoryPayload, BatteryPoint } from './batteryCharts'
+import { toNumericOrNaN } from '../../lib/utils/numeric'
 
 export type MetricStats = {
   min: number
@@ -15,7 +16,7 @@ export type MetricStats = {
 }
 
 export function asNumber(value: unknown, fallback = 0) {
-  const numeric = Number(value)
+  const numeric = toNumericOrNaN(value)
   if (!Number.isFinite(numeric)) {
     return fallback
   }
@@ -23,7 +24,7 @@ export function asNumber(value: unknown, fallback = 0) {
 }
 
 export function asNullableNumber(value: unknown) {
-  const numeric = Number(value)
+  const numeric = toNumericOrNaN(value)
   if (!Number.isFinite(numeric)) {
     return null
   }

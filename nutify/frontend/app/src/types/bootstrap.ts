@@ -42,6 +42,8 @@ export type BootstrapPayload = {
   route: string
   request_path: string
   timezone: string
+  /** Deployment defaults from docker-compose (TZ, NUTIFY_CURRENCY). */
+  defaults?: { timezone: string; currency: string }
   auth: BootstrapAuth
   runtime: RuntimeState
   monitoring: BootstrapMonitoring

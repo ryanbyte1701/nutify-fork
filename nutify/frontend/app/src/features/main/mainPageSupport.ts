@@ -5,6 +5,7 @@
  */
 
 import type { TimeseriesPoint } from '../../lib/api/ups'
+import { toNumericOrNaN } from '../../lib/utils/numeric'
 
 export type MainSeries = {
   realPower: TimeseriesPoint[]
@@ -86,7 +87,7 @@ export function asRecord(value: unknown): Record<string, unknown> {
 }
 
 export function toNumber(value: unknown): number | null {
-  const numeric = Number(value)
+  const numeric = toNumericOrNaN(value)
   return Number.isFinite(numeric) ? numeric : null
 }
 

@@ -544,3 +544,20 @@ def __getattr__(name):
     
     logger.error(f"Requested setting '{name}' not found in configuration")
     return None 
+
+
+def get_env_defaults():
+    """Deployment defaults from the environment (docker-compose).
+
+    TZ / TIMEZONE  -> default timezone pre-selected in setup and used as fallback
+    NUTIFY_CURRENCY -> default ISO-4217 currency code (e.g. USD, EUR, GBP)
+    """
+    tz_name = str(_os.getenv('TZ') or _os.getenv('TIMEZONE') or '').strip()
+    try:
+        pytz.timezone(tz_name)
+    except Exception:
+        tz_name = 'UTC'
+    currency = str(_os.getenv('NUTIFY_CURRENCY') or '').strip().upper()
+    if not (len(currency) == 3 and currency.isalpha()):
+        currency = 'EUR'
+    return {'timezone': tz_name or 'UTC', 'currency': currency}

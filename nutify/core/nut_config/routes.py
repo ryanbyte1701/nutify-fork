@@ -159,12 +159,15 @@ def coerce_optional_coordinate(value, minimum, maximum):
     return round(parsed, 8)
 
 
-def normalize_currency_code(value, fallback='EUR'):
+def normalize_currency_code(value, fallback=None):
     """Normalize ISO-like currency code."""
     normalized = str(value or '').strip().upper()
     if re.fullmatch(r'[A-Z]{3}', normalized):
         return normalized
-    return fallback
+    if fallback:
+        return fallback
+    from core.settings import get_env_defaults
+    return get_env_defaults()['currency']
 
 
 def normalize_timezone_name(value, fallback='UTC'):
@@ -279,7 +282,7 @@ def sanitize_multi_targets(raw_targets):
             else ''
         )
         timezone = normalize_timezone_name(item.get('timezone') or item.get('target_timezone') or 'UTC', fallback='UTC')
-        currency = normalize_currency_code(item.get('currency'), fallback='EUR')
+        currency = normalize_currency_code(item.get('currency'), fallback=None)
         ups_realpower_nominal = coerce_optional_positive_int(
             item.get('ups_realpower_nominal')
         )
@@ -1313,7 +1316,7 @@ def save_multi_nut_targets(engine, metadata, data, nut_mode, command_path, curre
         'notify_scope': 'global',
     }
     primary_timezone = normalize_timezone_name(data.get('timezone') or 'UTC', fallback='UTC')
-    primary_currency = normalize_currency_code(data.get('currency'), fallback='EUR')
+    primary_currency = normalize_currency_code(data.get('currency'), fallback=None)
     primary_nominal = coerce_optional_positive_int(data.get('ups_realpower_nominal'))
     primary_location_enabled = bool(data.get('location_enabled', False))
     primary_location_country = str(data.get('location_country') or '').strip() if primary_location_enabled else ''
@@ -1573,7 +1576,7 @@ def save_variable_options_from_setup(
     current_timestamp,
     *,
     timezone='UTC',
-    currency='EUR',
+    currency=None,
     polling_interval=1,
     ups_realpower_nominal=None,
     target_options=None,
@@ -1613,7 +1616,7 @@ def save_variable_options_from_setup(
             conn.execute(text("ALTER TABLE ups_opt_variable_config ADD COLUMN ups_realpower_nominal INTEGER"))
 
     default_timezone = normalize_timezone_name(timezone or 'UTC', fallback='UTC')
-    default_currency = normalize_currency_code(currency, fallback='EUR')
+    default_currency = normalize_currency_code(currency, fallback=None)
     default_polling_interval = coerce_int(polling_interval, 1, 1, 60)
     default_nominal = coerce_optional_positive_int(ups_realpower_nominal)
 
@@ -2717,7 +2720,7 @@ def save_config():
                         'message': f"Failed to save wizard targets: {str(e)}"
                     }), 500
 
-                setup_currency = normalize_currency_code(data.get('currency'), fallback='EUR')
+                setup_currency = normalize_currency_code(data.get('currency'), fallback=None)
                 setup_timezone_for_options = timezone
                 setup_polling_for_options = coerce_int(data.get('polling_interval'), 1, 1, 60)
                 setup_nominal_for_options = ups_realpower_nominal

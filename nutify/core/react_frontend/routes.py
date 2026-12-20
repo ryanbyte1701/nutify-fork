@@ -190,6 +190,15 @@ def _safe_user_options_payload() -> dict[str, Any]:
     return payload
 
 
+def _safe_env_defaults() -> dict[str, str]:
+    try:
+        from core.settings import get_env_defaults
+
+        return get_env_defaults()
+    except Exception:
+        return {'timezone': 'UTC', 'currency': 'EUR'}
+
+
 def _react_bundle_error_response():
     return (
         "React UI build not found. Run: "
@@ -242,6 +251,7 @@ def frontend_bootstrap():
                 'route': request.path,
                 'request_path': request.args.get('path') or request.path,
                 'timezone': timezone_name,
+                'defaults': _safe_env_defaults(),
                 'auth': {
                     'configured': bool(is_login_configured()),
                     'authenticated': bool(is_authenticated()),

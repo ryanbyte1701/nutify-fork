@@ -4,8 +4,10 @@
  * Frontend module used by Nutify React UI flows and state management.
  */
 
+import { toNumericOrNaN } from './numeric'
+
 export function formatNumber(value: unknown, digits = 1): string {
-  const numeric = Number(value)
+  const numeric = toNumericOrNaN(value)
   if (!Number.isFinite(numeric)) {
     return '-'
   }
@@ -13,7 +15,7 @@ export function formatNumber(value: unknown, digits = 1): string {
 }
 
 export function formatPercent(value: unknown, digits = 1): string {
-  const numeric = Number(value)
+  const numeric = toNumericOrNaN(value)
   if (!Number.isFinite(numeric)) {
     return '-'
   }
@@ -21,7 +23,7 @@ export function formatPercent(value: unknown, digits = 1): string {
 }
 
 export function formatWatts(value: unknown, digits = 1): string {
-  const numeric = Number(value)
+  const numeric = toNumericOrNaN(value)
   if (!Number.isFinite(numeric)) {
     return '-'
   }
@@ -29,7 +31,7 @@ export function formatWatts(value: unknown, digits = 1): string {
 }
 
 export function formatMinutes(value: unknown): string {
-  const numeric = Number(value)
+  const numeric = toNumericOrNaN(value)
   if (!Number.isFinite(numeric)) {
     return '-'
   }

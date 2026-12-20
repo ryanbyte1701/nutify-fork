@@ -10,7 +10,7 @@ body:
     id: version
     attributes:
       label: Nutify version and image tag
-      placeholder: 0.3.0 / dartsteven/nutify:0.3.0-amd64
+      placeholder: 1.0.0 / ghcr.io/ryanbyte1701/nutify-fork:1.0.0
     validations:
       required: true
   - type: input

@@ -4,7 +4,9 @@
 
 <!-- Add verified release notes here before preparing a new version. -->
 
-## Fork: nutify-fork overhaul (unreleased)
+## Version 1.0.0 (nutify-fork, Stable, 20/12/2026)
+
+First release of the maintained fork. Upgrades in place from upstream 0.3.0.
 
 ### Material 3 skin (new default)
 * New Material 3 Expressive skin: tonal colour roles generated from the chosen accent (light and dark), pill buttons, filled cards, navigation rail (bottom bar on phones), outlined fields, M3 switch, segmented chart-window buttons and snackbars. Classic and Next remain selectable; saved choices are kept. Needs a 2023+ browser (OKLCH and `color-mix`).

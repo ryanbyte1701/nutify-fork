@@ -1,8 +1,21 @@
-VERSION = 0.3.0
-LAST_UPDATE = 23/08/2026
-STATUS = Public Testing
+VERSION = 1.0.0
+LAST_UPDATE = 20/12/2026
+STATUS = Stable
 
 CHANGELOG = """
+
+[20/12/2026] 1.0.0 - Stable (nutify-fork)
+- Fleet overview as the main page when several UPS are monitored, with server-side warnings and alarms
+- Material 3 Expressive skin (default); Classic and Next remain
+- Reliable Synology/NAS deployment (PUID/PGID, ACL-safe startup, host-network compose)
+- Mobile layout, real-history live charts, accent colours, NTP drift monitor
+- AUTH_ENABLED switch for no-login LAN use, trusted-header SSO, host allowlist
+- Stale-data auto-recovery per UPS and one-click Raspberry Pi NUT server provisioning
+- Time-of-use energy rates and period comparisons
+- Security review: CSRF/origin checks, session revocation, admin-only writes, CSP, and more
+- SQLite WAL mode and online backups
+- Merged upstream PRs #191, #197, #200, #201, #203, #208
+- Full notes: changelog.md
 
 [23/08/2026] 0.3.0 - Public Testing
 

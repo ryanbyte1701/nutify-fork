@@ -9,9 +9,9 @@
 </div>
 
 <p align="center">
-  <a href="https://github.com/DartSteven/Nutify/blob/main/changelog.md" target="_blank">
+  <a href="https://github.com/ryanbyte1701/nutify-fork/blob/main/changelog.md" target="_blank">
     <!-- NUTIFY_RELEASE_BADGE_START -->
-    <img alt="Changelog" src="https://img.shields.io/badge/changelog-0.3.0-green">
+    <img alt="Changelog" src="https://img.shields.io/badge/changelog-1.0.0-green">
     <!-- NUTIFY_RELEASE_BADGE_END -->
   </a>
   <a href="https://github.com/DartSteven/Nutify/wiki" target="_blank">
@@ -20,11 +20,11 @@
   <a href="https://github.com/DartSteven/Nutify/discussions" target="_blank">
     <img alt="Discussions" src="https://img.shields.io/badge/community-discussions-orange">
   </a>
-  <a href="https://github.com/DartSteven/Nutify/actions/workflows/ci.yml" target="_blank">
-    <img alt="CI" src="https://github.com/DartSteven/Nutify/actions/workflows/ci.yml/badge.svg">
+  <a href="https://github.com/ryanbyte1701/nutify-fork/actions/workflows/ci.yml" target="_blank">
+    <img alt="CI" src="https://github.com/ryanbyte1701/nutify-fork/actions/workflows/ci.yml/badge.svg">
   </a>
-  <a href="https://github.com/DartSteven/Nutify/releases" target="_blank">
-    <img alt="GitHub Release" src="https://img.shields.io/github/v/release/DartSteven/Nutify?include_prereleases">
+  <a href="https://github.com/ryanbyte1701/nutify-fork/releases" target="_blank">
+    <img alt="GitHub Release" src="https://img.shields.io/github/v/release/ryanbyte1701/nutify-fork">
   </a>
 </p>
 
@@ -58,20 +58,19 @@ Nutify is an open-source UPS monitoring and management platform built on top of 
 ## Current Version
 
 <!-- NUTIFY_CURRENT_VERSION_START -->
-- Version: `0.3.0` (Public Testing)
+- Version: `1.0.0` (nutify-fork, Stable)
 <!-- NUTIFY_CURRENT_VERSION_END -->
 
-> [!WARNING]
-> This release is **not backward compatible** with previous releases.
->  
-> The database must be **recreated from scratch**.
->  
-> To avoid incompatible or dirty data, it is strongly recommended to start from a completely clean environment using a **new empty folder**.
-> Do not reuse files or data from older versions.
+**Upgrading from upstream Nutify 0.3.0:** keep your existing data folder. New
+tables are created on first start, and existing settings, targets and history
+are kept. Back up the folder first (it is a single SQLite database plus
+config files). Versions older than 0.3.0 are not supported; start those from
+an empty folder.
 
-For full details, see [GitHub Releases](https://github.com/DartSteven/Nutify/releases)
-and [changelog.md](changelog.md). Each GitHub Release includes deployment files,
-checksums, Docker image metadata, and GitHub-generated source ZIP/TAR.GZ archives.
+**Docker images:** each release is built for amd64 and arm64 and published as
+`ghcr.io/ryanbyte1701/nutify-fork:1.0.0` (multi-arch; `latest` follows `main`).
+Use it by setting `NUTIFY_IMAGE=ghcr.io/ryanbyte1701/nutify-fork:1.0.0` in
+`.env`, or build locally with `docker compose up -d --build`.
 
 ## Supported Architectures
 

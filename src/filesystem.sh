@@ -23,9 +23,9 @@ create_dirs() {
         fi
     done
     
-    # Set proper permissions for NUT directory
-    chown -R nut:nut "$NUT_CONFIG_DIR"
-    chmod 750 "$NUT_CONFIG_DIR"
+    # Set proper permissions for NUT directory (best-effort on NAS shares)
+    chown -R nut:nut "$NUT_CONFIG_DIR" 2>/dev/null || true
+    chmod 750 "$NUT_CONFIG_DIR" 2>/dev/null || true
     return 0
 }
 
@@ -77,9 +77,11 @@ ensure_pid_dirs() {
 setup_nut_directories() {
     startup_log "Setting up NUT directories..."
     mkdir -p "$NUT_RUN_DIR" "$NUT_CONFIG_DIR" "$NUT_LOG_DIR"
-    chown -R nut:nut "$NUT_RUN_DIR" "$NUT_CONFIG_DIR" "$NUT_LOG_DIR"
-    chmod 750 "$NUT_RUN_DIR" "$NUT_CONFIG_DIR"
-    chmod 755 "$NUT_LOG_DIR"
+    # Best-effort: bind-mounted NAS shares may refuse chown/chmod (ACLs).
+    chown -R nut:nut "$NUT_RUN_DIR" "$NUT_CONFIG_DIR" "$NUT_LOG_DIR" 2>/dev/null \
+        || startup_log "NOTE: could not chown NUT directories (ACL-managed share?)"
+    chmod 750 "$NUT_RUN_DIR" "$NUT_CONFIG_DIR" 2>/dev/null || true
+    chmod 755 "$NUT_LOG_DIR" 2>/dev/null || true
     startup_log "NUT directories prepared with correct permissions"
 }
 
@@ -103,8 +105,8 @@ user           ${SMTP_USER:-}
 password       ${SMTP_PASS:-}
 EOF
 
-    chmod 640 /etc/msmtprc
-    chown root:nut /etc/msmtprc
+    chmod 640 /etc/msmtprc 2>/dev/null || true
+    chown root:nut /etc/msmtprc 2>/dev/null || true
     startup_log "Email configuration completed"
 }
 

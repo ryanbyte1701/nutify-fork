@@ -1,0 +1,84 @@
+# Nutify on Synology DSM 7.x (Container Manager > Project > Create).
+#
+# Recommended setup: DSM keeps managing the USB UPS and runs its built-in
+# NUT server; Nutify connects to it as a remote client. This avoids the
+# classic Synology failure where DSM and a container fight over the same
+# USB device, and it needs no USB passthrough or extra privileges.
+#
+# 1. DSM > Control Panel > Hardware & Power > UPS:
+#      - Enable UPS support (USB UPS), and
+#      - Enable network UPS server, then "Permitted DiskStation Devices":
+#        add the NAS's own LAN IP (and 127.0.0.1 if offered).
+# 2. Create the folder /volume1/docker/nutify (File Station) and put this file
+#    there as docker-compose.yaml together with a .env file containing:
+#        SECRET_KEY=<output of: openssl rand -hex 32>
+#        PUID=1026        # `id` over SSH shows your user's uid/gid
+#        PGID=100
+#        TZ=America/Chicago
+# 3. Start the project, open http://<nas-ip>:5050 and in the setup wizard pick
+#    Remote NUT with:  host = 127.0.0.1 (host networking) or the NAS LAN IP,
+#    port 3493, UPS name "ups", username "monuser", password "secret"
+#    (DSM's fixed built-in credentials).
+#
+# Want Nutify to drive the USB UPS itself instead? Disable UPS support in DSM
+# first, then use the regular docker-compose.yaml (it passes the USB bus).
+
+services:
+  nut:
+    image: ${NUTIFY_IMAGE:-nutify-fork:local}
+    build:
+      context: .
+      dockerfile: ${NUTIFY_DOCKERFILE:-Dockerfile/Dockerfile.AMD64}
+    container_name: Nutify
+
+    # Host networking lets Nutify reach DSM's NUT server on 127.0.0.1:3493 and
+    # serve the UI on the NAS IP directly. Nutify does not start its own upsd in
+    # remote mode, so there is no port clash with DSM.
+    network_mode: host
+
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - KILL
+      - SETGID
+      - SETUID
+    security_opt:
+      - no-new-privileges:true
+
+    volumes:
+      - ./Nutify/logs:/app/nutify/logs
+      - ./Nutify/instance:/app/nutify/instance
+      - ./Nutify/ssl:/app/ssl
+      - ./Nutify/etc/nut:/etc/nut
+
+    environment:
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env; generate it with openssl rand -hex 32}
+      PUID: ${PUID:-1026}
+      PGID: ${PGID:-100}
+      TZ: ${TZ:-UTC}
+      SYNOLOGY: "1"
+
+      # Set AUTH_ENABLED=false in .env to skip the login on a trusted LAN.
+      AUTH_ENABLED: ${AUTH_ENABLED:-true}
+      AUTH_DISABLED_ALLOWED_NETWORKS: ${AUTH_DISABLED_ALLOWED_NETWORKS:-}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+      NUTIFY_ALLOWED_ORIGINS: ${NUTIFY_ALLOWED_ORIGINS:-}
+      PUBLIC_STATUS_API: ${PUBLIC_STATUS_API:-false}
+
+      NTP_ENABLED: ${NTP_ENABLED:-true}
+      NTP_SERVERS: ${NTP_SERVERS:-time.google.com,pool.ntp.org}
+
+      NUTIFY_WEB_USER: nut
+      NUT_SERVICE_USER: nut
+      UDEV: "0"
+      SKIP_PERMCHECK: "true"
+      LOG: "true"
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      LOG_WERKZEUG: "false"
+      ENABLE_LOG_STARTUP: Y
+      SSL_ENABLED: "false"
+
+    restart: unless-stopped

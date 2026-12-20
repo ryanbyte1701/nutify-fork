@@ -1,8 +1,16 @@
 services:
   # Main Nutify application and NUT monitoring service.
   nut:
-    # Select the tag matching the host CPU. This default is for AMD64/x86_64.
-    image: dartsteven/nutify:latest-amd64
+    # Image built from this repository. `docker compose up -d --build` builds it
+    # locally; CI publishes multi-arch images to GHCR (see .github/workflows).
+    # To use a published image instead, set NUTIFY_IMAGE in .env, e.g.
+    #   NUTIFY_IMAGE=ghcr.io/ryanbyte1701/nutify-fork:latest
+    image: ${NUTIFY_IMAGE:-nutify-fork:local}
+    build:
+      context: .
+      # Dockerfile/Dockerfile.AMD64 (x86_64, most Synology "+" models),
+      # Dockerfile/Dockerfile.RaspberryPi5 (arm64).
+      dockerfile: ${NUTIFY_DOCKERFILE:-Dockerfile/Dockerfile.AMD64}
     # Fixed name makes logs and container commands easier to use.
     container_name: Nutify
 
@@ -23,6 +31,7 @@ services:
 
     # USB HID discovery and driver access. This exposes only the USB bus, not
     # privileged mode or the complete host /dev tree. Major 189 is Linux USB.
+    # Not needed when Nutify only talks to remote NUT servers.
     device_cgroup_rules:
       - "c 189:* rwm"
 
@@ -35,12 +44,43 @@ services:
       - /dev/bus/usb:/dev/bus/usb:rw           # USB devices for nut-scanner/NUT.
       - /run/udev:/run/udev:ro                 # Read-only USB identity metadata.
 
-    # Base runtime settings. OIDC can be configured later in
-    # System -> Authentication, without changing this file.
     environment:
       # Required secret for sessions and encrypted provider credentials.
       # Generate it once with: openssl rand -hex 32
       SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env; generate it with openssl rand -hex 32}
+
+      # ---- Login -------------------------------------------------------
+      # true  = Nutify login required (default, recommended).
+      # false = no login, for a trusted home/lab LAN only. Requests from
+      #         outside AUTH_DISABLED_ALLOWED_NETWORKS are refused, but anyone
+      #         on those networks gets full admin access, including UPS
+      #         commands such as shutdown. Never expose this port to the
+      #         internet with login disabled.
+      AUTH_ENABLED: ${AUTH_ENABLED:-true}
+      # Who may use Nutify while login is disabled (comma-separated CIDRs).
+      # Default: loopback, 10/8, 172.16/12, 192.168/16, 100.64/10, link-local, ULA.
+      AUTH_DISABLED_ALLOWED_NETWORKS: ${AUTH_DISABLED_ALLOWED_NETWORKS:-}
+      # Reverse proxies whose X-Forwarded-For may be trusted (CIDRs).
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+      # Extra origins allowed to send changes, e.g. https://nutify.example.com
+      NUTIFY_ALLOWED_ORIGINS: ${NUTIFY_ALLOWED_ORIGINS:-}
+      # Serve /api/data/all without login for dashboards (Homepage, etc.).
+      PUBLIC_STATUS_API: ${PUBLIC_STATUS_API:-false}
+
+      # ---- NAS / host integration -------------------------------------
+      # Run as the owner of the ./Nutify folder. Synology: run `id` over SSH
+      # (often PUID=1026 PGID=100). Leave empty to keep the image default 1000.
+      PUID: ${PUID:-}
+      PGID: ${PGID:-}
+      TZ: ${TZ:-UTC}
+
+      # ---- Time sync (drift monitoring only; the host clock is not changed)
+      NTP_ENABLED: ${NTP_ENABLED:-true}
+      NTP_SERVERS: ${NTP_SERVERS:-pool.ntp.org,time.cloudflare.com}
+      NTP_CHECK_INTERVAL: ${NTP_CHECK_INTERVAL:-3600}
+      NTP_MAX_DRIFT_MS: ${NTP_MAX_DRIFT_MS:-2000}
+
+      # ---- Runtime -----------------------------------------------------
       NUTIFY_WEB_USER: nut      # Unprivileged user running the web application.
       NUT_SERVICE_USER: nut     # Unprivileged user running NUT commands.
       UDEV: "1"                 # Enable USB/udev-aware device discovery.
@@ -48,26 +88,25 @@ services:
       # Optional numeric host USB group when it cannot be detected at startup.
       NUTIFY_USB_GID: ${NUTIFY_USB_GID:-}
       LOG: "true"               # Enable application logging.
-      LOG_LEVEL: INFO            # DEBUG, INFO, WARNING, ERROR, or CRITICAL.
+      LOG_LEVEL: ${LOG_LEVEL:-INFO} # DEBUG, INFO, WARNING, ERROR, or CRITICAL.
       LOG_WERKZEUG: "true"      # Enable HTTP access logs.
       ENABLE_LOG_STARTUP: Y      # Log startup diagnostics without secret values.
-      SSL_ENABLED: "false"      # Set true only after mounting valid TLS files.
+      SSL_ENABLED: ${SSL_ENABLED:-false} # true only after mounting valid TLS files.
       # Optional comma-separated exact reverse-proxy origins; wildcards fail.
       SOCKETIO_ALLOWED_ORIGINS: ${SOCKETIO_ALLOWED_ORIGINS:-}
 
-    # Explicit external resolvers used by provider APIs and remote NUT hosts.
-    dns:
-      - 1.1.1.1 # Cloudflare DNS.
-      - 8.8.8.8 # Google Public DNS fallback.
-    dns_opt:
-      - timeout:2 # Seconds allowed for each DNS attempt.
-      - attempts:2 # Number of attempts before the query fails.
+    # Custom DNS is optional. Leaving it out uses the host's resolver, which
+    # keeps LAN hostnames (nas.local, internal SMTP/NUT servers) working.
+    # dns:
+    #   - 1.1.1.1
+    #   - 8.8.8.8
 
-    # Host-to-container ports. Quote mappings to avoid YAML number parsing.
+    # Host-to-container ports. Host ports are configurable because Synology
+    # DSM already uses 443 (and 3493 when its network UPS server is enabled).
     ports:
-      - "3493:3493" # NUT upsd endpoint for authorized network clients.
-      - "5050:5050" # Nutify HTTP application and setup wizard.
-      - "443:443"   # Nutify HTTPS endpoint when SSL_ENABLED=true.
+      - "${NUTIFY_HTTP_PORT:-5050}:5050"   # Nutify web UI.
+      - "${NUTIFY_HTTPS_PORT:-5443}:443"   # Nutify HTTPS when SSL_ENABLED=true.
+      - "${NUTIFY_NUT_PORT:-3493}:3493"    # NUT upsd for network clients (netserver mode).
 
     # Restart after crashes and host reboots until explicitly stopped.
-    restart: always
+    restart: unless-stopped

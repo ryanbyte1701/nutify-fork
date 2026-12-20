@@ -45,8 +45,8 @@ ensure_log_permissions() {
           /app/nutify/logs/upsmon.log /app/nutify/logs/socket.log /app/nutify/logs/voltage.log /app/nutify/logs/power.log \
           /app/nutify/logs/scheduler.log /app/nutify/logs/webhook.log /app/nutify/logs/report.log /app/nutify/logs/events.log
     
-    chown -R nut:nut /app/nutify/logs
-    chmod -R 755 /app/nutify/logs
+    chown -R nut:nut /app/nutify/logs 2>/dev/null || true
+    chmod -R 755 /app/nutify/logs 2>/dev/null || true
     
     if [ "$ENABLE_LOG_STARTUP" = "Y" ]; then
         startup_log "✅ Python log files set up with correct permissions"

@@ -75,3 +75,4 @@ jobs:
           docker compose -f docker-compose.yaml config --quiet
           docker compose -f docker-compose.yaml -f docker-compose.oidc.yaml config --quiet
           docker compose -f docker-compose.yaml -f docker-compose.hardware.yaml config --quiet
+          docker compose -f docker-compose.synology.yaml config --quiet

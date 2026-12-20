@@ -31,19 +31,19 @@ ensure_database_permissions() {
         fi
         
         # Ensure the database file is writable by nut user
-        chmod 664 "$DB_PATH"
-        chown nut:nut "$DB_PATH"
+        chmod 664 "$DB_PATH" 2>/dev/null || true
+        chown nut:nut "$DB_PATH" 2>/dev/null || true
         
         # Ensure the directory is writable
         DB_DIR=$(dirname "$DB_PATH")
-        chmod 775 "$DB_DIR"
-        chown nut:nut "$DB_DIR"
+        chmod 775 "$DB_DIR" 2>/dev/null || true
+        chown nut:nut "$DB_DIR" 2>/dev/null || true
         
         # Check for journal and WAL files
         for ext in "-journal" "-wal" "-shm"; do
             if [ -f "${DB_PATH}${ext}" ]; then
-                chmod 664 "${DB_PATH}${ext}"
-                chown nut:nut "${DB_PATH}${ext}"
+                chmod 664 "${DB_PATH}${ext}" 2>/dev/null || true
+                chown nut:nut "${DB_PATH}${ext}" 2>/dev/null || true
                 if [ "$ENABLE_LOG_STARTUP" = "Y" ]; then
                     startup_log "Fixed permissions for ${DB_PATH}${ext}"
                 fi
@@ -61,8 +61,8 @@ ensure_database_permissions() {
         # Ensure the directory exists and has correct permissions
         DB_DIR=$(dirname "$DB_PATH")
         mkdir -p "$DB_DIR"
-        chmod 775 "$DB_DIR"
-        chown nut:nut "$DB_DIR"
+        chmod 775 "$DB_DIR" 2>/dev/null || true
+        chown nut:nut "$DB_DIR" 2>/dev/null || true
         
         if [ "$ENABLE_LOG_STARTUP" = "Y" ]; then
             startup_log "Created database directory with permissions 775, owner: nut:nut"

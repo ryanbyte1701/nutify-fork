@@ -9,6 +9,10 @@ SCRIPT_DIR="/usr/local/bin"
 . "$SCRIPT_DIR/log.sh"
 . "$SCRIPT_DIR/filesystem.sh"
 . "$SCRIPT_DIR/motd.sh"
+. "$SCRIPT_DIR/nas.sh"
+
+# Accept the standard TZ variable as well as TIMEZONE.
+export TIMEZONE="${TIMEZONE:-${TZ:-}}"
 
 # Always show startup message regardless of log settings
 echo ""
@@ -19,18 +23,21 @@ startup_log "Starting NUT environment preparation"
 # Always show the MOTD at startup
 show_motd
 
+# Match the runtime user to the owner of the host folders (PUID/PGID)
+apply_puid_pgid
+
 # Set system timezone before any redirects
 set_system_timezone
 
 # Create log directories and files before any redirects
 mkdir -p "$NUT_LOG_DIR"
-chmod 755 "$NUT_LOG_DIR"
+safe_mode 755 "$NUT_LOG_DIR"
 
 if [ "${ENABLE_LOGS}" = "Y" ]; then
     for logfile in /var/log/msmtp.log /var/log/battery-monitor.log /var/log/nut-debug.log; do
-        touch "$logfile"
-        chown nut:nut "$logfile"
-        chmod 666 "$logfile"
+        touch "$logfile" 2>/dev/null
+        safe_own nut:nut "$logfile"
+        safe_mode 666 "$logfile"
     done
     startup_log "Log files created and permissions set"
 fi
@@ -49,6 +56,10 @@ fix_usb_permissions
 
 # Generate email configuration
 setup_email_config
+
+# Report folders the runtime user cannot write (common on NAS shares)
+check_writable_paths
+synology_hints
 
 # Log completion using startup_log function
 startup_log "Environment preparation complete, starting services..."

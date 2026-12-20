@@ -501,12 +501,17 @@ class ProvisionService:
             job['secrets_enc'] = self.box.seal(creds.to_dict())
         self._redactor(job['id']).add(*creds.secrets())
         build_bundle(job['options'], creds)  # validates every value once more
+        if self._cancelled(job):
+            return
         job['status'] = STATUS_WAITING
         job['waiting_for'] = WAIT_APPLY
         self._step(job, 'preview', 'waiting', 'Review the generated files, then apply')
 
     def _fail(self, job: Dict[str, Any], message: str) -> None:
         message = self._redactor(job['id'])(message)
+        if self._cancelled(job):
+            self._log(job, f'(after cancel) {message}', level='warning')
+            return
         with self._lock:
             step = job.get('current_step')
             for item in job['steps']:
@@ -658,6 +663,8 @@ class ProvisionService:
             self._step(job, 'detect', 'done', f'Found {self._candidate_label(candidates[0])}')
             self._prepare_preview(job)
             return
+        if self._cancelled(job):
+            return
         job['status'] = STATUS_WAITING
         job['waiting_for'] = WAIT_UPS_PICK
         self._step(job, 'detect', 'waiting', f'{len(candidates)} UPS devices found: pick one')
@@ -734,6 +741,8 @@ class ProvisionService:
                     f'{options["nut_port"]} from the Nutify host to the Pi (e.g. a UniFi LAN-in rule between VLANs).',
                 )
 
+            if self._cancelled(job):
+                return
             self._register(job)
             job['status'] = STATUS_SUCCEEDED
             job['current_step'] = None

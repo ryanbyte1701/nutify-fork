@@ -48,11 +48,33 @@ def _ensure_user_loader_registered() -> None:
         if not LoginAuth:
             return None
         try:
-            return LoginAuth.query.filter_by(id=int(user_id), is_active=True).first()
+            user = LoginAuth.query.filter_by(id=int(user_id), is_active=True).first()
         except Exception:
             return None
+        # Revoke sessions issued before a password/role/status change.
+        if user is not None and session.get('auth_sig') != account_signature(user):
+            return None
+        return user
 
     _user_loader_registered = True
+
+
+def account_signature(user) -> str:
+    """Short fingerprint of the security-relevant account state.
+
+    Stored in the session at login; any change to the password hash, role,
+    admin flag or active flag makes existing sessions invalid.
+    """
+    import hashlib
+
+    material = '|'.join([
+        str(getattr(user, 'id', '')),
+        str(getattr(user, 'password_hash', '')),
+        str(getattr(user, 'role', '')),
+        str(bool(getattr(user, 'is_admin', False))),
+        str(bool(getattr(user, 'is_active', False))),
+    ])
+    return hashlib.sha256(material.encode('utf-8')).hexdigest()[:32]
 
 
 def _get_env_flag(name: str) -> bool:
@@ -109,7 +131,9 @@ def is_authenticated() -> bool:
             return True
     except Exception:
         pass
-    return 'user_id' in session and 'username' in session
+    # No fallback to raw session keys: a deleted, disabled or changed account
+    # must not stay logged in through a still-valid cookie.
+    return False
 
 def get_current_user() -> Optional[Dict[str, Any]]:
     """
@@ -154,12 +178,9 @@ def is_admin() -> bool:
     if not is_authenticated():
         return False
 
-    # Fast path from session role.
     session_role = str(session.get('role', '')).strip().lower()
-    if session_role == 'administrator':
-        return True
 
-    # Authoritative check from database.
+    # Authoritative check from database (no trust in the cookie's role).
     user_id = session.get('user_id')
     if not user_id or not LoginAuth:
         return False
@@ -193,6 +214,7 @@ def login_authenticated_user(user, auth_method: str = 'local'):
     if flask_login_user is not None:
         flask_login_user(user, remember=False, fresh=True)
     _sync_session_from_user(user)
+    session['auth_sig'] = account_signature(user)
     session['auth_method'] = str(auth_method or 'local')
     return user
 

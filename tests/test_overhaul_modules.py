@@ -152,9 +152,9 @@ class NetworkPolicyTests(CleanEnvMixin, unittest.TestCase):
 
     # is_cross_site_request -------------------------------------------------
 
-    def cross_site(self, method='POST', path='/api/settings', host='nutify.lan:5050', headers=None):
+    def cross_site(self, method='POST', path='/api/settings', host='nutify.lan:5050', headers=None, remote='127.0.0.1'):
         with self.app.test_request_context(path, method=method, base_url=f'http://{host}',
-                                           headers=headers or {}):
+                                           headers=headers or {}, environ_base={'REMOTE_ADDR': remote}):
             return self.np.is_cross_site_request()
 
     def test_same_origin_allowed(self):
@@ -178,11 +178,30 @@ class NetworkPolicyTests(CleanEnvMixin, unittest.TestCase):
         self.assertFalse(self.cross_site(host='nutify.lan:443', headers={'Origin': 'https://nutify.lan'}))
         self.assertFalse(self.cross_site(host='nutify.lan', headers={'Origin': 'https://nutify.lan:443'}))
 
+    def test_x_forwarded_host_ignored_from_untrusted_peer(self):
+        headers = {'Origin': 'https://ups.example.com', 'X-Forwarded-Host': 'ups.example.com'}
+        self.assertTrue(self.cross_site(host='nutify:5050', headers=headers))
+
     def test_x_forwarded_host_allowed(self):
+        # test_request_context uses REMOTE_ADDR 127.0.0.1
+        self.set_env(TRUSTED_PROXIES='127.0.0.1/32')
+        self.np._parse_networks.cache_clear()
         headers = {'Origin': 'https://ups.example.com', 'X-Forwarded-Host': 'ups.example.com'}
         self.assertFalse(self.cross_site(host='nutify:5050', headers=headers))
         headers = {'Origin': 'https://other.example.com', 'X-Forwarded-Host': 'ups.example.com'}
         self.assertTrue(self.cross_site(host='nutify:5050', headers=headers))
+
+    def test_host_allowlist(self):
+        allowed = self.np.is_allowed_host
+        for host in ('192.168.1.5:5050', '[fe80::1]:5050', 'localhost', 'nas:5050', 'diskstation.local', 'ups.home.arpa'):
+            self.assertTrue(allowed(host), host)
+        for host in ('evil.com:5050', 'nutify.example.com', ''):
+            self.assertFalse(allowed(host), host)
+        self.set_env(NUTIFY_ALLOWED_HOSTS='*.example.com')
+        self.assertTrue(allowed('nutify.example.com'))
+        self.assertFalse(allowed('example.org'))
+        self.set_env(NUTIFY_ALLOWED_HOSTS='', NUTIFY_ALLOWED_ORIGINS='https://ups.example.net')
+        self.assertTrue(allowed('ups.example.net:443'))
 
     def test_allowed_origins_env(self):
         headers = {'Origin': 'https://nutify.example.com'}

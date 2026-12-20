@@ -130,9 +130,17 @@ def _host_only(value: str) -> str:
     return (parts.netloc or '').strip()
 
 
+def _peer_is_trusted_proxy() -> bool:
+    trusted = _parse_networks(_env('TRUSTED_PROXIES'))
+    return bool(trusted) and _ip_in(str(request.remote_addr or ''), trusted)
+
+
 def _allowed_origin_hosts() -> set:
     hosts = set()
-    for header in (request.host, request.headers.get('X-Forwarded-Host', '')):
+    headers = [request.host]
+    if _peer_is_trusted_proxy():
+        headers.append(request.headers.get('X-Forwarded-Host', ''))
+    for header in headers:
         for item in str(header or '').split(','):
             host = _host_only(item)
             if host:
@@ -174,12 +182,73 @@ def is_cross_site_request() -> bool:
     return origin_host not in allowed
 
 
+_LOCAL_SUFFIXES = ('.local', '.lan', '.home', '.home.arpa', '.internal', '.localdomain', '.localhost')
+
+
+def _split_host(value: str) -> str:
+    """Hostname part of a Host header, lower-case, without port or brackets."""
+    host = str(value or '').strip().lower()
+    if host.startswith('['):
+        return host[1:host.index(']')] if ']' in host else host.strip('[]')
+    if host.count(':') == 1:
+        host = host.split(':', 1)[0]
+    return host.rstrip('.')
+
+
+def is_allowed_host(host_header: str) -> bool:
+    """Reject DNS-rebinding requests (a public domain pointed at this server).
+
+    Always allowed: IP literals, localhost, single-label LAN names ("nas",
+    "diskstation") and private DNS suffixes (.local, .lan, .home.arpa, ...).
+    Public hostnames must be listed in NUTIFY_ALLOWED_HOSTS (wildcard
+    "*.example.com" supported) or appear in NUTIFY_ALLOWED_ORIGINS /
+    SOCKETIO_ALLOWED_ORIGINS. NUTIFY_ALLOWED_HOSTS=* disables the check.
+    """
+    host = _split_host(host_header)
+    if not host:
+        return False
+    try:
+        ipaddress.ip_address(host.split('%', 1)[0])
+        return True
+    except ValueError:
+        pass
+    if host == 'localhost' or '.' not in host or host.endswith(_LOCAL_SUFFIXES):
+        return True
+
+    configured = [item.strip().lower() for item in _env('NUTIFY_ALLOWED_HOSTS').split(',') if item.strip()]
+    if '*' in configured:
+        return True
+    for env_name in ('NUTIFY_ALLOWED_ORIGINS', 'SOCKETIO_ALLOWED_ORIGINS'):
+        for item in _env(env_name).split(','):
+            origin_host = _split_host(_host_only(item))
+            if origin_host:
+                configured.append(origin_host)
+    for entry in configured:
+        if entry.startswith('*.'):
+            if host.endswith(entry[1:]):
+                return True
+        elif host == _split_host(entry):
+            return True
+    return False
+
+
 def register_network_policy(app, logger=None) -> None:
     """Install the policy as the first before_request hook."""
     if app.extensions.get('nutify_network_policy_initialized'):
         return
 
     def _enforce_network_policy():
+        if not is_allowed_host(request.host):
+            if logger:
+                logger.warning("Blocked request for unexpected Host %r (set NUTIFY_ALLOWED_HOSTS)", request.host)
+            return (
+                jsonify({
+                    'error': 'Unknown host name',
+                    'detail': 'Add this host name to NUTIFY_ALLOWED_HOSTS in docker-compose to allow it.',
+                }),
+                400,
+            )
+
         if is_cross_site_request():
             if logger:
                 logger.warning(

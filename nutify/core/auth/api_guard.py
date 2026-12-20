@@ -82,6 +82,42 @@ _ADMIN_ONLY_EXACT = frozenset(
 )
 
 
+# Changes under these prefixes are admin-only. Regular users ('user' role)
+# can read dashboards and settings pages they are permitted to see, but could
+# previously disable alert emails, delete events, edit polling/energy settings
+# and report schedules (security review F7).
+_ADMIN_WRITE_PREFIXES = (
+    '/api/settings/',
+    '/api/options/',
+    '/api/events/delete',
+    '/api/report/send',
+    '/api/report/schedule',
+    '/api/multi-nut/',
+)
+
+# Writes a regular user still needs.
+_USER_WRITE_ALLOWED = (
+    '/api/multi-nut/active-target',
+    '/api/events/acknowledge',
+    '/api/upsmon/events/',
+    '/api/table/events',
+    '/api/report/generate',
+)
+
+_WRITE_METHODS = frozenset({'POST', 'PUT', 'PATCH', 'DELETE'})
+
+
+def _is_admin_write(path: str, methods: Iterable[str] | None) -> bool:
+    method_set = {str(method or '').upper() for method in (methods or ())}
+    if not method_set & _WRITE_METHODS:
+        return False
+    if path.startswith(_USER_WRITE_ALLOWED):
+        return False
+    if path.startswith('/api/multi-nut/targets/') and path.endswith('/poll-now'):
+        return False
+    return path.startswith(_ADMIN_WRITE_PREFIXES)
+
+
 def _is_guarded_path(path: str) -> bool:
     normalized = str(path or '').strip()
     if not normalized:
@@ -104,6 +140,8 @@ def _is_admin_only_path(path: str, methods: Iterable[str] | None = None) -> bool
         return False
 
     if normalized in _ADMIN_ONLY_EXACT:
+        return True
+    if _is_admin_write(normalized, methods):
         return True
     if normalized.startswith(_ADMIN_ONLY_PREFIXES):
         return True

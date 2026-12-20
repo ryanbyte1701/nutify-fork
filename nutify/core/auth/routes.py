@@ -5,7 +5,7 @@ This module provides Flask routes for user authentication including login, logou
 initial setup, and admin panel.
 """
 
-from flask import Blueprint, request, redirect, url_for, flash, jsonify, current_app
+from flask import Blueprint, request, redirect, url_for, flash, jsonify, current_app, session
 from . import (
     login_user,
     logout_user,
@@ -25,6 +25,19 @@ import hmac
 from core.logger import web_logger as logger
 
 # Create blueprint
+def _safe_next(value):
+    """Only allow same-site relative redirects after login (no open redirect)."""
+    from urllib.parse import urlsplit
+
+    target = str(value or '').strip()
+    if not target or not target.startswith('/') or target.startswith('//') or '\\' in target:
+        return None
+    parts = urlsplit(target)
+    if parts.scheme or parts.netloc:
+        return None
+    return target
+
+
 auth_bp = Blueprint('auth', __name__, url_prefix='/auth')
 
 @auth_bp.route('/login', methods=['GET', 'POST'])
@@ -55,7 +68,7 @@ def login():
         
         if login_user(username, password):
             logger.info(f"🔐 Successful login for user: {username}")
-            next_page = request.args.get('next')
+            next_page = _safe_next(request.args.get('next'))
             return redirect(next_page) if next_page else redirect(url_for('index'))
         else:
             flash('Invalid username or password', 'error')
@@ -432,6 +445,15 @@ def api_change_password():
         
         if LoginAuth.update_user_password(current_user['username'], new_password):
             logger.info(f"🔐 Password updated for user: {current_user['username']}")
+            # Other sessions of this account are revoked; keep this one.
+            try:
+                from core.auth import account_signature
+
+                refreshed = LoginAuth.query.filter_by(id=user.id).first()
+                if refreshed is not None:
+                    session['auth_sig'] = account_signature(refreshed)
+            except Exception:
+                pass
             return jsonify({'success': True, 'message': 'Password updated successfully'})
         else:
             return jsonify({'error': 'Failed to update password'}), 500

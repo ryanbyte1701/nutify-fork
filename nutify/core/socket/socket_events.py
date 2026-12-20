@@ -8,7 +8,7 @@ from flask import request, current_app, session
 from .socket_manager import socketio
 from ..db.ups import db, data_lock
 from ..logger import socket_logger as logger
-from ..auth import is_auth_disabled
+from ..auth import is_auth_disabled, is_authenticated
 import json
 from datetime import datetime
 logger.info("🌐 Initializing socket_events")
@@ -40,7 +40,7 @@ def _init_models_if_needed():
 @socketio.on('connect')
 def handle_connect():
     """Handles the connection of a client"""
-    if not is_auth_disabled() and not session.get('user_id'):
+    if not is_auth_disabled() and not is_authenticated():
         logger.warning(f'🟠 Rejected unauthenticated socket client - SID: {request.sid}')
         return False
     logger.info(f'🟢 Client connected - SID: {request.sid}')

@@ -4,6 +4,43 @@
 
 <!-- Add verified release notes here before preparing a new version. -->
 
+## Fork: nutify-fork overhaul (unreleased)
+
+### Upstream merged
+* Merged all six open upstream pull requests: #191, #197, #201 (performance: cached profile lookups, shared SQLite engine, cached formula parsing), #200 (renamer no longer maps live readings into thresholds), #203 (real event notification delivery), #208 (upsrw exit status).
+
+### Synology / NAS / Docker
+* Entrypoint no longer aborts on ACL-managed shares; unwritable folders are reported with fixes. `PUID`/`PGID` remap the runtime user. `TZ` is honoured.
+* New `docker-compose.synology.yaml` (DSM keeps the USB UPS and its NUT server; Nutify connects remotely over host networking).
+* Host ports configurable; HTTPS defaults to host port 5443 (DSM owns 443). Forced public DNS removed. `restart: unless-stopped`, image `HEALTHCHECK`, apt security upgrades, GHCR multi-arch workflow.
+* Setup: remote-only configurations on `127.0.0.1` no longer try to start local drivers; non-default remote ports are kept in `MONITOR` lines.
+* `TZ` and `NUTIFY_CURRENCY` (default USD) set the wizard's defaults and backend fallbacks.
+
+### Interface
+* Live charts plot only real data (seeded from the selected UPS's history), with separate W/% axes, a 1m/5m/15m/1h window and gaps when data stops. Synthetic back-fill and random noise were removed from all realtime charts.
+* Mobile layout for both skins: bottom tab bar, two-row sticky header, compact cards; legacy page gaps removed (#214).
+* Accent colours (7) and an Auto light/dark mode; native controls follow dark mode (#185).
+* Multi-UPS picker: opaque, scrollable, status dots and host:port.
+* Unified, grouped Settings page with search; plain names (Notifications, Power & Energy, Notification Channels, Variable Mapping …).
+* Date beside the top-bar clock (#187). Missing readings show as "--"/N/A instead of 0.0 (#215). Optional command values on the Commands page (#218). PWA manifest.
+
+### Features
+* `AUTH_ENABLED=false` no-login mode for trusted LANs, limited to `AUTH_DISABLED_ALLOWED_NETWORKS`; `TRUSTED_PROXIES`; `nutify-reset-admin` command.
+* NTP clock-drift monitoring with UI (Settings → NUT & Clock) and an amber top-bar warning.
+
+### Fixes
+* Timestamps converted from UTC instead of attaching the display zone (bogus offsets such as -05:51).
+* History and UPS commands/variables now target the selected UPS in multi-UPS mode.
+* One webhook per event; NOTIFYCMD kept current (#222). Multi-monitor event routing (#192). No false LOWBATT from missing thresholds or stale mappings (#198). Glitched realpower samples rejected (#221). Battery test monitoring (#216). kWh price precision (#182).
+
+### Security
+* Werkzeug interactive debugger no longer enabled on every install.
+* UPS commands require the `command` permission; NUT admin password no longer logged (#220).
+* Cross-site request (Origin) check on state-changing requests; Content-Security-Policy; Secure-cookie flag follows HTTPS.
+* `/api/data/all` public only with `PUBLIC_STATUS_API=true`.
+* 77 automated tests (was 16).
+
+
 ## Version 0.3.0 (Public Testing, 23/08/2026)
 
 ### NUT, targets, and hardware

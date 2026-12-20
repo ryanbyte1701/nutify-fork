@@ -1,4 +1,4 @@
-"""Unit tests for time-of-use rates (#202).
+"""Unit tests for time-of-use rates (#202) and energy comparisons (#183).
 
 Run with: python -m unittest discover -s tests -v
 No network access, NUT daemon or application database is required.
@@ -31,14 +31,14 @@ def _package(name):
 
 
 def import_energy_modules(stack):
-    """Import core.energy.{rates,rate_store} without the package __init__."""
+    """Import core.energy.{rates,comparisons,rate_store} without the package __init__."""
     modules = {name: _package(name) for name in ('core', 'core.energy')}
     modules['core.logger'] = ModuleType('core.logger')
     modules['core.logger'].energy_logger = logging.getLogger('energy-tests')
     stack.enter_context(patch.dict(sys.modules, modules))
     return (
         importlib.import_module('core.energy.rates'),
-        None,
+        importlib.import_module('core.energy.comparisons'),
         importlib.import_module('core.energy.rate_store'),
     )
 
@@ -239,6 +239,122 @@ class RateStoreTests(unittest.TestCase):
             self.assertEqual(self.store.get_rate_rules(3, session=session), [])
             with self.assertRaises(self.rates.RateValidationError):
                 self.store.save_rate_rules(3, [rule('Bad', -1, '17:00', '21:00')], session=session)
+
+
+class ComparisonTests(unittest.TestCase):
+    TZ = ZoneInfo('Europe/Rome')
+    TARGET = 7
+
+    @classmethod
+    def setUpClass(cls):
+        cls.stack = ExitStack()
+        cls.addClassCleanup(cls.stack.close)
+        cls.rates, cls.cmp, _ = import_energy_modules(cls.stack)
+
+    def setUp(self):
+        self.engine = create_engine('sqlite://')
+        self.addCleanup(self.engine.dispose)
+        self.cmp.rollup_table.metadata.create_all(self.engine)
+
+    def add_hours(self, local_start, hours, watts, target=TARGET, samples=60):
+        rows = []
+        for offset in range(hours):
+            start = (local_start.astimezone(UTC) + timedelta(hours=offset))
+            rows.append({
+                'target_id': target, 'granularity': 'hour', 'bucket_start_utc': start,
+                'bucket_end_utc': start + timedelta(hours=1), 'sample_count': samples, 'ups_realpower': watts,
+            })
+        with self.engine.begin() as conn:
+            conn.execute(self.cmp.rollup_table.insert(), rows)
+
+    def compute(self, now_utc, rules=(), flat=0.25):
+        with self.engine.connect() as conn:
+            rows = self.cmp.load_hour_rollups(
+                conn, self.TARGET, self.cmp.comparison_query_start(now_utc, self.TZ), now_utc + timedelta(hours=1),
+            )
+        return self.cmp.compute_comparisons(
+            rows, now_utc=now_utc, tz=self.TZ, rules=list(rules), flat_price=flat,
+            power_fn=lambda row: float(row.get('ups_realpower') or 0),
+            energy_fn=lambda power, hours: power * hours,
+            cost_fn=lambda energy_wh, price: energy_wh / 1000.0 * price,
+        )
+
+    def local(self, *args):
+        return datetime(*args, tzinfo=self.TZ)
+
+    def test_empty_database_reports_null_not_zero(self):
+        result = self.compute(self.local(2026, 12, 19, 12, 0).astimezone(UTC))
+        for period in result['periods'].values():
+            self.assertIsNone(period['current']['energy_kwh'])
+            self.assertIsNone(period['previous']['cost'])
+            self.assertIsNone(period['change_pct']['energy'])
+        self.assertEqual(len(result['monthly']), 12)
+        self.assertEqual(len(result['daily']), 30)
+        self.assertTrue(all(entry['energy_kwh'] is None for entry in result['monthly'] + result['daily']))
+
+    def test_day_week_month_year_math(self):
+        now = self.local(2026, 12, 19, 12, 0).astimezone(UTC)  # Saturday noon
+        self.add_hours(self.local(2026, 12, 19, 0, 0), 12, 100)    # today: 12 h x 100 W = 1.2 kWh
+        self.add_hours(self.local(2026, 12, 18, 0, 0), 24, 50)     # yesterday: 24 h x 50 W = 1.2 kWh
+        self.add_hours(self.local(2026, 11, 10, 0, 0), 10, 1000)   # last month: 10 kWh
+        self.add_hours(self.local(2025, 6, 1, 0, 0), 5, 2000)      # last year: 10 kWh
+        self.add_hours(self.local(2026, 12, 19, 0, 0), 3, 9999, target=99)  # other UPS ignored
+
+        result = self.compute(now)
+        day = result['periods']['day']
+        self.assertAlmostEqual(day['current']['energy_kwh'], 1.2)
+        self.assertAlmostEqual(day['current']['cost'], 0.3)
+        self.assertAlmostEqual(day['previous']['energy_kwh'], 1.2)
+        self.assertAlmostEqual(day['previous_to_date']['energy_kwh'], 0.6)  # yesterday until noon
+        self.assertEqual(day['change_pct']['energy'], 100.0)
+        self.assertEqual(day['current']['samples'], 12 * 60)
+
+        week = result['periods']['week']  # Monday 14 Dec - now; last week had no data
+        self.assertAlmostEqual(week['current']['energy_kwh'], 2.4)
+        self.assertIsNone(week['previous']['energy_kwh'])
+        self.assertIsNone(week['change_pct']['cost'])
+
+        month = result['periods']['month']
+        self.assertAlmostEqual(month['current']['energy_kwh'], 2.4)
+        self.assertAlmostEqual(month['previous']['energy_kwh'], 10.0)
+
+        year = result['periods']['year']
+        self.assertAlmostEqual(year['current']['energy_kwh'], 12.4)
+        self.assertAlmostEqual(year['previous']['energy_kwh'], 10.0)
+        self.assertAlmostEqual(year['previous_to_date']['energy_kwh'], 10.0)
+
+        monthly = {entry['key']: entry for entry in result['monthly']}
+        self.assertEqual(result['monthly'][0]['key'], '2026-01')
+        self.assertEqual(result['monthly'][-1]['key'], '2026-12')
+        self.assertAlmostEqual(monthly['2026-11']['energy_kwh'], 10.0)
+        self.assertIsNone(monthly['2026-10']['energy_kwh'])
+
+        daily = {entry['key']: entry for entry in result['daily']}
+        self.assertEqual(result['daily'][-1]['key'], '2026-12-19')
+        self.assertAlmostEqual(daily['2026-12-18']['energy_kwh'], 1.2)
+        self.assertIsNone(daily['2026-12-17']['energy_kwh'])
+
+    def test_costs_use_time_of_use_rates(self):
+        now = self.local(2026, 12, 20, 10, 0).astimezone(UTC)
+        self.add_hours(self.local(2026, 12, 19, 0, 0), 24, 1000)  # 24 kWh yesterday, 1 kWh per hour
+        rules = self.rates.validate_rate_rules([rule('Night', 0.10, '00:00', '06:00', priority=1)])
+        result = self.compute(now, rules=rules, flat=0.30)
+        # 6 h x 0.10 + 18 h x 0.30 = 6.0
+        self.assertAlmostEqual(result['periods']['day']['previous']['cost'], 6.0)
+        self.assertAlmostEqual(result['periods']['day']['previous']['energy_kwh'], 24.0)
+        # Until 10:00 yesterday: 6 h x 0.10 + 4 h x 0.30 = 1.8
+        self.assertAlmostEqual(result['periods']['day']['previous_to_date']['cost'], 1.8)
+        self.assertIsNone(result['periods']['day']['current']['cost'])
+
+    def test_partial_hour_samples_and_dst_day(self):
+        # 25 h local day (fall back) is counted entirely in one daily bucket.
+        now = self.local(2026, 10, 26, 12, 0).astimezone(UTC)
+        start = self.local(2026, 10, 25, 0, 0)
+        self.add_hours(start, 25, 100, samples=30)  # 30 samples -> half an hour each
+        result = self.compute(now)
+        daily = {entry['key']: entry for entry in result['daily']}
+        self.assertAlmostEqual(daily['2026-10-25']['energy_kwh'], 25 * 0.05)
+        self.assertIsNone(daily['2026-10-26']['energy_kwh'])
 
 
 if __name__ == '__main__':

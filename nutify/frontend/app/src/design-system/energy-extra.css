@@ -1,4 +1,4 @@
-/* Energy extras: time-of-use rates (#202). */
+/* Energy extras: time-of-use rates (#202) and period comparisons (#183). */
 
 :root {
   --tou-c0: #3b82f6;
@@ -11,7 +11,8 @@
   --tou-c7: #84cc16;
   --tou-flat: color-mix(in srgb, var(--text-secondary, #94a3b8) 35%, transparent);
   --tou-up: var(--nx-danger, #ef4444);
-  }
+  --tou-down: var(--nx-success, #10b981);
+}
 
 .tou_tone--0 { --tou-tone: var(--tou-c0); }
 .tou_tone--1 { --tou-tone: var(--tou-c1); }
@@ -245,7 +246,8 @@
   background: var(--hover-bg, rgba(127, 127, 127, 0.12));
 }
 
-.tou_chip--active {
+.tou_chip--active,
+.tou_chip--active:hover {
   background: var(--primary-color, var(--accent-color, #3b82f6));
   border-color: var(--primary-color, var(--accent-color, #3b82f6));
   color: #fff;
@@ -275,7 +277,131 @@
   white-space: nowrap;
 }
 
+/* Comparisons ------------------------------------------------------------- */
+
+.energy_compare {
+  margin-top: 20px;
+}
+
+.energy_compare__grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.energy_compare__card {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  min-width: 0;
+}
+
+.energy_compare__title {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  font-size: 0.95rem;
+  color: var(--text-primary);
+}
+
+.energy_compare__title small {
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+
+.energy_compare__row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.energy_compare__metric {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.energy_compare__value {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.energy_compare__value--nodata {
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.energy_compare__prev {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.energy_delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  background: color-mix(in srgb, var(--text-secondary, #94a3b8) 15%, transparent);
+  color: var(--text-secondary);
+}
+
+.energy_delta--up {
+  color: var(--tou-up);
+  background: color-mix(in srgb, var(--tou-up) 14%, transparent);
+}
+
+.energy_delta--down {
+  color: var(--tou-down);
+  background: color-mix(in srgb, var(--tou-down) 14%, transparent);
+}
+
+.energy_compare__charts {
+  margin-top: 16px;
+}
+
+.energy_compare__charts .chart_header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.energy_compare__toggle {
+  display: inline-flex;
+  gap: 4px;
+}
+
+@media (max-width: 1100px) {
+  .energy_compare__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 640px) {
+  .energy_compare__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .tou_rule__grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -283,4 +409,15 @@
   .tou_timeline__legend {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+.tou_field .input-with-icon {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tou_field .input-with-icon > span {
+  flex: none;
+  color: var(--text-secondary);
 }

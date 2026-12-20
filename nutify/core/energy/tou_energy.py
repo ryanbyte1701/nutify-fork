@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any, Dict, List, Optional
 
 import pytz
 
@@ -267,7 +267,3 @@ def build_energy_detailed_series_tou(ctx: RateContext, from_iso: str, to_iso: st
         metric_hints=('ups_realpower', 'ups_power', 'ups_load', 'ups_realpower_nominal'),
     )
     return _series(cost_map, energy_map, from_dt, to_dt, level)
-
-
-def rate_rules_summary(rules: Sequence[Dict[str, Any]]) -> int:
-    return len(rules or ())

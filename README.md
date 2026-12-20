@@ -204,6 +204,10 @@ time-of-use rates per UPS: each rate has a price, days, a start/end time
 months for seasonal prices and a priority (highest wins). Times use the UPS
 timezone; hours outside every rate use the flat price.
 
+The Energy page compares today, this week, month and year with the previous
+period (the % change is measured against the same point of that period) and
+charts the last 12 months or 30 days; periods without data show "No data".
+
 ### Appearance and mobile
 
 The palette button in the top bar switches between the Classic and Next

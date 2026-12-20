@@ -36,6 +36,14 @@ from .tou_energy import (
     build_energy_payload_tou,
     get_rate_context,
 )
+from .comparisons import (
+    compute_comparisons,
+    comparison_query_start,
+    load_hour_rollups,
+)
+
+_COMPARISON_CACHE = {}
+_COMPARISON_CACHE_TTL = 60.0
 
 
 def _rates_payload(target_id):
@@ -58,6 +66,46 @@ def _rates_payload(target_id):
         'max_rules': MAX_RULES,
     }
 
+
+def _build_comparisons(target_id):
+    """Compute period comparisons for one target from hourly rollups."""
+    import time as _time
+
+    from core.db.ups import db
+    from core.multi_nut.domain_proxy import _currency_symbol, _default_nominal_power
+    from core.options.operations_runtime import compute_cost, compute_energy_wh, compute_realpower_watts
+    from .rate_store import schedule_version
+
+    ctx = get_rate_context(target_id, current_app.CACHE_TIMEZONE)
+    cache_key = (int(target_id), schedule_version(), ctx.flat_price, str(ctx.tz))
+    cached = _COMPARISON_CACHE.get(cache_key)
+    if cached and cached[0] > _time.monotonic():
+        return cached[1]
+
+    now_utc = datetime.now(pytz.UTC)
+    rows = load_hour_rollups(db.session, target_id, comparison_query_start(now_utc, ctx.tz), now_utc + timedelta(hours=1))
+    nominal_default = _default_nominal_power()
+    result = compute_comparisons(
+        rows,
+        now_utc=now_utc,
+        tz=ctx.tz,
+        rules=ctx.rules,
+        flat_price=ctx.flat_price,
+        power_fn=lambda row: compute_realpower_watts(row, target_id=target_id, nominal_default=nominal_default),
+        energy_fn=lambda power, hours: compute_energy_wh(power, hours, target_id=target_id),
+        cost_fn=lambda energy_wh, price: compute_cost(energy_wh, price, target_id=target_id),
+    )
+    result.update({
+        'success': True,
+        'target_id': target_id,
+        'currency': ctx.currency,
+        'currency_symbol': _currency_symbol(ctx.currency),
+        'time_of_use': ctx.has_schedule,
+    })
+    if len(_COMPARISON_CACHE) > 64:
+        _COMPARISON_CACHE.clear()
+    _COMPARISON_CACHE[cache_key] = (_time.monotonic() + _COMPARISON_CACHE_TTL, result)
+    return result
 
 def register_api_routes(app):
     """Register all API routes for the energy section"""
@@ -714,7 +762,26 @@ def register_api_routes(app):
         except Exception as e:
             logger.error(f"Error saving energy rates: {str(e)}", exc_info=True)
             return jsonify({'success': False, 'error': 'Unable to save energy rates'}), 500
+        _COMPARISON_CACHE.clear()
         logger.info("Saved %d time-of-use rate rule(s) for target %s", len(get_rate_rules(target_id)), target_id)
         return jsonify(_rates_payload(target_id))
+
+    @app.route('/api/energy/comparisons')
+    def get_energy_comparisons():
+        """Return period comparisons and 12 month / 30 day history for a target."""
+        try:
+            target_id = resolve_target_id()
+            if not target_id:
+                return jsonify({
+                    'success': False,
+                    'error': 'Comparisons need a monitored UPS target',
+                    'periods': {},
+                    'monthly': [],
+                    'daily': [],
+                })
+            return jsonify(_build_comparisons(target_id))
+        except Exception as e:
+            logger.error(f"Error computing energy comparisons: {str(e)}", exc_info=True)
+            return jsonify({'success': False, 'error': 'Unable to compute comparisons'}), 500
 
     return app 

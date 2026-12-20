@@ -1,7 +1,7 @@
 /**
  * Energy rates and comparisons API.
  *
- * Time-of-use rate schedule endpoints (#202).
+ * Time-of-use rate schedule (#202) and period comparison (#183) endpoints.
  */
 
 import { ApiError, withTarget } from '../../lib/api/client'
@@ -36,6 +36,37 @@ export type EnergyRatesPayload = {
   max_rules: number
 }
 
+export type ComparisonValue = {
+  start_utc: string
+  end_utc: string
+  energy_kwh: number | null
+  cost: number | null
+  samples: number
+}
+
+export type ComparisonPeriod = {
+  label: string
+  previous_label: string
+  current: ComparisonValue
+  previous: ComparisonValue
+  previous_to_date: ComparisonValue
+  change_pct: { energy: number | null; cost: number | null }
+}
+
+export type ComparisonBucket = ComparisonValue & { key: string; label: string }
+
+export type EnergyComparisonsPayload = {
+  success: boolean
+  error?: string
+  currency?: string
+  currency_symbol?: string
+  timezone?: string
+  time_of_use?: boolean
+  periods: Partial<Record<'day' | 'week' | 'month' | 'year', ComparisonPeriod>>
+  monthly: ComparisonBucket[]
+  daily: ComparisonBucket[]
+}
+
 async function requestEnergyJson<T>(url: string, init: RequestInit = {}): Promise<T> {
   const response = await fetch(url, {
     credentials: 'same-origin',
@@ -66,4 +97,8 @@ export function saveEnergyRates(rules: RateRule[], targetId: number | null): Pro
     method: 'PUT',
     body: JSON.stringify({ rules }),
   })
+}
+
+export function getEnergyComparisons(targetId: number | null): Promise<EnergyComparisonsPayload> {
+  return requestEnergyJson<EnergyComparisonsPayload>(withTarget('/api/energy/comparisons', targetId))
 }

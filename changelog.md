@@ -28,6 +28,7 @@
 * `AUTH_ENABLED=false` no-login mode for trusted LANs, limited to `AUTH_DISABLED_ALLOWED_NETWORKS`; `TRUSTED_PROXIES`; `nutify-reset-admin` command.
 * NTP clock-drift monitoring with UI (Settings → NUT & Clock) and an amber top-bar warning.
 * Time-of-use and seasonal electricity rates per UPS (#202): rules with days, start/end time (may wrap past midnight), optional months and priority, matched on the UPS local time with the flat price as fallback. Editor with today's timeline in Settings → Power & Energy; the Energy page shows the active rate and all energy costs (summary, trend, drill-down, realtime) use it. `GET`/`PUT /api/energy/rates` (writes admin-only).
+* Energy comparisons (#183): today/week/month/year vs the previous period (kWh and cost, % change against the same point of the previous period, up/down badges) and a 12 month / 30 day bar chart on the Energy page, per selected UPS, from hourly rollups with time-of-use costs. Periods without samples show "No data" instead of 0. `GET /api/energy/comparisons`.
 
 ### Fixes
 * Timestamps converted from UTC instead of attaching the display zone (bogus offsets such as -05:51).

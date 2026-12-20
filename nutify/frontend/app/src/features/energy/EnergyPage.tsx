@@ -21,6 +21,7 @@ import { getVariableConfig } from '../../lib/api/settings'
 import { getAllUpsData } from '../../lib/api/ups'
 import { useCacheWebSocketManager } from '../../lib/realtime/cacheWebSocketManager'
 import { useAppStore } from '../../store/appStore'
+import { EnergyComparisons } from './EnergyComparisons'
 import { EnergyDetailModal } from './EnergyDetailModal'
 import { EnergyRealtimeCostChart, type RealtimeStats } from './EnergyRealtimeCostChart'
 import { getEnergyRates } from './energyRatesApi'
@@ -515,6 +516,8 @@ export function EnergyPage() {
           </article>
         ) : null}
       </div>
+
+      <EnergyComparisons key={String(activeTargetId ?? 'single')} targetId={activeTargetId} currencySymbol={variableCurrencySymbol} />
 
       <EnergyDetailModal
         open={detailState.open && !isRealtimeMode}

@@ -147,6 +147,12 @@ lab network you can set `AUTH_ENABLED=false`:
   such as shutdown. **Never publish the port to the internet with login off.**
 - Behind a reverse proxy, set `TRUSTED_PROXIES` so the real client address is
   used.
+- Setup run with login off creates an `admin` account with a random password.
+  To turn login on later (or recover a lost password), run
+  `docker exec -it Nutify nutify-reset-admin` and choose a new password.
+
+Serving Nutify over HTTPS through a reverse proxy? Set
+`NUTIFY_SECURE_COOKIES=true` so the session cookie is marked Secure.
 
 Regardless of login, state-changing requests sent from another website are
 rejected (Origin check). Add public proxy origins to `NUTIFY_ALLOWED_ORIGINS`
@@ -172,6 +178,8 @@ if your proxy rewrites the `Host` header.
 | `NUTIFY_HTTP_PORT` / `NUTIFY_HTTPS_PORT` / `NUTIFY_NUT_PORT` | `5050` / `5443` / `3493` | Host ports. |
 | `NUTIFY_IMAGE` / `NUTIFY_DOCKERFILE` | local build / AMD64 | Use a registry image, or build for arm64. |
 | `SSL_ENABLED` | `false` | Serve HTTPS from `./Nutify/ssl`. |
+| `NUTIFY_SECURE_COOKIES` | `false` | Mark the session cookie Secure (HTTPS reverse proxy). |
+| `NUTIFY_CSP` | `on` | Content-Security-Policy header; `off` to disable. |
 | `SOCKETIO_ALLOWED_ORIGINS` | *(empty)* | Exact reverse-proxy origins for realtime updates. |
 
 ### Time sync (NTP)

@@ -413,9 +413,28 @@ def inject_multi_nut_state():
         return base_payload
 
 # Talisman configuration
+# Content-Security-Policy for the React SPA (everything is served same-origin;
+# inline styles are needed by React style props). NUTIFY_CSP=off disables it.
+_NUTIFY_CSP = None
+if str(os.getenv('NUTIFY_CSP', 'on') or 'on').strip().lower() not in {'off', 'false', '0', 'no'}:
+    _NUTIFY_CSP = {
+        'default-src': "'self'",
+        'script-src': "'self'",
+        'style-src': ["'self'", "'unsafe-inline'"],
+        'img-src': ["'self'", 'data:', 'blob:'],
+        'font-src': ["'self'", 'data:'],
+        'connect-src': ["'self'", 'ws:', 'wss:'],
+        'worker-src': ["'self'", 'blob:'],
+        'frame-ancestors': "'self'",
+        'base-uri': "'self'",
+        'object-src': "'none'",
+    }
+
 Talisman(app, 
     force_https=SSL_ENABLED,
-    content_security_policy=None
+    content_security_policy=_NUTIFY_CSP,
+    # Secure cookies need HTTPS; set NUTIFY_SECURE_COOKIES=true behind an HTTPS proxy.
+    session_cookie_secure=bool(SSL_ENABLED) or str(os.getenv('NUTIFY_SECURE_COOKIES', '') or '').strip().lower() in {'1', 'true', 'yes', 'on'},
 )
 
 # Define a function to ensure database permissions (only used when fully configured)

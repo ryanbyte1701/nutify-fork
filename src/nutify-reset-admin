@@ -1,0 +1,3 @@
+#!/bin/sh
+# Reset or create a Nutify administrator: docker exec -it Nutify nutify-reset-admin [username]
+cd /app/nutify && exec gosu "${NUTIFY_WEB_USER:-nut}" python3 tools/reset_admin.py "$@"

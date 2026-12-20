@@ -558,6 +558,14 @@ if is_fully_configured:
     register_energy_api_routes(app)
     register_battery_api_routes(app)
     register_advanced_api_routes(app)
+    try:
+        from core.timesync.routes import register_timesync_routes
+        from core.timesync import start_background_checks
+
+        register_timesync_routes(app)
+        start_background_checks(spawn=socketio.start_background_task)
+    except Exception as timesync_error:
+        logger.warning(f"⚠️ NTP drift monitoring unavailable: {timesync_error}")
     register_scheduler_routes(app)
     register_blueprint_if_not_exists(app, api_logger)
     register_blueprint_if_not_exists(app, routes_logger)

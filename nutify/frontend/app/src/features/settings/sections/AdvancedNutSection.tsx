@@ -55,12 +55,14 @@ import {
 import { AdvancedDiagnosticsPanel } from './advanced/AdvancedDiagnosticsPanel'
 import { AdvancedManagerPanel } from './advanced/AdvancedManagerPanel'
 import { AdvancedPrimaryPanel } from './advanced/AdvancedPrimaryPanel'
+import { NtpClockCard } from './advanced/NtpClockCard'
 
 type SectionKey = 'primary' | 'fleet' | 'diagnostics' | 'clock'
 
 export function AdvancedNutSection() {
   const queryClient = useQueryClient()
   const monitoringProfile = useAppStore((state) => state.bootstrap?.monitoring.monitoring_profile ?? 'single')
+  const isAdmin = useAppStore((state) => Boolean(state.bootstrap?.settings?.is_admin))
 
   const [activeSection, setActiveSection] = useState<SectionKey>('primary')
   const [primaryCollapsed, setPrimaryCollapsed] = useState(true)
@@ -359,7 +361,7 @@ export function AdvancedNutSection() {
         <div className="options_card">
           <div className="card_header">
             <h2>Clock</h2>
-            <p className="card_subtitle">Control TopBar time format. This is a browser preference.</p>
+            <p className="card_subtitle">TopBar time format (browser preference) and server time sync.</p>
           </div>
           <div className="options_nutify_body">
             <div className="options_notification_card" style={{ marginBottom: 0 }}>
@@ -394,6 +396,7 @@ export function AdvancedNutSection() {
                 </div>
               </div>
             </div>
+            <NtpClockCard isAdmin={isAdmin} />
           </div>
         </div>
       ) : null}

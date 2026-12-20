@@ -500,3 +500,100 @@ svg {
     max-width: 9ch;
   }
 }
+
+/* ---- NTP card ---- */
+.ntp-status-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.ntp-status-grid > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--bg-primary);
+}
+
+.ntp-label {
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.ntp-value {
+  color: var(--text-primary);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.ntp-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 0.45rem;
+  border-radius: 50%;
+}
+
+.ntp-error {
+  margin: 0.75rem 0 0;
+  color: #ef4444;
+  font-size: 0.82rem;
+  overflow-wrap: anywhere;
+}
+
+.ntp-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 180px auto;
+  align-items: end;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.ntp-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.ntp-field--toggle {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 40px;
+}
+
+.ntp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  grid-column: 1 / -1;
+}
+
+.ntp-message {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 700px) {
+  .ntp-form {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Topbar clock turns amber when the server clock has drifted. */
+.header_top-clock.has-drift,
+.header_top-clock.has-drift span,
+.header_top-clock.has-drift i {
+  color: #f59e0b !important;
+}

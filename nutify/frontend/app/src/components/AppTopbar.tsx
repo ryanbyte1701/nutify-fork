@@ -10,6 +10,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 
 import { setActiveTarget } from '../lib/api/multiNut'
 import { getVariableConfig } from '../lib/api/settings'
+import { describeOffset, getTimeSyncStatus } from '../lib/api/timesync'
 import { logout } from '../lib/api/auth'
 import { useCacheWebSocketManager } from '../lib/realtime/cacheWebSocketManager'
 import { useAppStore } from '../store/appStore'
@@ -72,6 +73,20 @@ export function AppTopbar() {
     staleTime: 10_000,
     refetchInterval: 30_000,
   })
+  const { data: timeSync } = useQuery({
+    queryKey: ['system', 'time'],
+    queryFn: getTimeSyncStatus,
+    staleTime: 60_000,
+    refetchInterval: 5 * 60_000,
+    retry: false,
+  })
+  const clockDrifted = timeSync?.status === 'drift'
+  const clockTitle = clockDrifted
+    ? `Server clock is ${describeOffset(timeSync?.offset_ms)} — check the host time settings`
+    : timeSync?.status === 'ok'
+      ? `Server clock in sync (${describeOffset(timeSync?.offset_ms)})`
+      : undefined
+
   const clockTimezone = useMemo(() => {
     const scopedTimezone = String(variableConfig?.timezone ?? '').trim()
     return scopedTimezone || bootstrapTimezone
@@ -412,7 +427,8 @@ export function AppTopbar() {
               <span>{metrics.power}</span>
             </span>
 
-            <div className="header_top-clock">
+            <div className={['header_top-clock', clockDrifted ? 'has-drift' : ''].join(' ').trim()} title={clockTitle}>
+              {clockDrifted ? <i className="fas fa-triangle-exclamation" aria-hidden="true" /> : null}
               <span>{formatClock(currentTimestamp, clockTimezone, clockFormat)}</span>
             </div>
 

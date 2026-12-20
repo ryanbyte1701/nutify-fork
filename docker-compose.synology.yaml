@@ -70,6 +70,9 @@ services:
       AUTH_DISABLED_ALLOWED_NETWORKS: ${AUTH_DISABLED_ALLOWED_NETWORKS:-}
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
       NUTIFY_ALLOWED_ORIGINS: ${NUTIFY_ALLOWED_ORIGINS:-}
+      # Public host names you open Nutify by (reverse proxy), comma-separated;
+      # IPs and LAN names (nas, *.local, *.lan, *.home.arpa) always work.
+      NUTIFY_ALLOWED_HOSTS: ${NUTIFY_ALLOWED_HOSTS:-}
       PUBLIC_STATUS_API: ${PUBLIC_STATUS_API:-false}
 
       NTP_ENABLED: ${NTP_ENABLED:-true}

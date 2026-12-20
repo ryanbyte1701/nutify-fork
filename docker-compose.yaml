@@ -64,6 +64,9 @@ services:
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
       # Extra origins allowed to send changes, e.g. https://nutify.example.com
       NUTIFY_ALLOWED_ORIGINS: ${NUTIFY_ALLOWED_ORIGINS:-}
+      # Public host names you open Nutify by (reverse proxy), comma-separated;
+      # IPs and LAN names (nas, *.local, *.lan, *.home.arpa) always work.
+      NUTIFY_ALLOWED_HOSTS: ${NUTIFY_ALLOWED_HOSTS:-}
       # Serve /api/data/all without login for dashboards (Homepage, etc.).
       PUBLIC_STATUS_API: ${PUBLIC_STATUS_API:-false}
 

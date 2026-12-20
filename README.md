@@ -155,7 +155,10 @@ Serving Nutify over HTTPS through a reverse proxy? Set
 `NUTIFY_SECURE_COOKIES=true` so the session cookie is marked Secure.
 
 Regardless of login, state-changing requests sent from another website are
-rejected (Origin check). Add public proxy origins to `NUTIFY_ALLOWED_ORIGINS`
+rejected (Origin check), and requests for unknown public host names are
+refused to block DNS rebinding. **Behind a reverse proxy with a domain name,
+set `NUTIFY_ALLOWED_HOSTS=nutify.example.com`** (or you will get "Unknown host
+name"). Add public proxy origins to `NUTIFY_ALLOWED_ORIGINS`
 if your proxy rewrites the `Host` header.
 
 ### Environment reference
@@ -170,6 +173,7 @@ if your proxy rewrites the `Host` header.
 | `AUTH_DISABLED_ALLOWED_NETWORKS` | private ranges | CIDRs allowed while login is off; `any` to skip. |
 | `TRUSTED_PROXIES` | *(empty)* | Proxies whose `X-Forwarded-For` is trusted. |
 | `NUTIFY_ALLOWED_ORIGINS` | *(empty)* | Extra origins allowed to make changes. |
+| `NUTIFY_ALLOWED_HOSTS` | *(empty)* | Public host names (reverse proxy) Nutify answers to; IPs and LAN names always work. `*.example.com` supported. |
 | `PUBLIC_STATUS_API` | `false` | Serve `/api/data/all` without login (dashboard widgets). |
 | `NTP_ENABLED` | `true` | Clock-drift monitoring. |
 | `NTP_SERVERS` | `pool.ntp.org,time.cloudflare.com` | Servers to compare against (`host` or `host:port`). |

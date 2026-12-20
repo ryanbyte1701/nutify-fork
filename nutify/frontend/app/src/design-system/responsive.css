@@ -629,3 +629,26 @@ svg {
     display: none;
   }
 }
+
+/* Legacy classic pages reserve 77px for the old fixed header and force a
+   full-viewport min-height that stretches grid rows apart. The header is
+   sticky on mobile now, so drop both. */
+@media (max-width: 1024px) {
+  .main-content > .page,
+  .main-content > section.page,
+  .main-content > .events_container {
+    padding-top: 0.25rem !important;
+    min-height: 0 !important;
+    align-content: start;
+  }
+
+  .page_header,
+  .events_header {
+    margin-bottom: 0.6rem !important;
+  }
+
+  .page_header + .stats_grid,
+  .events_header + * {
+    margin-top: 0 !important;
+  }
+}

@@ -18,7 +18,7 @@ export const dashboardNav: NavItem[] = [
   { path: '/voltage', label: 'Voltage', icon: 'fa-chart-line' },
   { path: '/ups_info', label: 'Info', icon: 'fa-info-circle' },
   { path: '/upscmd', label: 'Command', icon: 'fa-terminal' },
-  { path: '/upsrw', label: 'Settings', icon: 'fa-edit' },
+  { path: '/upsrw', label: 'UPS Variables', icon: 'fa-edit' },
   { path: '/events', label: 'Events', icon: 'fa-bell' },
-  { path: '/settings', label: 'Config', icon: 'fa-sliders-h' },
+  { path: '/settings', label: 'Settings', icon: 'fa-sliders-h' },
 ]

@@ -10,6 +10,7 @@ import { fetchRawJson } from '../../lib/api/raw'
 import { useCacheWebSocketManager } from '../../lib/realtime/cacheWebSocketManager'
 import { useAppStore } from '../../store/appStore'
 import { FIELD_ICONS, SECTIONS } from './catalog'
+import { buildStatusDetails } from './statusDetails'
 
 function asRecord(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
@@ -199,7 +200,7 @@ export function UpsInfoPage() {
   })
 
   const cards = useMemo(() => {
-    return SECTIONS.map((section) => {
+    const sectionCards = SECTIONS.map((section) => {
       const rows = section.fields
         .map(([label, key]) => {
           let resolvedLabel = label
@@ -242,6 +243,37 @@ export function UpsInfoPage() {
         </div>
       )
     }).filter(Boolean)
+
+    // #219/#186: charger, timers, self-test, outlets, beeper, sensitivity.
+    const statusDetails = buildStatusDetails(data)
+    if (statusDetails.length > 0) {
+      sectionCards.splice(Math.min(1, sectionCards.length), 0, (
+        <div key="status-details" className="stat_card ups_info_card">
+          <div className="ups_info_card_header">
+            <div className="ups_info_card_icon">
+              <i className="fas fa-clipboard-list" />
+            </div>
+            <h3 className="ups_info_card_title">Status Details</h3>
+          </div>
+          <ul className="ups_info_rows">
+            {statusDetails.map((row) => (
+              <li key={`status-details-${row.key}`} className="ups_info_row">
+                <span className="ups_info_row_icon" aria-hidden="true">
+                  <i className={`fas ${row.icon} fa-fw`} />
+                </span>
+                <span className="ups_info_row_label" title={row.label}>
+                  {row.label}
+                </span>
+                <span className="ups_info_row_value" title={row.value}>
+                  {row.value}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))
+    }
+    return sectionCards
   }, [data])
 
   return (

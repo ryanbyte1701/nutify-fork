@@ -37,6 +37,8 @@
 
 * Longer names and descriptions, NMC serial (#188): target names and UPS descriptions may be up to 255 characters; descriptions written to `ups.conf` are made config-safe (no line breaks, double quotes or backslashes that could break out of `desc = "..."`). The top bar and text notifications prefer `ups.serial` over `device.serial`, which APC Network Management Cards fill with the card's own serial.
 
+* More UPS data (#219, #186): the UPS Information page has a "Status Details" card showing, when the UPS publishes them, charger status/type, self-test result/date/schedule, shutdown/restart/reboot countdowns (hidden while -1), beeper state, input sensitivity, last transfer reason and outlet group status (`outlet.N.status`/`outlet.N.desc`).
+
 ### Fixes
 * Timestamps converted from UTC instead of attaching the display zone (bogus offsets such as -05:51).
 * History and UPS commands/variables now target the selected UPS in multi-UPS mode.

@@ -158,7 +158,6 @@ export const SECTIONS: SectionDefinition[] = [
     fields: [
       ['Transfer Low', 'input_transfer_low'],
       ['Transfer High', 'input_transfer_high'],
-      ['Sensitivity', 'input_sensitivity'],
     ],
   },
   {
@@ -228,7 +227,6 @@ export const SECTIONS: SectionDefinition[] = [
     title: 'UPS Control',
     icon: 'fa-toggle-on',
     fields: [
-      ['Beeper Status', 'ups_beeper_status'],
       ['Watchdog Status', 'ups_watchdog_status'],
     ],
   },

@@ -58,3 +58,6 @@ tenacity==8.2.3
 
 # Graphic notification cards
 Pillow==10.4.0
+
+# SSH provisioning of remote NUT servers (Raspberry Pi)
+paramiko==5.1.0

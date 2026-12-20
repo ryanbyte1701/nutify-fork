@@ -22,15 +22,15 @@
 :root[data-theme="dark"][data-accent="rose"]    { --ac-500: #fb7185; --ac-400: #fda4af; --ac-300: #fecdd3; --ac-alt: #f472b6; --ac-rgb: 251, 113, 133; }
 :root[data-theme="dark"][data-accent="slate"]   { --ac-500: #94a3b8; --ac-400: #cbd5e1; --ac-300: #e2e8f0; --ac-alt: #9ca3af; --ac-rgb: 148, 163, 184; }
 
-/* ---- Classic skin ---- */
-:root[data-accent]:not([data-accent="default"]):not([data-ui-skin="next"]) {
+/* ---- Classic skin (Material 3 derives its own tonal roles, see skin-material.css) ---- */
+:root[data-accent]:not([data-accent="default"]):not([data-ui-skin="next"]):not([data-ui-skin="material"]) {
   --primary-color: var(--ac-500);
   --accent-color: var(--ac-400);
   --hover-bg: rgba(var(--ac-rgb), 0.08);
 }
 
-:root[data-accent]:not([data-accent="default"]):not([data-ui-skin="next"]) .nav-item.active,
-:root[data-accent]:not([data-accent="default"]):not([data-ui-skin="next"]) .nav-item.active i {
+:root[data-accent]:not([data-accent="default"]):not([data-ui-skin="next"]):not([data-ui-skin="material"]) .nav-item.active,
+:root[data-accent]:not([data-accent="default"]):not([data-ui-skin="next"]):not([data-ui-skin="material"]) .nav-item.active i {
   color: var(--ac-500);
 }
 

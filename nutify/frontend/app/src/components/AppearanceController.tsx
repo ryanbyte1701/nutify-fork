@@ -11,6 +11,13 @@ import {
   type InterfaceSkin,
 } from '../lib/theme/appearance'
 
+// Material 3 is the default skin, so it is listed first.
+const SKIN_OPTIONS: ReadonlyArray<{ id: InterfaceSkin; label: string; hint: string }> = [
+  { id: 'material', label: 'Material 3', hint: 'Default' },
+  { id: 'classic', label: 'Classic', hint: 'Stable UI' },
+  { id: 'next', label: 'Next', hint: 'New design' },
+]
+
 export function AppearanceController() {
   const [appearance, setAppearance] = useState<AppearancePreference>(() => getAppearancePreference())
   const [open, setOpen] = useState(false)
@@ -65,15 +72,19 @@ export function AppearanceController() {
 
           <fieldset className="appearance-group">
             <legend>Interface</legend>
-            <div className="appearance-options">
-              <button className={appearance.skin === 'classic' ? 'active' : ''} type="button" onClick={() => updateSkin('classic')}>
-                <strong>Classic</strong>
-                <small>Stable UI</small>
-              </button>
-              <button className={appearance.skin === 'next' ? 'active' : ''} type="button" onClick={() => updateSkin('next')}>
-                <strong>Next</strong>
-                <small>New design</small>
-              </button>
+            <div className="appearance-options appearance-skins">
+              {SKIN_OPTIONS.map((option) => (
+                <button
+                  key={option.id}
+                  className={appearance.skin === option.id ? 'active' : ''}
+                  type="button"
+                  aria-pressed={appearance.skin === option.id}
+                  onClick={() => updateSkin(option.id)}
+                >
+                  <strong>{option.label}</strong>
+                  <small>{option.hint}</small>
+                </button>
+              ))}
             </div>
           </fieldset>
 

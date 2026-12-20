@@ -20,6 +20,8 @@ import './design-system/feature-surfaces.css'
 import './design-system/theme-accents.css'
 import './design-system/responsive.css'
 import './design-system/settings-layout.css'
+// Material 3 skin loads last so its [data-ui-skin="material"] rules win ties.
+import './design-system/skin-material.css'
 
 initializeLegacyNotify()
 initializeAppearance()

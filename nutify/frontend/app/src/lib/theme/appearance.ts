@@ -1,4 +1,4 @@
-export type InterfaceSkin = 'classic' | 'next'
+export type InterfaceSkin = 'material' | 'classic' | 'next'
 /** Resolved color mode applied to the document. */
 export type ColorTheme = 'light' | 'dark'
 /** What the user picked: a fixed mode or follow the operating system. */
@@ -28,8 +28,22 @@ export const APPEARANCE_EVENT = 'nutify:appearance-changed'
 
 const ACCENT_IDS = new Set<string>(ACCENT_OPTIONS.map((option) => option.id))
 
+/** Skin used when nothing (or something unrecognised) is stored. */
+export const DEFAULT_SKIN: InterfaceSkin = 'material'
+
+const SKIN_IDS = new Set<string>(['material', 'classic', 'next'])
+
+/**
+ * Saved choices are always respected ('classic' and 'next' keep working
+ * exactly as before). Only a missing or unknown value falls back to the
+ * default skin, which is Material 3.
+ */
 function normalizeSkin(value: unknown): InterfaceSkin {
-  return String(value ?? '').trim().toLowerCase() === 'next' ? 'next' : 'classic'
+  const normalized = String(value ?? '').trim().toLowerCase()
+  if (normalized === 'material3' || normalized === 'm3') {
+    return 'material'
+  }
+  return (SKIN_IDS.has(normalized) ? normalized : DEFAULT_SKIN) as InterfaceSkin
 }
 
 function normalizeColor(value: unknown): ColorPreference {
@@ -62,7 +76,7 @@ export function resolveColorTheme(color: ColorPreference): ColorTheme {
 
 export function getAppearancePreference(): AppearancePreference {
   if (typeof window === 'undefined') {
-    return { skin: 'classic', color: 'dark', accent: 'default' }
+    return { skin: DEFAULT_SKIN, color: 'dark', accent: 'default' }
   }
 
   let storedSkin: string | null = null

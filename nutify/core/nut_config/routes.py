@@ -107,7 +107,7 @@ def normalize_shard_granularity(value):
 def normalize_notify_scope(value):
     """Normalize per-target notify scope."""
     normalized = str(value or '').strip().lower()
-    if normalized in {'global', 'mail', 'ntfy', 'webhook', 'none'}:
+    if normalized in {'global', 'mail', 'ntfy', 'telegram', 'webhook', 'none'}:
         return normalized
     return 'global'
 

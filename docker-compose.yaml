@@ -74,7 +74,7 @@ services:
       PGID: ${PGID:-}
       # Timezone for the container clock, logs, and the default pre-selected
       # in the setup wizard (IANA name, e.g. America/Chicago, Europe/London).
-      TZ: ${TZ:-America/Chicago}
+      TZ: ${TZ:-UTC}
       # Default currency for energy cost (ISO 4217: USD, EUR, GBP, CAD, ...).
       NUTIFY_CURRENCY: ${NUTIFY_CURRENCY:-USD}
 

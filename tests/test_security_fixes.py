@@ -79,5 +79,36 @@ class AccountSignatureTests(unittest.TestCase):
             self.assertNotEqual(base, account_signature(changed), field)
 
 
+class TrustedHeaderTests(unittest.TestCase):
+    def setUp(self):
+        from flask import Flask
+        import core.auth.network_policy as np
+
+        self.app = Flask(__name__)
+        np._parse_networks.cache_clear()
+        self.env = mock.patch.dict(os.environ, {'AUTH_TRUSTED_HEADER': 'Remote-User', 'TRUSTED_PROXIES': '10.0.0.2/32'})
+        self.env.start()
+
+    def tearDown(self):
+        self.env.stop()
+        import core.auth.network_policy as np
+
+        np._parse_networks.cache_clear()
+
+    def username(self, remote, value):
+        from core.auth.trusted_header import resolve_header_username
+
+        with self.app.test_request_context('/', headers={'Remote-User': value}, environ_base={'REMOTE_ADDR': remote}):
+            return resolve_header_username()
+
+    def test_only_from_trusted_proxy(self):
+        self.assertEqual(self.username('10.0.0.2', 'alice'), 'alice')
+        self.assertIsNone(self.username('10.0.0.3', 'alice'))
+
+    def test_rejects_odd_usernames(self):
+        for bad in ("admin' or 1=1", 'a b', '', 'x' * 101):
+            self.assertIsNone(self.username('10.0.0.2', bad), bad)
+
+
 if __name__ == '__main__':
     unittest.main()

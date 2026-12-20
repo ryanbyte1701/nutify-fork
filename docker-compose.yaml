@@ -69,6 +69,12 @@ services:
       NUTIFY_ALLOWED_HOSTS: ${NUTIFY_ALLOWED_HOSTS:-}
       # Serve /api/data/all without login for dashboards (Homepage, etc.).
       PUBLIC_STATUS_API: ${PUBLIC_STATUS_API:-false}
+      # Sign in from a reverse-proxy SSO header (Authelia/Authentik), honoured
+      # only from TRUSTED_PROXIES. Example: Remote-User / Remote-Groups.
+      AUTH_TRUSTED_HEADER: ${AUTH_TRUSTED_HEADER:-}
+      AUTH_TRUSTED_HEADER_GROUPS: ${AUTH_TRUSTED_HEADER_GROUPS:-}
+      AUTH_TRUSTED_HEADER_ADMIN_GROUP: ${AUTH_TRUSTED_HEADER_ADMIN_GROUP:-}
+      AUTH_TRUSTED_HEADER_AUTOCREATE: ${AUTH_TRUSTED_HEADER_AUTOCREATE:-false}
 
       # ---- NAS / host integration -------------------------------------
       # Run as the owner of the ./Nutify folder. Synology: run `id` over SSH

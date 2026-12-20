@@ -340,6 +340,9 @@ try:
     init_auth_security(app, logger)
     init_oidc_module(app, logger)
     register_network_policy(app, logger)
+    from core.auth.trusted_header import register_trusted_header_auth
+
+    register_trusted_header_auth(app, logger)
 except Exception as auth_bootstrap_error:
     logger.warning(f"⚠️ Early auth security bootstrap failed: {auth_bootstrap_error}")
 

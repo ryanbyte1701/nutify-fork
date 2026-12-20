@@ -174,6 +174,8 @@ if your proxy rewrites the `Host` header.
 | `TRUSTED_PROXIES` | *(empty)* | Proxies whose `X-Forwarded-For` is trusted. |
 | `NUTIFY_ALLOWED_ORIGINS` | *(empty)* | Extra origins allowed to make changes. |
 | `NUTIFY_ALLOWED_HOSTS` | *(empty)* | Public host names (reverse proxy) Nutify answers to; IPs and LAN names always work. `*.example.com` supported. |
+| `AUTH_TRUSTED_HEADER` | *(empty)* | Reverse-proxy SSO header with the username (e.g. `Remote-User`); only from `TRUSTED_PROXIES`. Existing Nutify accounts only unless `AUTH_TRUSTED_HEADER_AUTOCREATE=true`. |
+| `AUTH_TRUSTED_HEADER_GROUPS` / `AUTH_TRUSTED_HEADER_ADMIN_GROUP` | *(empty)* | Groups header and the group that maps to administrator (with auto-create). |
 | `PUBLIC_STATUS_API` | `false` | Serve `/api/data/all` without login (dashboard widgets). |
 | `NTP_ENABLED` | `true` | Clock-drift monitoring. |
 | `NTP_SERVERS` | `pool.ntp.org,time.cloudflare.com` | Servers to compare against (`host` or `host:port`). |

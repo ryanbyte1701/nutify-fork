@@ -21,10 +21,20 @@ except Exception:  # pragma: no cover - optional dependency guard
     get_remote_address = None
 
 
+def _client_key():
+    """Rate-limit per real client (honours TRUSTED_PROXIES), not per proxy."""
+    try:
+        from .network_policy import client_ip
+
+        return client_ip() or (get_remote_address() if get_remote_address else 'unknown')
+    except Exception:
+        return get_remote_address() if get_remote_address else 'unknown'
+
+
 csrf = CSRFProtect() if CSRFProtect else None
 limiter = (
     Limiter(
-        key_func=get_remote_address,
+        key_func=_client_key,
         default_limits=[],
         storage_uri='memory://',
         headers_enabled=True,

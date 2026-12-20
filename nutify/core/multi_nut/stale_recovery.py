@@ -829,7 +829,6 @@ class StaleTracker:
         """Feed one poll result. Returns the decision taken (for tests/logs)."""
         tid = int(target['id'])
         now = self.clock()
-        policy = policy if policy is not None else cached_policy(tid)
 
         if success:
             with self._lock:
@@ -854,6 +853,8 @@ class StaleTracker:
             # Unreachable host, auth problems, etc.: a driver reload would not
             # help; keep any running episode but do not act on it.
             return None
+
+        policy = policy if policy is not None else cached_policy(tid)
 
         if not policy.enabled:
             with self._lock:

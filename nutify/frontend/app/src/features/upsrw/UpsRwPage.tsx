@@ -11,6 +11,7 @@ import { io } from 'socket.io-client'
 import { withTarget } from '../../lib/api/client'
 import { getVariableConfig } from '../../lib/api/settings'
 import { useAppStore } from '../../store/appStore'
+import '../../design-system/features-extra.css'
 
 type UpsVariable = {
   name: string
@@ -18,6 +19,10 @@ type UpsVariable = {
   description: string
   type: string
   max_length: string
+  /** Allowed values for ENUM variables (#218). */
+  options: string[]
+  /** Allowed numeric ranges for RANGE variables (#218). */
+  ranges: Array<{ min: number; max: number }>
 }
 
 type VariableHistoryEntry = {
@@ -56,6 +61,13 @@ function normalizeVariables(payload: unknown): UpsVariable[] {
         description: String(row.description ?? ''),
         type: String(row.type ?? ''),
         max_length: String(row.max_length ?? ''),
+        options: asArray(row.options).map((option) => String(option)),
+        ranges: asArray(row.ranges)
+          .map((range) => {
+            const entry = asRecord(range)
+            return { min: Number(entry.min), max: Number(entry.max) }
+          })
+          .filter((range) => Number.isFinite(range.min) && Number.isFinite(range.max)),
       }
     })
     .filter((item): item is UpsVariable => item !== null)
@@ -415,7 +427,43 @@ export function UpsRwPage() {
                 </div>
                 <div className="form-group">
                   <label htmlFor="newValue">New Value:</label>
-                  <input id="newValue" type="text" required value={newValue} onChange={(event) => setNewValue(event.target.value)} />
+                  {selectedVariable && selectedVariable.options.length > 0 ? (
+                    <select id="newValue" required value={newValue} onChange={(event) => setNewValue(event.target.value)}>
+                      {selectedVariable.options.includes(newValue) ? null : (
+                        <option value={newValue}>{newValue || 'Select a value'}</option>
+                      )}
+                      {selectedVariable.options.map((option) => (
+                        <option key={option} value={option}>
+                          {option}
+                        </option>
+                      ))}
+                    </select>
+                  ) : selectedVariable && selectedVariable.ranges.length > 0 ? (
+                    <input
+                      id="newValue"
+                      type="number"
+                      inputMode="numeric"
+                      required
+                      min={Math.min(...selectedVariable.ranges.map((range) => range.min))}
+                      max={Math.max(...selectedVariable.ranges.map((range) => range.max))}
+                      value={newValue}
+                      onChange={(event) => setNewValue(event.target.value)}
+                    />
+                  ) : (
+                    <input
+                      id="newValue"
+                      type="text"
+                      required
+                      maxLength={Number(selectedVariable?.max_length) > 0 ? Number(selectedVariable?.max_length) : undefined}
+                      value={newValue}
+                      onChange={(event) => setNewValue(event.target.value)}
+                    />
+                  )}
+                  {selectedVariable && selectedVariable.ranges.length > 0 ? (
+                    <small className="upsrw_value_hint">
+                      Allowed: {selectedVariable.ranges.map((range) => `${range.min}–${range.max}`).join(', ')}
+                    </small>
+                  ) : null}
                 </div>
               </form>
             </div>
@@ -470,7 +518,13 @@ export function UpsRwPage() {
                 <i className="fas fa-exclamation-triangle" />
                 <span id="infoWarning">
                   Type: {selectedVariable?.type ?? ''} <br />
-                  Maximum length: {selectedVariable?.max_length ?? ''} <br />
+                  {selectedVariable?.max_length ? (<>Maximum length: {selectedVariable.max_length} <br /></>) : null}
+                  {selectedVariable && selectedVariable.options.length > 0 ? (
+                    <>Allowed values: {selectedVariable.options.join(', ')} <br /></>
+                  ) : null}
+                  {selectedVariable && selectedVariable.ranges.length > 0 ? (
+                    <>Allowed range: {selectedVariable.ranges.map((range) => `${range.min}–${range.max}`).join(', ')} <br /></>
+                  ) : null}
                   Current value: {selectedVariable?.value ?? ''}
                 </span>
               </div>

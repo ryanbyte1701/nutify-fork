@@ -290,9 +290,9 @@ class WebhookNotifier:
         
         # Determine color based on event type
         color = 0x00FF00  # Default green
-        if event_type in ['ONBATT', 'LOWBATT', 'COMMBAD', 'NOCOMM', 'SHUTDOWN', 'REPLBATT', 'NOBATT']:
+        if event_type in ['ONBATT', 'LOWBATT', 'COMMBAD', 'NOCOMM', 'SHUTDOWN', 'REPLBATT', 'NOBATT', 'OFF', 'OVER']:
             color = 0xFF0000  # Red for critical events
-        elif event_type in ['OVERLOAD', 'TRIM', 'BOOST', 'BYPASS']:
+        elif event_type in ['OVERLOAD', 'TRIM', 'BOOST', 'BYPASS', 'ALARM', 'CAL']:
             color = 0xFFA500  # Orange for warning events
             
         # Include server_name in title
@@ -472,9 +472,16 @@ class WebhookNotifier:
             'CAL': 'UPS is performing calibration',
             'TRIM': 'UPS is trimming incoming voltage',
             'BOOST': 'UPS is boosting incoming voltage',
-            'OFF': 'UPS is switched off',
+            'NOTCAL': 'UPS calibration has finished',
+            'OFF': 'UPS output is off',
+            'NOTOFF': 'UPS output is no longer off',
+            'OVER': 'UPS is overloaded',
             'OVERLOAD': 'UPS is overloaded',
+            'NOTOVER': 'UPS is no longer overloaded',
+            'ALARM': 'UPS reports an active alarm',
+            'NOTALARM': 'UPS alarm has cleared',
             'BYPASS': 'UPS is in bypass mode',
+            'NOTBYPASS': 'UPS is no longer in bypass mode',
             'NOBATT': 'UPS has no battery',
             'DATAOLD': 'UPS data is too old'
         }

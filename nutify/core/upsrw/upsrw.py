@@ -60,6 +60,83 @@ def _contains_control_chars(value):
     text_value = str(value)
     return any(ord(char) < 32 for char in text_value)
 
+_OPTION_RE = re.compile(r'^Option:\s*"(?P<option>[^"]*)"(?P<selected>\s+SELECTED)?\s*$')
+_RANGE_RE = re.compile(r'^\s*(-?\d+(?:\.\d+)?)\s*-\s*(-?\d+(?:\.\d+)?)\s*$')
+
+
+def parse_upsrw_output(output):
+    """Parse `upsrw <ups>` output into variable dictionaries.
+
+    Besides name/description/type/value/max_length each variable carries
+    ``options`` (allowed values of ENUM variables) and ``ranges``
+    (``[{'min': .., 'max': ..}]`` for RANGE variables). upsrw prints no
+    ``Value:`` line for ENUM/RANGE types, so the SELECTED option becomes the
+    value (#218).
+    """
+    variables = []
+    current_var = None
+
+    def finish(var):
+        if var is None:
+            return
+        if not var['value'] and var['type'].upper().startswith('ENUM') and var['selected']:
+            var['value'] = var['selected']
+        var.pop('selected', None)
+        variables.append(var)
+
+    for raw_line in str(output or '').split('\n'):
+        line = raw_line.strip()
+        if not line:
+            continue
+
+        # New variable starts with [name]
+        if line.startswith('[') and line.endswith(']'):
+            finish(current_var)
+            current_var = {
+                'name': line[1:-1],
+                'value': '',
+                'description': '',
+                'type': '',
+                'max_length': '',
+                'options': [],
+                'ranges': [],
+                'selected': '',
+            }
+            continue
+        if current_var is None:
+            continue
+        if line.startswith('Type:'):
+            current_var['type'] = line.split(':', 1)[1].strip()
+        elif line.startswith('Maximum length:'):
+            current_var['max_length'] = line.split(':', 1)[1].strip()
+        elif line.startswith('Value:'):
+            current_var['value'] = line.split(':', 1)[1].strip()
+        elif line.startswith('Option:'):
+            match = _OPTION_RE.match(line)
+            if not match:
+                continue
+            option = match.group('option')
+            if current_var['type'].upper().startswith('RANGE'):
+                range_match = _RANGE_RE.match(option)
+                if range_match:
+                    low, high = (float(item) for item in range_match.groups())
+                    current_var['ranges'].append({
+                        'min': int(low) if low.is_integer() else low,
+                        'max': int(high) if high.is_integer() else high,
+                    })
+            else:
+                if option not in current_var['options']:
+                    current_var['options'].append(option)
+                if match.group('selected'):
+                    current_var['selected'] = option
+        elif not current_var['description']:
+            # Description is the first free-text line after the name
+            current_var['description'] = line
+
+    finish(current_var)
+    return variables
+
+
 def get_ups_variables(target_id=None):
     """
     Get the list of available UPS variables for the selected UPS
@@ -90,41 +167,7 @@ def get_ups_variables(target_id=None):
             
         logger.debug(f"Output raw upsrw:\n{result.stdout}")
         
-        variables = []
-        current_var = None
-        
-        for line in result.stdout.split('\n'):
-            line = line.strip()
-            if not line:
-                continue
-                
-            # New variable starts with [name]
-            if line.startswith('[') and line.endswith(']'):
-                if current_var:
-                    variables.append(current_var)
-                name = line[1:-1]  # Removes the square brackets
-                current_var = {
-                    'name': name,
-                    'value': '',
-                    'description': '',
-                    'type': '',
-                    'max_length': ''
-                }
-            # Description is the first line after the name
-            elif current_var and not current_var['description']:
-                current_var['description'] = line
-            # Type
-            elif line.startswith('Type:'):
-                current_var['type'] = line.split(':', 1)[1].strip()
-            # Maximum length
-            elif line.startswith('Maximum length:'):
-                current_var['max_length'] = line.split(':', 1)[1].strip()
-            # Value
-            elif line.startswith('Value:'):
-                current_var['value'] = line.split(':', 1)[1].strip()
-                
-        if current_var:
-            variables.append(current_var)
+        variables = parse_upsrw_output(result.stdout)
             
         logger.info(f"Found {len(variables)} UPS variables")
         return variables

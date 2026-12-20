@@ -6,10 +6,12 @@
 
 import { useMemo, useState } from 'react'
 
+import '../../../design-system/features-extra.css'
 import { useAppStore } from '../../../store/appStore'
 import { useMailSectionController } from './mail/useMailSectionController'
 import { useNtfySectionController } from './ntfy/useNtfySectionController'
 import { LEGACY_NOTIFICATION_EVENTS } from './shared/notificationEvents'
+import { MAX_NOTIFICATION_DELAY_SECONDS, useNotificationDelays } from './shared/useNotificationDelays'
 import { useTelegramSectionController } from './telegram/useTelegramSectionController'
 import { useWebhookSectionController } from './webhook/useWebhookSectionController'
 
@@ -31,6 +33,7 @@ export function NotifySection() {
   const ntfy = useNtfySectionController()
   const telegram = useTelegramSectionController()
   const webhook = useWebhookSectionController()
+  const delays = useNotificationDelays()
   const [testEventType, setTestEventType] = useState(LEGACY_NOTIFICATION_EVENTS[0]?.eventType ?? 'ONLINE')
   const [testChannel, setTestChannel] = useState<'mail' | 'ntfy' | 'telegram' | 'webhook'>('mail')
 
@@ -170,6 +173,11 @@ export function NotifySection() {
           <p className="card_subtitle">
             For each event select a provider and enable the channel. Empty provider means channel disabled.
           </p>
+          <p className="card_subtitle">
+            <strong>Delay</strong> waits that many seconds before notifying. If the matching recovery
+            (On Battery → Online, Communication Lost → Restored, Output Off → On …) arrives first, both
+            notifications are skipped. Events are always recorded immediately. 0 = notify at once.
+          </p>
         </div>
 
         <div className="users-table-wrapper">
@@ -178,6 +186,7 @@ export function NotifySection() {
               <thead>
                 <tr>
                   <th>Event</th>
+                  <th>Delay</th>
                   <th>Mail</th>
                   <th>Ntfy</th>
                   <th>Telegram</th>
@@ -215,6 +224,29 @@ export function NotifySection() {
                             </div>
                           </div>
                         </div>
+                      </td>
+                      <td>
+                        <label className="notify_delay_field" title="Seconds to wait before notifying (0 = immediately)">
+                          <input
+                            type="number"
+                            inputMode="numeric"
+                            min={0}
+                            max={MAX_NOTIFICATION_DELAY_SECONDS}
+                            step={1}
+                            className="options_input"
+                            aria-label={`${eventMeta.title} notification delay in seconds`}
+                            value={delays.valueFor(eventMeta.eventType)}
+                            disabled={delays.isLoading}
+                            onChange={(event) => delays.setDraft(eventMeta.eventType, event.target.value)}
+                            onBlur={() => delays.commit(eventMeta.eventType)}
+                            onKeyDown={(event) => {
+                              if (event.key === 'Enter') {
+                                event.currentTarget.blur()
+                              }
+                            }}
+                          />
+                          <span className="notify_delay_unit">s</span>
+                        </label>
                       </td>
                       <td>
                         {renderChannelControl(
@@ -330,6 +362,11 @@ export function NotifySection() {
           ) : null}
         </div>
 
+        {delays.status ? (
+          <div className={`options_alert ${delays.status.tone === 'error' ? 'danger' : ''}`}>
+            Delay: {delays.status.message}
+          </div>
+        ) : null}
         {mail.optionsStatus ? (
           <div className={`options_alert ${mail.optionsStatus.tone === 'error' ? 'danger' : ''}`}>
             Mail: {mail.optionsStatus.message}

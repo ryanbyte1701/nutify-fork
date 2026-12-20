@@ -30,7 +30,7 @@ from core.settings import (
 from flask import current_app
 from core.nut_config import check_nut_config_files
 from core.logger import system_logger  # Import system_logger for main console output
-from core.events.notifier_path import apply_notifycmd_line
+from core.events.notifier_path import apply_notifycmd_line, apply_notifyflag_lines
 from core.nut.service_user import get_nut_service_user
 
 # Set up logger
@@ -324,8 +324,8 @@ def _normalize_monitor_line(line, default_username='monuser', default_password='
 
 
 def _enforce_notifycmd_line(content):
-    """Ensure upsmon.conf content contains one valid NOTIFYCMD line."""
-    return apply_notifycmd_line(content)
+    """Ensure upsmon.conf has one valid NOTIFYCMD and the NOTIFYFLAG lines Nutify needs."""
+    return apply_notifyflag_lines(apply_notifycmd_line(content))
 
 
 def normalize_upsmon_configuration_file(default_username='monuser', default_password='monpass'):

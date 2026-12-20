@@ -106,14 +106,65 @@ def _build_unified_card(target, event_type: str, metrics: Optional[Dict[str, obj
     )
 
 
+def _apply_delay(target, event_type: str, metrics, reason: str):
+    """Return a DelayDecision for this event, or None when delays are unavailable (#205)."""
+    try:
+        from core.notifications.delay import ensure_sweeper_started, get_coordinator, get_delay_seconds
+        from .target_scope import resolve_settings_target_id
+
+        settings_target_id = resolve_settings_target_id(int(target.id))
+        delay_seconds = get_delay_seconds(normalize_event_code(event_type), settings_target_id)
+        decision = get_coordinator().on_event(
+            int(target.id),
+            event_type,
+            delay_seconds,
+            ups_name=_target_identifier(target),
+            origin='web',
+            payload={'metrics': dict(metrics or {}), 'reason': str(reason or '')},
+        )
+        if decision.action == 'defer':
+            ensure_sweeper_started()
+        return decision
+    except Exception as exc:
+        logger.debug(f"Notification delay unavailable for target {getattr(target, 'id', '?')}: {exc}")
+        return None
+
+
 def dispatch_target_event_notifications(
     target,
     policy,
     event_type: str,
     metrics: Optional[Dict[str, object]] = None,
     reason: str = '',
+    skip_delay: bool = False,
 ) -> Dict[str, object]:
-    """Send one Multi-NUT target event notification honoring policy notify_scope."""
+    """Send one Multi-NUT target event notification honoring policy notify_scope.
+
+    With a delay configured for the event (#205) the notification is queued and
+    sent later by the delayed-notification sweeper (``skip_delay=True``), unless
+    the matching recovery event cancels it first.
+    """
+    if not skip_delay:
+        decision = _apply_delay(target, event_type, metrics, reason)
+        if decision is not None and decision.action in ('defer', 'suppress'):
+            normalized = normalize_event_code(event_type)
+            message = decision.message or f"delayed by {decision.delay_seconds}s"
+            logger.info(
+                "Multi-NUT notification target_id=%s event=%s %s",
+                target.id,
+                normalized,
+                message,
+            )
+            return {
+                'event_type': normalized,
+                'scope': normalize_notify_scope(getattr(policy, 'notify_scope', 'global')),
+                'channels': [],
+                'success': True,
+                'results': {'delay': {'success': True, 'message': message}},
+                'delayed': decision.action == 'defer',
+                'pending_id': decision.pending_id,
+            }
+
     unified_card = _build_unified_card(target, event_type, metrics, reason)
     normalized_event = str(unified_card.get('type') or normalize_event_code(event_type))
 

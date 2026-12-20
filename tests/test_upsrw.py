@@ -109,3 +109,91 @@ class SetUpsVariableTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+UPSRW_SAMPLE = """[battery.date]
+Battery change date
+Type: STRING
+Maximum length: 10
+Value: 2020/01/01
+
+[input.sensitivity]
+Input power sensitivity
+Type: ENUM
+Option: "H"
+Option: "M" SELECTED
+Option: "L"
+
+[ups.delay.shutdown]
+Interval to wait after shutdown with delay command (seconds)
+Type: RANGE
+Option: "0-600" SELECTED
+Option: "900-1200"
+
+[ups.beeper.status]
+Type: ENUM
+Option: "enabled"
+Option: "disabled"
+
+[battery.charge.low]
+Remaining battery level when UPS switches to LB (percent)
+Type: NUMBER
+Value: 10
+"""
+
+
+class ParseUpsrwOutputTests(unittest.TestCase):
+    """#218: ENUM options / RANGE limits are exposed for the editor."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.stack = ExitStack()
+        cls.addClassCleanup(cls.stack.close)
+        modules = {name: module(name) for name in (
+            'core', 'core.db', 'core.multi_nut', 'core.upscmd', 'core.upsrw',
+        )}
+        modules.update({
+            'core.db.ups': module('core.db.ups', db=SimpleNamespace(), data_lock=threading.Lock()),
+            'core.db.ups.utils': module('core.db.ups.utils', ups_config=SimpleNamespace()),
+            'core.logger': module('core.logger', ups_logger=logging.getLogger('upsrw-parse-tests')),
+            'core.socket': module('core.socket', notify_variable_update=Mock()),
+            'core.multi_nut.target_scope': module('core.multi_nut.target_scope',
+                apply_target_scope=Mock(), resolve_settings_target_id=lambda value=None: value),
+        })
+        cls.stack.enter_context(patch.dict(sys.modules, modules))
+        cls.upsrw = importlib.import_module('core.upsrw.upsrw')
+
+    def parse(self):
+        return {item['name']: item for item in self.upsrw.parse_upsrw_output(UPSRW_SAMPLE)}
+
+    def test_enum_options_and_selected_value(self):
+        sensitivity = self.parse()['input.sensitivity']
+        self.assertEqual(sensitivity['type'], 'ENUM')
+        self.assertEqual(sensitivity['options'], ['H', 'M', 'L'])
+        self.assertEqual(sensitivity['value'], 'M')
+        self.assertEqual(sensitivity['description'], 'Input power sensitivity')
+        self.assertNotIn('selected', sensitivity)
+
+    def test_enum_without_description_or_selection(self):
+        beeper = self.parse()['ups.beeper.status']
+        self.assertEqual(beeper['description'], '')  # "Type:" is not taken as description
+        self.assertEqual(beeper['options'], ['enabled', 'disabled'])
+        self.assertEqual(beeper['value'], '')
+
+    def test_range_limits(self):
+        delay = self.parse()['ups.delay.shutdown']
+        self.assertEqual(delay['ranges'], [{'min': 0, 'max': 600}, {'min': 900, 'max': 1200}])
+        self.assertEqual(delay['options'], [])
+
+    def test_plain_variables_unchanged(self):
+        parsed = self.parse()
+        self.assertEqual(parsed['battery.date']['value'], '2020/01/01')
+        self.assertEqual(parsed['battery.date']['max_length'], '10')
+        self.assertEqual(parsed['battery.date']['options'], [])
+        self.assertEqual(parsed['battery.charge.low']['value'], '10')
+        self.assertEqual(list(parsed), ['battery.date', 'input.sensitivity', 'ups.delay.shutdown',
+                                        'ups.beeper.status', 'battery.charge.low'])
+
+    def test_empty_output(self):
+        self.assertEqual(self.upsrw.parse_upsrw_output(''), [])
+        self.assertEqual(self.upsrw.parse_upsrw_output(None), [])

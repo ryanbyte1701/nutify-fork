@@ -52,12 +52,13 @@ from .snmp_config import (
     render_snmp_lines,
     validate_snmp_settings,
 )
+from .text_limits import sanitize_conf_description
 from .target_validation import (
     summarize_upsc_details,
     wait_for_upsc_targets,
 )
 from core.multi_nut.connection import test_target_connection
-from core.events.notifier_path import apply_notifycmd_line
+from core.events.notifier_path import apply_notifycmd_line, apply_notifyflag_lines
 from core.nut.service_user import get_nut_service_user
 from core.upsc_readiness import nominal_power_metadata
 
@@ -1823,7 +1824,7 @@ def render_local_ups_section(target):
     ups_name = str(target.get('ups_name') or '').strip()
     driver = str(target.get('local_driver') or '').strip()
     port = str(target.get('local_port') or '').strip()
-    description = str(target.get('local_description') or target.get('name') or ups_name).strip()
+    description = sanitize_conf_description(target.get('local_description') or target.get('name'), fallback=ups_name)
     usb_vendorid = str(target.get('usb_vendorid') or '').strip()
     usb_productid = str(target.get('usb_productid') or '').strip()
     usb_serial = str(target.get('usb_serial') or '').strip()
@@ -2063,8 +2064,8 @@ def render_monitor_line(ups_name, host, username, password, role):
 
 
 def enforce_upsmon_notifycmd(upsmon_conf_content):
-    """Ensure upsmon.conf always points NOTIFYCMD to the active notifier script path."""
-    return apply_notifycmd_line(upsmon_conf_content)
+    """Ensure upsmon.conf points NOTIFYCMD to the notifier and forwards all supported events."""
+    return apply_notifyflag_lines(apply_notifycmd_line(upsmon_conf_content))
 
 
 def extend_upsd_users_monitor_permissions(
@@ -2397,7 +2398,7 @@ def save_config():
                     'UPS_NAME': conf_manager.clean_variable_name(data.get('ups_name', 'ups')),
                     'DRIVER': conf_manager.clean_variable_name(data.get('ups_driver', 'usbhid-ups')),
                     'PORT': conf_manager.clean_variable_name(data.get('ups_port', 'auto')),
-                    'DESCRIPTION': conf_manager.clean_variable_name(data.get('ups_desc', 'Local UPS')),
+                    'DESCRIPTION': sanitize_conf_description(data.get('ups_desc'), fallback='Local UPS'),
                     'ADMIN_USERNAME': conf_manager.clean_variable_name(data['admin_user']),
                     'ADMIN_PASSWORD': conf_manager.clean_variable_name(data['admin_password']),
                     'MONITOR_USERNAME': conf_manager.clean_variable_name(data['monitor_username']),
@@ -2411,7 +2412,7 @@ def save_config():
                     'UPS_NAME': conf_manager.clean_variable_name(data.get('ups_name', 'ups')),
                     'DRIVER': conf_manager.clean_variable_name(data.get('ups_driver', 'usbhid-ups')),
                     'PORT': conf_manager.clean_variable_name(data.get('ups_port', 'auto')),
-                    'DESCRIPTION': conf_manager.clean_variable_name(data.get('ups_desc', 'Network UPS')),
+                    'DESCRIPTION': sanitize_conf_description(data.get('ups_desc'), fallback='Network UPS'),
                     'LISTEN_ADDRESS': conf_manager.clean_variable_name(data.get('listen_address', '0.0.0.0')),
                     'LISTEN_PORT': conf_manager.clean_variable_name(data.get('listen_port', '3493')),
                     'ADMIN_USERNAME': conf_manager.clean_variable_name(data['admin_user']),
@@ -2888,7 +2889,7 @@ def generate_config_preview():
             variables['UPS_NAME'] = data.get('ups_name', 'ups')
             variables['DRIVER'] = data.get('ups_driver', 'usbhid-ups')
             variables['PORT'] = data.get('ups_port', 'auto')
-            variables['DESCRIPTION'] = data.get('ups_desc', '')
+            variables['DESCRIPTION'] = sanitize_conf_description(data.get('ups_desc', ''))
             
         # Mode-specific variables
         if mode in ('standalone', 'netserver'):

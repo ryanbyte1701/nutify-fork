@@ -4,31 +4,18 @@ from __future__ import annotations
 
 import logging
 
-from core.notifications import normalize_render_mode
+from core.notifications import NOTIFICATION_EVENT_TYPES, normalize_event_code, normalize_render_mode
 from core.multi_nut.target_scope import resolve_settings_target_id
 
 logger = logging.getLogger(__name__)
 
-_EVENT_TYPES = [
-    'ONLINE',
-    'ONBATT',
-    'LOWBATT',
-    'COMMOK',
-    'COMMBAD',
-    'SHUTDOWN',
-    'REPLBATT',
-    'NOCOMM',
-    'NOPARENT',
-]
+_EVENT_TYPES = list(NOTIFICATION_EVENT_TYPES)
 
 _VALID_PARSE_MODES = {'HTML', 'MARKDOWN', 'MARKDOWNV2', 'NONE'}
 
 
 def _normalize_event_type(value) -> str:
-    event_type = str(value or '').strip().upper()
-    if event_type == 'FSD':
-        return 'SHUTDOWN'
-    return event_type
+    return normalize_event_code(value) if str(value or '').strip() else ''
 
 
 def _normalize_parse_mode(value) -> str:

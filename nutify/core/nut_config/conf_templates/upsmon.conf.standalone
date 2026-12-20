@@ -30,6 +30,26 @@ NOTIFYFLAG SHUTDOWN SYSLOG+WALL+EXEC
 NOTIFYFLAG REPLBATT SYSLOG+WALL+EXEC
 NOTIFYFLAG NOCOMM SYSLOG+WALL+EXEC
 NOTIFYFLAG NOPARENT SYSLOG+WALL+EXEC
+# Extra state notifications forwarded to Nutify (NUT 2.8.0+: CAL/OFF/BYPASS,
+# NUT 2.8.2+: OVER/ALARM). Nutify can route each of them to Mail/Ntfy/
+# Telegram/Webhook from Settings > Notify (disabled until you enable them).
+NOTIFYFLAG CAL SYSLOG+WALL+EXEC
+NOTIFYFLAG NOTCAL SYSLOG+WALL+EXEC
+NOTIFYFLAG OFF SYSLOG+WALL+EXEC
+NOTIFYFLAG NOTOFF SYSLOG+WALL+EXEC
+NOTIFYFLAG BYPASS SYSLOG+WALL+EXEC
+NOTIFYFLAG NOTBYPASS SYSLOG+WALL+EXEC
+NOTIFYFLAG OVER SYSLOG+WALL+EXEC
+NOTIFYFLAG NOTOVER SYSLOG+WALL+EXEC
+NOTIFYFLAG ALARM SYSLOG+WALL+EXEC
+NOTIFYFLAG NOTALARM SYSLOG+WALL+EXEC
+
+# OFF handling: when a UPS reports OFF (output administratively off, asleep,
+# or some devices during calibration) for OFFDURATION seconds, upsmon treats
+# it as a lost power supply. With MINSUPPLIES 1 this triggers a forced
+# shutdown of this system. NUT's default is 30 seconds; set -1 to never treat
+# OFF as lost supply, or raise it if your UPS briefly reports OFF.
+# OFFDURATION 30
 
 # Add debug flags for more verbose logging
 DEBUG_MIN 2

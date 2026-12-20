@@ -5,7 +5,9 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+
+import '../../design-system/features-extra.css'
 
 import {
   LegacyRealtimeStreamChart,
@@ -32,6 +34,8 @@ import {
   buildBatteryCombinedOptions,
 } from './batteryCharts'
 import { buildBatteryHealthAssessment } from './batteryHealthAssessment'
+import { BatteryInfoEditor } from './BatteryInfoEditor'
+import { fetchBatteryInfo, saveBatteryOverrides, type BatteryOverrideInput } from './batteryInfo'
 import { BatteryInsightsPanel } from './BatteryInsightsPanel'
 import {
   asNullableNumber,
@@ -78,6 +82,9 @@ export function BatteryPage() {
   const activeTargetId = useAppStore((state) => state.activeTargetId)
   const targets = useAppStore((state) => state.targets)
   const monitoringProfile = bootstrap?.monitoring.monitoring_profile ?? 'single'
+  const isAdmin = Boolean(bootstrap?.settings?.is_admin)
+  const queryClient = useQueryClient()
+  const [batteryEditorOpen, setBatteryEditorOpen] = useState(false)
   const bootstrapTimezone = bootstrap?.timezone ?? 'UTC'
 
   const [draftPeriod, setDraftPeriod] = useState<PeriodSelection>(createDefaultPeriodSelection)
@@ -237,25 +244,48 @@ export function BatteryPage() {
     [combinedSeries, period.mode, period.rangeFrom, period.rangeTo, timezone],
   )
 
-  const batteryType = String((isRealtimeMode ? realtimeData.battery_type : metrics.battery_type) ?? 'Unknown')
-  const batteryDateValue = String((isRealtimeMode ? realtimeData.battery_date : metrics.battery_date) ?? '').trim()
-  const manufacturerDateValue = String((isRealtimeMode ? realtimeData.battery_mfr_date : metrics.battery_mfr_date) ?? '').trim()
+  // #184: user-defined battery type / dates override what NUT reports.
+  const { data: batteryInfo } = useQuery({
+    queryKey: ['battery', 'info', activeTargetId],
+    queryFn: () => fetchBatteryInfo(activeTargetId),
+    staleTime: 30_000,
+  })
+  const handleSaveBatteryInfo = useCallback(async (input: BatteryOverrideInput) => {
+    const saved = await saveBatteryOverrides(input, activeTargetId)
+    queryClient.setQueryData(['battery', 'info', activeTargetId], saved)
+  }, [activeTargetId, queryClient])
+
+  const userType = batteryInfo?.override.battery_type ?? ''
+  const userInstallDate = batteryInfo?.override.install_date ?? ''
+  const userMfrDate = batteryInfo?.override.mfr_date ?? ''
+  const nutBatteryType = String((isRealtimeMode ? realtimeData.battery_type : metrics.battery_type) ?? '').trim()
+  const nutBatteryDate = String((isRealtimeMode ? realtimeData.battery_date : metrics.battery_date) ?? '').trim()
+  const nutMfrDate = String((isRealtimeMode ? realtimeData.battery_mfr_date : metrics.battery_mfr_date) ?? '').trim()
+  const batteryType = userType || nutBatteryType || 'Unknown'
+  const batteryDateValue = userInstallDate || nutBatteryDate
+  const manufacturerDateValue = userMfrDate || nutMfrDate
+  const batteryAge = batteryInfo?.age ?? null
   const batteryStatusRows = useMemo(() => {
     const statusValue = String((isRealtimeMode ? realtimeData.ups_status : metrics.ups_status) ?? 'N/A')
     const healthValue = charge > 0 ? `${charge.toFixed(1)}%` : 'N/A'
-    const rows = [
-      { label: 'Status:', value: statusValue },
-      { label: 'Type:', value: batteryType },
-      { label: 'Health:', value: healthValue },
+    const userNote = 'set by you'
+    const rows: Array<{ label: string; value: string; note?: string }> = [
+      { label: 'Status', value: statusValue },
+      { label: 'Type', value: batteryType, note: userType ? userNote : undefined },
+      { label: 'Health', value: healthValue },
     ]
     if (batteryDateValue) {
-      rows.push({ label: 'Battery Date:', value: batteryDateValue })
+      rows.push({ label: 'Installed', value: batteryDateValue, note: userInstallDate ? userNote : undefined })
+    }
+    if (batteryAge) {
+      rows.push({ label: 'Age', value: batteryAge.text })
     }
     if (manufacturerDateValue) {
-      rows.push({ label: 'Mfr Date:', value: manufacturerDateValue })
+      rows.push({ label: 'Manufactured', value: manufacturerDateValue, note: userMfrDate ? userNote : undefined })
     }
     return rows
   }, [
+    batteryAge,
     batteryDateValue,
     batteryType,
     charge,
@@ -263,6 +293,9 @@ export function BatteryPage() {
     metrics.ups_status,
     isRealtimeMode,
     realtimeData.ups_status,
+    userInstallDate,
+    userMfrDate,
+    userType,
   ])
 
   const combinedRealtimeAxes = useMemo<RealtimeAxisConfig[]>(
@@ -341,7 +374,24 @@ export function BatteryPage() {
         <MetricCard title="Battery Charge" value={`${charge.toFixed(1)}%`} periodLabel={formatPeriodLabel(period)} detail={`Min ${(chargeStats?.min ?? 0).toFixed(1)}% | Max ${(chargeStats?.max ?? 0).toFixed(1)}%`} icon="fa-battery-full" />
         <MetricCard title="Runtime Remaining" value={`${(runtimeSeconds / 60).toFixed(1)} min`} periodLabel={formatPeriodLabel(period)} detail={`Min ${((runtimeStats?.min ?? 0) / 60).toFixed(1)}min | Max ${((runtimeStats?.max ?? 0) / 60).toFixed(1)}min`} icon="fa-clock" />
         <MetricCard title="Battery Voltage" value={`${voltage.toFixed(1)} V`} periodLabel={formatPeriodLabel(period)} detail={`Min ${(voltageStats?.min ?? 0).toFixed(1)}V | Max ${(voltageStats?.max ?? 0).toFixed(1)}V`} icon="fa-bolt" />
-        <MetricCard title="Battery Status" value="" periodLabel={formatPeriodLabel(period)} rows={batteryStatusRows} icon="fa-circle-info" />
+        <MetricCard
+          title="Battery Status"
+          value=""
+          periodLabel={formatPeriodLabel(period)}
+          rows={batteryStatusRows}
+          icon="fa-circle-info"
+          action={isAdmin && batteryInfo ? (
+            <button
+              type="button"
+              className="battery_info_edit_btn"
+              onClick={() => setBatteryEditorOpen(true)}
+              title="Set battery type, install and manufacture date"
+              aria-label="Edit battery information"
+            >
+              <i className="fas fa-pen" aria-hidden="true" />
+            </button>
+          ) : null}
+        />
       </div>
 
       {(isRealtimeMode || hasCombinedChartData) ? (
@@ -379,6 +429,13 @@ export function BatteryPage() {
         batteryDate={batteryDateValue}
         manufacturerDate={manufacturerDateValue}
       />
+      {batteryEditorOpen && batteryInfo ? (
+        <BatteryInfoEditor
+          info={batteryInfo}
+          onSave={handleSaveBatteryInfo}
+          onClose={() => setBatteryEditorOpen(false)}
+        />
+      ) : null}
     </section>
   )
 }

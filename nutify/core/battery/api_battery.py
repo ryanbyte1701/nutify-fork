@@ -206,6 +206,53 @@ def register_api_routes(app):
                 stats = get_battery_stats(period, from_time, to_time)
         return jsonify({'success': True, 'data': stats})
     
+    def _battery_info_payload(target_id):
+        from .overrides import get_override, resolve_battery_info
+
+        try:
+            nut_values = _build_target_battery_metrics(target_id) if target_id else get_available_battery_metrics()
+        except Exception as exc:
+            logger.debug(f"Battery info: NUT values unavailable: {exc}")
+            nut_values = {}
+        override = get_override(target_id)
+        tz = getattr(current_app, 'CACHE_TIMEZONE', None)
+        today = datetime.now(tz).date() if tz else datetime.now().date()
+        return {
+            'target_id': target_id,
+            'override': {key: value for key, value in override.items() if key != 'updated_at'},
+            'updated_at': override.get('updated_at'),
+            **resolve_battery_info(nut_values, override, today),
+        }
+
+    @app.route('/api/battery/overrides', methods=['GET'])
+    def api_battery_overrides():
+        """User-defined battery type/dates merged with NUT values (#184)."""
+        try:
+            return jsonify({'success': True, 'data': _battery_info_payload(resolve_target_id())})
+        except Exception as exc:
+            logger.error(f"Error reading battery overrides: {exc}", exc_info=True)
+            return jsonify({'success': False, 'error': str(exc)}), 500
+
+    # Under /api/settings/ so the central API guard makes it admin-only.
+    @app.route('/api/settings/battery-overrides', methods=['POST'])
+    def api_battery_overrides_save():
+        """Save battery type, install date and manufacture date for the selected UPS (#184)."""
+        from .overrides import save_override, validate_override_payload
+
+        try:
+            body = request.get_json(silent=True) or {}
+            tz = getattr(current_app, 'CACHE_TIMEZONE', None)
+            today = datetime.now(tz).date() if tz else datetime.now().date()
+            clean, errors = validate_override_payload(body, today=today)
+            if errors:
+                return jsonify({'success': False, 'error': 'Invalid battery information', 'fields': errors}), 400
+            target_id = resolve_target_id()
+            save_override(target_id, clean)
+            return jsonify({'success': True, 'data': _battery_info_payload(target_id)})
+        except Exception as exc:
+            logger.error(f"Error saving battery overrides: {exc}", exc_info=True)
+            return jsonify({'success': False, 'error': str(exc)}), 500
+
     @app.route('/api/battery/has_hour_data')
     def api_battery_has_hour_data():
         """

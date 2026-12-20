@@ -57,6 +57,15 @@ def initialize_core_components():
         logger.warning("⚠️ UPS Connection monitor initialization failed. Application will continue but may experience issues.")
         success = False
     
+    # Delayed notifications (#205): send due ones and recover rows whose
+    # NOTIFYCMD process died before its delay ran out.
+    try:
+        from core.notifications.delay import ensure_sweeper_started
+
+        ensure_sweeper_started()
+    except Exception as e:
+        logger.warning(f"⚠️ Delayed notification sweeper not started: {e}")
+
     # Add more component initializations here as needed
     
     return success 

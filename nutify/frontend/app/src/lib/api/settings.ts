@@ -464,3 +464,18 @@ export async function testReportSchedule(
 export * from './settingsNtfy'
 export * from './settingsTelegram'
 export * from './settingsWebhook'
+
+export async function getNotificationDelays(targetId: number | null) {
+  return requestSettingsJson('/api/settings/nutify/delays', {}, targetId)
+}
+
+export async function updateNotificationDelays(delays: Record<string, number>, targetId: number | null) {
+  return requestSettingsJson(
+    '/api/settings/nutify/delays',
+    {
+      method: 'POST',
+      body: JSON.stringify({ delays }),
+    },
+    targetId,
+  )
+}

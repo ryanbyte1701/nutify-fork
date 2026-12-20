@@ -376,6 +376,16 @@ export function EventsPage() {
             <option value="REPLBATT">Replace Battery</option>
             <option value="NOCOMM">No Communication</option>
             <option value="NOPARENT">No Parent</option>
+            <option value="OFF">Output Off</option>
+            <option value="NOTOFF">Output On</option>
+            <option value="OVER">Overloaded</option>
+            <option value="NOTOVER">Overload Cleared</option>
+            <option value="ALARM">UPS Alarm</option>
+            <option value="NOTALARM">Alarm Cleared</option>
+            <option value="BYPASS">On Bypass</option>
+            <option value="NOTBYPASS">Bypass Ended</option>
+            <option value="CAL">Calibrating</option>
+            <option value="NOTCAL">Calibration Done</option>
           </select>
         </div>
         <div className="events_filter_group">

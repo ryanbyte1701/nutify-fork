@@ -97,7 +97,7 @@ export function AppTopbar() {
     const battery = pickFirstMetricValue(payload, ['battery_charge', 'charge'])
     const load = pickFirstMetricValue(payload, ['ups_load', 'load'])
     const power = pickFirstMetricValue(payload, ['ups_realpower', 'ups_power', 'power'])
-    const serial = pickFirstMetricValue(payload, ['device_serial', 'ups_serial', 'serial'])
+    const serial = pickFirstMetricValue(payload, ['ups_serial', 'device_serial', 'serial'])
     const statusText = status !== null ? String(status) : null
     const targetOffline = isOfflineStatus(statusText)
 

@@ -27,6 +27,7 @@
 ### Features
 * `AUTH_ENABLED=false` no-login mode for trusted LANs, limited to `AUTH_DISABLED_ALLOWED_NETWORKS`; `TRUSTED_PROXIES`; `nutify-reset-admin` command.
 * NTP clock-drift monitoring with UI (Settings → NUT & Clock) and an amber top-bar warning.
+* Provision a Raspberry Pi as a NUT server over SSH (Settings → System → Provision NUT Server): installs NUT, detects the UPS, previews and applies tested configs (pollinterval/MAXAGE, udev rule, APC low-battery overrides, stale-data watchdog) with backups, verifies from both sides and adds the Multi-NUT target. Host keys are trust-on-first-use with explicit fingerprint confirmation; adds `paramiko`.
 
 ### Fixes
 * Timestamps converted from UTC instead of attaching the display zone (bogus offsets such as -05:51).

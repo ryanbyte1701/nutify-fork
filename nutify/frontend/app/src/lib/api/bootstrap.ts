@@ -15,6 +15,7 @@ const bootstrapSchema = z.object({
     route: z.string(),
     request_path: z.string(),
     timezone: z.string(),
+    defaults: z.object({ timezone: z.string(), currency: z.string() }).optional(),
     auth: z.object({
       configured: z.boolean(),
       authenticated: z.boolean(),

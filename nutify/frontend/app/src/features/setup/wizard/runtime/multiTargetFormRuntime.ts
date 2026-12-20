@@ -187,10 +187,10 @@ export function registerMultiTargetFormRuntime(ctx) {
     ctx.actions.clearMultiTargetUsbSelection?.()
     if (elements.multiTargetLocalDesc) elements.multiTargetLocalDesc.value = ''
     if (elements.multiTargetTimezone) {
-      elements.multiTargetTimezone.value = ctx.actions.normalizeSetupTimezone('UTC', 'UTC')
+      elements.multiTargetTimezone.value = ctx.actions.normalizeSetupTimezone(setupDefaults().timezone, 'UTC')
     }
     if (elements.multiTargetCurrency) {
-      elements.multiTargetCurrency.value = ctx.actions.normalizeSetupCurrency('EUR', setupDefaults().currency)
+      elements.multiTargetCurrency.value = ctx.actions.normalizeSetupCurrency(setupDefaults().currency, setupDefaults().currency)
     }
     ctx.actions.writeSnmpSettings('multi_target_')
     if (elements.multiTargetPolling) elements.multiTargetPolling.value = '1'

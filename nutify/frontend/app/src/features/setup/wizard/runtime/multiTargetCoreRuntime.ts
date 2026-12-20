@@ -316,7 +316,14 @@ export function registerMultiTargetCoreRuntime(ctx) {
     }
 
     const timezone = String(elements.multiTargetTimezone?.value || '').trim()
-    if (timezone && timezone !== 'UTC') {
+    // Any of the automatic defaults (UTC, compose TZ, browser zone) is not a user edit.
+    const automaticTimezones = new Set(['UTC', setupDefaults().timezone])
+    try {
+      automaticTimezones.add(Intl.DateTimeFormat().resolvedOptions().timeZone)
+    } catch (_error) {
+      // Intl unavailable: UTC and the deployment default still count.
+    }
+    if (timezone && !automaticTimezones.has(timezone)) {
       return true
     }
 

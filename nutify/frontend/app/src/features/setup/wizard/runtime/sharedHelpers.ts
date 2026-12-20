@@ -116,10 +116,13 @@ export function registerSharedHelpers(ctx) {
     const preferredTimezone = availableTimezones.includes(browserTimezone) ? browserTimezone : 'UTC'
 
     timezoneSelects.forEach((select) => {
-      const currentValue = ctx.actions.normalizeSetupTimezone(
-        String(select.value || select.dataset.defaultValue || preferredTimezone || 'UTC'),
-        preferredTimezone,
-      )
+      // A placeholder "UTC" from the initial markup must not override the
+      // deployment default (TZ in docker-compose) or the browser timezone.
+      const rawValue = String(select.value || '')
+      const initialValue = rawValue && rawValue !== 'UTC'
+        ? rawValue
+        : (select.dataset.defaultValue && select.dataset.defaultValue !== 'UTC' ? select.dataset.defaultValue : preferredTimezone)
+      const currentValue = ctx.actions.normalizeSetupTimezone(String(initialValue || 'UTC'), preferredTimezone)
 
       select.innerHTML = ''
       availableTimezones.forEach((timezoneValue) => {

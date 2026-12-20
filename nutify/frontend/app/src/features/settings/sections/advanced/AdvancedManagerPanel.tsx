@@ -10,6 +10,7 @@ import type { MultiNutTarget } from '../../../../lib/api/multiNut'
 import { composeTargetLocation, type AlertState, type TargetForm } from './advancedNutHelpers'
 import { AdvancedTargetLocationFields } from './AdvancedTargetLocationFields'
 import { AdvancedScriptInfoModal } from './AdvancedScriptInfoModal'
+import { AdvancedTargetRecoveryCard } from './AdvancedTargetRecoveryCard'
 
 type AdvancedManagerPanelProps = {
   active: boolean
@@ -371,6 +372,17 @@ export function AdvancedManagerPanel({
               onTargetFormChange={onTargetFormChange}
             />
           </form>
+          {editorVisible && Number(targetForm.id) > 0 ? (
+            <AdvancedTargetRecoveryCard
+              targetId={Number(targetForm.id)}
+              targetName={targetForm.name || targetForm.ups_name}
+              upsName={targetForm.ups_name}
+            />
+          ) : editorVisible ? (
+            <div className="card_subtitle nut_recovery_card">
+              <i className="fas fa-first-aid" /> Save the target first to configure stale data recovery.
+            </div>
+          ) : null}
         </div>
       </div>
       {pollingInfoOpen ? (

@@ -12,6 +12,7 @@ from flask import current_app
 from .connection import normalize_metrics, run_upsc_command
 from .notifications import dispatch_target_event_notifications
 from .power_events import collect_poll_failure_events, collect_poll_success_events, collect_power_transition_events
+from .stale_recovery import observe_poll_result
 from .storage import (
     coerce_int,
     enabled_targets_count,
@@ -354,6 +355,9 @@ def poll_multi_targets_once(timeout: int = 10) -> Dict[str, object]:
             )
 
             logger.warning(f"Multi-NUT polling failed for {target_context}: {error}")
+            # Stale-data auto-recovery (per-target opt-in); only bookkeeping
+            # here, any recovery action runs in a background green thread.
+            observe_poll_result(target, success=False, error=error)
 
             _emit_target_update(
                 target_id=target.id,
@@ -383,6 +387,7 @@ def poll_multi_targets_once(timeout: int = 10) -> Dict[str, object]:
             continue
 
         metrics = normalize_metrics(raw_payload, target_id=target.id)
+        observe_poll_result(target, success=True)
 
         try:
             _minute_buffer.add_sample(

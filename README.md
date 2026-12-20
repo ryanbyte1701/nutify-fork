@@ -196,6 +196,40 @@ clock with NTP servers, shows offset/stratum/last check in
 drift exceeds `NTP_MAX_DRIFT_MS`. Fix drift in the host settings (Synology:
 Control Panel → Regional Options → Time).
 
+### Stale data recovery (remote NUT servers)
+
+Small remote NUT servers (for example a Raspberry Pi Zero W with a USB UPS)
+sometimes keep answering `Data stale` / `Driver not connected` until the
+driver is restarted. Each Multi-UPS target can opt in to automatic recovery in
+**Settings → Advanced → NUT & Clock → NUT Manager → Edit target → Stale data
+recovery** (off by default, stored per target in the database):
+
+* **Stale after** (default 60 s, min 15 s): how long the data must be stale.
+* **Action**: *Reconnect only* (re-read the UPS) or *Reload driver on the NUT
+  server*, which runs `upscmd <ups>@<host> driver.reload-or-exit` (NUT 2.8+,
+  falls back to `driver.reload`; on Debian/Raspberry Pi OS the
+  `nut-driver@` systemd unit restarts an exited driver).
+* **Cooldown** (default 300 s) and **max attempts per hour** (default 4).
+* **upsd user/password** for the reload action. The password is stored
+  encrypted with `SECRET_KEY` and never shown again. Without one, Nutify tries
+  the credentials from `upsmon.conf` MONITOR lines.
+
+On the NUT server add an account with instant-command rights to
+`upsd.users` and reload upsd (`systemctl reload nut-server`):
+
+```ini
+[nutify]
+  password = <strong password>
+  instcmds = driver.reload-or-exit driver.reload
+```
+
+Every detection, attempt, result, skip (cooldown/limit) and the final
+"recovered" event (with the stale duration) is shown in the card's recovery
+log and written to the system log. **Test now** runs the configured action
+once. A watchdog on the NUT server itself (cron running
+`systemctl restart nut-driver@<ups>` when `upsc` says stale) remains a good
+backup, for example when the Pi is unreachable.
+
 ### Appearance and mobile
 
 The palette button in the top bar switches between the Classic and Next

@@ -695,6 +695,13 @@ def delete_target(target_id: int) -> Dict[str, object]:
     Target.query.filter_by(id=target.id).delete(synchronize_session=False)
     db.session.commit()
 
+    try:
+        from .stale_recovery import delete_target_recovery_data
+
+        delete_target_recovery_data(deleted_target_id)
+    except Exception as exc:
+        logger.debug(f"Could not clean stale-recovery data for target {deleted_target_id}: {exc}")
+
     return {'success': True, 'deleted_target_id': deleted_target_id}
 
 

@@ -27,6 +27,7 @@
 ### Features
 * `AUTH_ENABLED=false` no-login mode for trusted LANs, limited to `AUTH_DISABLED_ALLOWED_NETWORKS`; `TRUSTED_PROXIES`; `nutify-reset-admin` command.
 * NTP clock-drift monitoring with UI (Settings → NUT & Clock) and an amber top-bar warning.
+* Per-target stale data auto-recovery for remote NUT servers (e.g. Raspberry Pi): after `Data stale`/`Driver not connected` persists, Nutify reconnects or runs `upscmd driver.reload-or-exit` (fallback `driver.reload`) with cooldown and hourly limit, logs every step, and exposes settings, a Test now button and the log in the NUT Manager target editor.
 
 ### Fixes
 * Timestamps converted from UTC instead of attaching the display zone (bogus offsets such as -05:51).

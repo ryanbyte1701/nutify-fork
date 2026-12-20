@@ -1,0 +1,117 @@
+/*
+ * Accent color choices.
+ *
+ * `data-accent` on <html> swaps the brand color used by both skins. "default"
+ * keeps each skin's original palette. Each accent sets a light/dark pair so it
+ * stays readable on either background.
+ */
+
+/* ---- Accent source values (light mode) ---- */
+:root[data-accent="blue"]    { --ac-500: #2563eb; --ac-400: #3b82f6; --ac-300: #60a5fa; --ac-alt: #0ea5e9; --ac-rgb: 37, 99, 235; }
+:root[data-accent="violet"]  { --ac-500: #7c3aed; --ac-400: #8b5cf6; --ac-300: #a78bfa; --ac-alt: #6366f1; --ac-rgb: 124, 58, 237; }
+:root[data-accent="emerald"] { --ac-500: #059669; --ac-400: #10b981; --ac-300: #34d399; --ac-alt: #14b8a6; --ac-rgb: 5, 150, 105; }
+:root[data-accent="amber"]   { --ac-500: #c2780a; --ac-400: #f59e0b; --ac-300: #fbbf24; --ac-alt: #f97316; --ac-rgb: 194, 120, 10; }
+:root[data-accent="rose"]    { --ac-500: #e11d48; --ac-400: #f43f5e; --ac-300: #fb7185; --ac-alt: #ec4899; --ac-rgb: 225, 29, 72; }
+:root[data-accent="slate"]   { --ac-500: #475569; --ac-400: #64748b; --ac-300: #94a3b8; --ac-alt: #6b7280; --ac-rgb: 71, 85, 105; }
+
+/* Dark mode uses the brighter steps for contrast. */
+:root[data-theme="dark"][data-accent="blue"]    { --ac-500: #60a5fa; --ac-400: #93c5fd; --ac-300: #bfdbfe; --ac-alt: #38bdf8; --ac-rgb: 96, 165, 250; }
+:root[data-theme="dark"][data-accent="violet"]  { --ac-500: #a78bfa; --ac-400: #c4b5fd; --ac-300: #ddd6fe; --ac-alt: #818cf8; --ac-rgb: 167, 139, 250; }
+:root[data-theme="dark"][data-accent="emerald"] { --ac-500: #34d399; --ac-400: #6ee7b7; --ac-300: #a7f3d0; --ac-alt: #2dd4bf; --ac-rgb: 52, 211, 153; }
+:root[data-theme="dark"][data-accent="amber"]   { --ac-500: #fbbf24; --ac-400: #fcd34d; --ac-300: #fde68a; --ac-alt: #fb923c; --ac-rgb: 251, 191, 36; }
+:root[data-theme="dark"][data-accent="rose"]    { --ac-500: #fb7185; --ac-400: #fda4af; --ac-300: #fecdd3; --ac-alt: #f472b6; --ac-rgb: 251, 113, 133; }
+:root[data-theme="dark"][data-accent="slate"]   { --ac-500: #94a3b8; --ac-400: #cbd5e1; --ac-300: #e2e8f0; --ac-alt: #9ca3af; --ac-rgb: 148, 163, 184; }
+
+/* ---- Classic skin ---- */
+:root[data-accent]:not([data-accent="default"]):not([data-ui-skin="next"]) {
+  --primary-color: var(--ac-500);
+  --accent-color: var(--ac-400);
+  --hover-bg: rgba(var(--ac-rgb), 0.08);
+}
+
+:root[data-accent]:not([data-accent="default"]):not([data-ui-skin="next"]) .nav-item.active,
+:root[data-accent]:not([data-accent="default"]):not([data-ui-skin="next"]) .nav-item.active i {
+  color: var(--ac-500);
+}
+
+/* ---- Next skin ---- */
+:root[data-ui-skin="next"][data-accent]:not([data-accent="default"]) {
+  --nx-teal: var(--ac-500);
+  --nx-teal-bright: var(--ac-400);
+  --nx-cyan: var(--ac-300);
+  --nx-blue: var(--ac-alt);
+  --nx-line-strong: rgba(var(--ac-rgb), 0.3);
+  --nx-hero-kicker: var(--ac-500);
+  --nx-hero-line: rgba(var(--ac-rgb), 0.22);
+  --nx-hero-ring: rgba(var(--ac-rgb), 0.22);
+  --nx-hero-ring-soft: rgba(var(--ac-rgb), 0.05);
+  --nx-hero-bg:
+    radial-gradient(circle at 82% 12%, rgba(var(--ac-rgb), 0.16), transparent 30%),
+    linear-gradient(128deg, rgba(255, 255, 255, 0.96) 0%, color-mix(in srgb, var(--ac-500) 6%, #f6fafb) 58%, color-mix(in srgb, var(--ac-500) 12%, #eef4f6) 100%);
+  --primary-color: var(--nx-teal);
+  --accent-color: var(--nx-teal-bright);
+  --hover-bg: rgba(var(--ac-rgb), 0.08);
+}
+
+:root[data-ui-skin="next"][data-theme="dark"][data-accent]:not([data-accent="default"]) {
+  --nx-hero-bg:
+    radial-gradient(circle at 82% 12%, rgba(var(--ac-rgb), 0.24), transparent 29%),
+    linear-gradient(128deg, #101d2b 0%, color-mix(in srgb, var(--ac-500) 14%, #122233) 58%, color-mix(in srgb, var(--ac-500) 22%, #0d1d2a) 100%);
+}
+
+:root[data-ui-skin="next"][data-accent]:not([data-accent="default"]) body {
+  background:
+    radial-gradient(circle at 82% -10%, rgba(var(--ac-rgb), 0.12), transparent 31rem),
+    radial-gradient(circle at 12% 88%, rgba(var(--ac-rgb), 0.06), transparent 38rem),
+    var(--nx-canvas);
+  background-attachment: fixed;
+}
+
+/* Native controls (select popups, date pickers, scrollbars) follow the mode. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+/* ---- Appearance popover: accent swatches ---- */
+.appearance-colors {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.appearance-accents {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.appearance-accents button {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  place-items: center;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+
+.appearance-accents button.active {
+  border-color: var(--text-primary);
+}
+
+.appearance-accents button:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
+}
+
+.accent-swatch {
+  display: block;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15);
+}

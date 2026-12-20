@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 
 import {
+  ACCENT_OPTIONS,
   APPEARANCE_EVENT,
   applyAppearance,
   getAppearancePreference,
+  type AccentColor,
   type AppearancePreference,
-  type ColorTheme,
+  type ColorPreference,
   type InterfaceSkin,
 } from '../lib/theme/appearance'
 
@@ -37,7 +39,8 @@ export function AppearanceController() {
   }, [])
 
   const updateSkin = (skin: InterfaceSkin) => setAppearance(applyAppearance({ ...appearance, skin }))
-  const updateColor = (color: ColorTheme) => setAppearance(applyAppearance({ ...appearance, color }))
+  const updateColor = (color: ColorPreference) => setAppearance(applyAppearance({ ...appearance, color }))
+  const updateAccent = (accent: AccentColor) => setAppearance(applyAppearance({ ...appearance, accent }))
 
   return (
     <div ref={controllerRef} className="appearance-controller">
@@ -83,6 +86,29 @@ export function AppearanceController() {
               <button className={appearance.color === 'dark' ? 'active' : ''} type="button" onClick={() => updateColor('dark')}>
                 <i className="fas fa-moon" aria-hidden="true" /> Dark
               </button>
+              <button className={appearance.color === 'system' ? 'active' : ''} type="button" onClick={() => updateColor('system')}>
+                <i className="fas fa-circle-half-stroke" aria-hidden="true" /> Auto
+              </button>
+            </div>
+          </fieldset>
+
+          <fieldset className="appearance-group">
+            <legend>Accent</legend>
+            <div className="appearance-accents" role="radiogroup" aria-label="Accent color">
+              {ACCENT_OPTIONS.map((option) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={appearance.accent === option.id}
+                  className={appearance.accent === option.id ? 'active' : ''}
+                  title={option.label}
+                  onClick={() => updateAccent(option.id)}
+                >
+                  <span className="accent-swatch" style={{ background: option.swatch }} aria-hidden="true" />
+                  <span className="sr-only">{option.label}</span>
+                </button>
+              ))}
             </div>
           </fieldset>
         </div>

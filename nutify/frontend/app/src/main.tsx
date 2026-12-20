@@ -17,6 +17,8 @@ import './design-system/foundation.css'
 import './design-system/shell.css'
 import './design-system/components.css'
 import './design-system/feature-surfaces.css'
+import './design-system/theme-accents.css'
+import './design-system/responsive.css'
 
 initializeLegacyNotify()
 initializeAppearance()

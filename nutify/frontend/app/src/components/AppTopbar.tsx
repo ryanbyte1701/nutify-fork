@@ -33,6 +33,19 @@ import {
   type ClockFormatPreference,
 } from '../lib/utils/timePreferences'
 
+function targetStatusClass(status: string | undefined): string {
+  if (!status) {
+    return ''
+  }
+  if (isOfflineStatus(status)) {
+    return 'is-offline'
+  }
+  if (isAttentionStatus(status)) {
+    return 'is-attention'
+  }
+  return 'is-online'
+}
+
 export function AppTopbar() {
   const location = useLocation()
   const navigate = useNavigate()
@@ -50,6 +63,7 @@ export function AppTopbar() {
   const [fleetStatusByTarget, setFleetStatusByTarget] = useState<Record<number, string>>({})
   const targetMenuRef = useRef<HTMLDivElement | null>(null)
   const bootstrapTimezone = bootstrap?.timezone ?? 'UTC'
+  const authDisabled = Boolean(bootstrap?.auth.disabled)
 
   const monitoringProfile = bootstrap?.monitoring.monitoring_profile ?? 'single'
   const { data: variableConfig } = useQuery({
@@ -361,7 +375,17 @@ export function AppTopbar() {
                     ].join(' ').trim()}
                     onClick={() => void handleTargetSelect(target.id)}
                   >
-                    {`${target.name} (${target.ups_name}@${target.host})`}
+                    <span className="target-item-name">
+                      <span
+                        className={[
+                          'target-status-dot',
+                          targetStatusClass(fleetStatusByTarget[target.id]),
+                        ].join(' ').trim()}
+                        aria-hidden="true"
+                      />
+                      {target.name}
+                    </span>
+                    <span className="target-item-meta">{`${target.ups_name}@${target.host}${target.port && Number(target.port) !== 3493 ? `:${target.port}` : ''}`}</span>
                   </button>
                 ))}
               </div>
@@ -438,12 +462,14 @@ export function AppTopbar() {
                 </Link>
               </span>
 
+              {authDisabled ? null : (
               <span className="header_top-logout" title="Logout">
                 <button type="button" className="header_top-logout_btn" onClick={() => void handleLogout()}>
                   <i className="fas fa-sign-out-alt" aria-hidden="true" />
                   <span className="sr-only">Logout</span>
                 </button>
               </span>
+              )}
             </div>
           </div>
         </div>

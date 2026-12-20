@@ -1,0 +1,502 @@
+/*
+ * Responsive layer (loaded last).
+ *
+ * One set of breakpoints for both skins:
+ *   <= 1024px  sidebar becomes a bottom tab bar, header becomes sticky
+ *   <=  900px  header wraps into two rows (UPS + actions / live metrics)
+ *   <=  600px  phone spacing, 2-up stat cards, shorter charts
+ *
+ * Classic had no mobile layout at all (sidebar covered the content and the
+ * header icons were pushed off-screen), so most rules here are skin-agnostic.
+ */
+
+:root {
+  --mobile-tabbar-height: 64px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Chart header: title on the left, time-window picker on the right. */
+.chart_header--with-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.chart-window-picker {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--bg-primary);
+}
+
+.chart-window-picker button {
+  min-width: 42px;
+  min-height: 30px;
+  padding: 0 0.6rem;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  font-weight: 600;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.chart-window-picker button:hover {
+  color: var(--text-primary);
+}
+
+.chart-window-picker button.active {
+  color: #fff;
+  background: var(--primary-color);
+}
+
+:root[data-theme="dark"] .chart-window-picker button.active {
+  color: #06121c;
+}
+
+/* The UPS menu must be opaque and scroll when there are many targets. */
+.header_target_selector_menu,
+:root[data-ui-skin="next"] .header_target_selector_menu {
+  background: var(--bg-secondary);
+  max-height: min(60vh, 420px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+:root[data-ui-skin="next"] .header_target_selector_menu {
+  background: var(--nx-surface-solid);
+}
+
+.header_target_selector_item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  min-height: 44px;
+  text-align: left;
+}
+
+.header_target_selector_item .target-item-name {
+  font-weight: 600;
+}
+
+.header_target_selector_item .target-item-meta {
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-family: "SFMono-Regular", Consolas, monospace;
+}
+
+.header_target_selector_item .target-status-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--text-secondary);
+  vertical-align: middle;
+}
+
+.target-status-dot.is-online { background: #22c55e; }
+.target-status-dot.is-attention { background: #f59e0b; }
+.target-status-dot.is-offline { background: #ef4444; }
+
+/* Wide tables scroll inside their card instead of stretching the page. */
+.events-matrix-wrapper,
+.table-responsive,
+.table_container,
+.data-table-wrapper {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+img,
+canvas,
+svg {
+  max-width: 100%;
+}
+
+/* ------------------------------------------------------------------ */
+/* Tablet and below: bottom tab bar + sticky header (both skins)      */
+/* ------------------------------------------------------------------ */
+@media (max-width: 1024px) {
+  html,
+  body {
+    overflow-x: hidden;
+  }
+
+  .sidebar,
+  :root[data-ui-skin="next"] .sidebar {
+    top: auto !important;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 95;
+    width: 100% !important;
+    height: calc(var(--mobile-tabbar-height) + var(--safe-bottom)) !important;
+    padding: 0 0 var(--safe-bottom) !important;
+    flex-direction: row;
+    border-top: 1px solid var(--border-color);
+    border-right: 0;
+    background: var(--bg-secondary);
+  }
+
+  .sidebar-logo,
+  :root[data-ui-skin="next"] .sidebar-logo {
+    display: none !important;
+  }
+
+  .sidebar-nav,
+  :root[data-ui-skin="next"] .sidebar-nav {
+    height: var(--mobile-tabbar-height);
+    flex-direction: row;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0 0.5rem !important;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    scroll-snap-type: x proximity;
+  }
+
+  .sidebar-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Share the bar so every tab is visible; scroll only if really narrow. */
+  .nav-item,
+  :root[data-ui-skin="next"] .nav-item {
+    flex: 1 1 0;
+    min-width: 36px;
+    max-width: 64px;
+    width: auto !important;
+    min-height: 46px;
+    height: 46px;
+    scroll-snap-align: start;
+  }
+
+  .sidebar-nav,
+  :root[data-ui-skin="next"] .sidebar-nav {
+    justify-content: space-between !important;
+  }
+
+  .nav-item .nav-label {
+    display: none !important;
+  }
+
+  .main-content,
+  :root[data-ui-skin="next"] .main-content {
+    width: 100%;
+    max-width: 100%;
+    margin-left: 0 !important;
+    padding: 0.5rem 0.85rem calc(var(--mobile-tabbar-height) + var(--safe-bottom) + 1rem) !important;
+  }
+
+  .header_top,
+  :root[data-ui-skin="next"] .header_top {
+    position: sticky !important;
+    top: 0 !important;
+    left: auto !important;
+    right: auto !important;
+    z-index: 90;
+    height: auto !important;
+    margin: 0 0 0.85rem;
+    padding: 0.35rem 0 0 !important;
+    background: transparent;
+  }
+
+  .header_top-status_container,
+  :root[data-ui-skin="next"] .header_top-status_container {
+    width: 100%;
+    height: auto;
+    padding: 0 !important;
+  }
+
+  .header_top-status_bar,
+  :root[data-ui-skin="next"] .header_top-status_bar,
+  :root[data-ui-skin="next"][data-theme="dark"] .header_top-status_bar {
+    min-height: 0 !important;
+    max-height: none !important;
+    height: auto;
+    padding: 0.55rem 0.7rem !important;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Header in two rows                                                 */
+/* ------------------------------------------------------------------ */
+@media (max-width: 900px) {
+  :root[data-ui-skin="next"] .header_top-status_bar::before {
+    display: none;
+  }
+
+  .header_top-status_info {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-areas:
+      "ups ups icons icons"
+      "status battery load power";
+    align-items: center;
+    gap: 0.45rem 0.5rem !important;
+  }
+
+  .header_top-status_info > * {
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+  }
+
+  .header_top-ups_info {
+    grid-area: ups;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .header_top-ups_info .header_target_selector_button {
+    max-width: 100%;
+    min-height: 36px;
+    padding: 0 !important;
+    font-size: 1rem;
+  }
+
+  .header_target_selector_button span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .header_top-serial {
+    display: none;
+  }
+
+  .header_top-status_info h3 {
+    grid-area: status;
+  }
+
+  .header_top-battery { grid-area: battery; }
+  .header_top-load { grid-area: load; }
+  .header_top-power { grid-area: power; }
+
+  .header_top-status_info h3,
+  .header_top-battery,
+  .header_top-load,
+  .header_top-power {
+    display: flex !important;
+    justify-content: center;
+    align-items: center;
+    gap: 0.3rem !important;
+    min-height: 34px;
+    padding: 0 0.25rem !important;
+    font-size: 0.82rem !important;
+    white-space: nowrap;
+    border-radius: 9px;
+    background: var(--bg-primary);
+  }
+
+  :root[data-ui-skin="next"] .header_top-status_info h3,
+  :root[data-ui-skin="next"] .header_top-battery,
+  :root[data-ui-skin="next"] .header_top-load,
+  :root[data-ui-skin="next"] .header_top-power {
+    background: var(--nx-panel);
+  }
+
+  .header_top-status_info h3 span,
+  .header_top-battery span,
+  .header_top-load span,
+  .header_top-power span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .header_top-clock,
+  .header_top-system_stats {
+    display: none !important;
+  }
+
+  .header_top-icons {
+    grid-area: icons;
+    display: flex !important;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.15rem !important;
+  }
+
+  .header_top-icons a,
+  .header_top-icons button {
+    min-width: 40px;
+    min-height: 40px;
+    justify-content: center;
+    align-items: center;
+    display: inline-flex;
+  }
+
+  .header_target_selector_menu {
+    position: absolute;
+    top: calc(100% + 0.4rem);
+    left: 0;
+    width: min(360px, calc(100vw - 1.5rem)) !important;
+    z-index: 1200;
+  }
+
+  .page_header,
+  :root[data-ui-skin="next"] .page_header {
+    min-height: 0 !important;
+    padding: 1.1rem 1.15rem !important;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Phones                                                             */
+/* ------------------------------------------------------------------ */
+@media (max-width: 600px) {
+  .header_top-status_info h3,
+  .header_top-battery,
+  .header_top-load,
+  .header_top-power {
+    font-size: 0.78rem !important;
+  }
+
+  .header_top-status_info i {
+    font-size: 0.95em;
+  }
+
+  .stats_grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 0.6rem !important;
+  }
+
+  .stat_card,
+  :root[data-ui-skin="next"] #root .stat_card {
+    min-height: 0 !important;
+    padding: 0.8rem !important;
+    flex-direction: column;
+    gap: 0.4rem !important;
+  }
+
+  .stat_card .stat-icon {
+    width: 32px;
+    min-width: 32px;
+    height: 32px;
+    margin-top: 0;
+  }
+
+  .stat_card .stat-header {
+    align-items: flex-start !important;
+    text-align: left !important;
+  }
+
+  .stat_card .stat-label {
+    font-size: 0.72rem !important;
+  }
+
+  .stat_card .stat-value {
+    font-size: 1.35rem !important;
+    line-height: 1.15;
+  }
+
+  .stat_card .stat-content {
+    text-align: left;
+  }
+
+  .charts_grid,
+  .bottom_grid {
+    grid-template-columns: 1fr !important;
+    gap: 0.75rem !important;
+  }
+
+  .chart_card,
+  .combined_card,
+  :root[data-ui-skin="next"] #root .chart_card,
+  :root[data-ui-skin="next"] #root .combined_card {
+    padding: 0.85rem !important;
+  }
+
+  .chart_container,
+  .main_dashboard_page .performance-chart-card .chart_container {
+    height: 260px !important;
+    min-height: 220px !important;
+  }
+
+  .chart_container--lg {
+    height: 300px !important;
+  }
+
+  .chart_header h2 {
+    font-size: 1rem !important;
+  }
+
+  .page_title h1,
+  :root[data-ui-skin="next"] .page_title h1,
+  :root[data-ui-skin="next"][data-theme="dark"] .page_title h1 {
+    font-size: 1.55rem !important;
+  }
+
+  .page_header p,
+  :root[data-ui-skin="next"] .page_header p {
+    font-size: 0.88rem;
+  }
+
+  .main-content,
+  :root[data-ui-skin="next"] .main-content {
+    padding-left: 0.6rem !important;
+    padding-right: 0.6rem !important;
+  }
+
+  /* Forms: one column, full-width controls, 16px text so iOS does not zoom. */
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+
+  .form-row,
+  .form-grid,
+  .settings-grid,
+  .options-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .appearance-popover {
+    top: auto !important;
+    bottom: calc(var(--mobile-tabbar-height) + var(--safe-bottom) + 0.75rem);
+  }
+}
+
+@media (max-width: 600px) {
+  .page_header,
+  .events_header,
+  :root[data-ui-skin="next"] .page_header,
+  :root[data-ui-skin="next"] .events_header {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 0.75rem !important;
+  }
+
+  .page_header .page_actions,
+  .page_header > div:last-child:not(:first-child) {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .page_title,
+  .page_header h1 {
+    min-width: 0;
+    word-break: normal;
+  }
+}
+
+@media (max-width: 380px) {
+  .header_top-status_info h3 span {
+    max-width: 9ch;
+  }
+}

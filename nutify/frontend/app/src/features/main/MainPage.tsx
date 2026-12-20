@@ -13,7 +13,7 @@ import { useCacheWebSocketManager } from '../../lib/realtime/cacheWebSocketManag
 import { useAppStore } from '../../store/appStore'
 import { PageHeader } from '../../components/PageHeader'
 import { loadMainPanelData } from './mainPanelData'
-import { MainRealtimeChart } from './MainRealtimeChart'
+import { CHART_WINDOW_OPTIONS, MainRealtimeChart } from './MainRealtimeChart'
 import {
   asRecord,
   convertUtcTimeToLocal,
@@ -56,7 +56,27 @@ export function MainPage() {
   }, [activeTargetId, targets, variableConfig?.polling_interval])
 
   const [latestSnapshot, setLatestSnapshot] = useState<Record<string, unknown>>({})
+  const [latestAt, setLatestAt] = useState(0)
   const latestRealtimeAtRef = useRef(0)
+  const [chartWindowMs, setChartWindowMs] = useState<number>(() => {
+    try {
+      const stored = Number(window.localStorage.getItem('nutify.main.chartWindowMs'))
+      if (CHART_WINDOW_OPTIONS.some((option) => option.ms === stored)) {
+        return stored
+      }
+    } catch {
+      // Storage unavailable: use default.
+    }
+    return 5 * 60_000
+  })
+  const selectChartWindow = useCallback((ms: number) => {
+    setChartWindowMs(ms)
+    try {
+      window.localStorage.setItem('nutify.main.chartWindowMs', String(ms))
+    } catch {
+      // Ignore persistence failures.
+    }
+  }, [])
   const { data: snapshot } = useQuery({
     queryKey: ['main', 'snapshot', activeTargetId],
     queryFn: () => getAllUpsData(activeTargetId),
@@ -71,6 +91,7 @@ export function MainPage() {
 
   useEffect(() => {
     setLatestSnapshot({})
+    setLatestAt(0)
     latestRealtimeAtRef.current = 0
   }, [activeTargetId])
 
@@ -82,11 +103,14 @@ export function MainPage() {
       return
     }
     setLatestSnapshot(asRecord(snapshot))
+    setLatestAt(Date.now())
   }, [snapshot])
 
   const onRealtimeSnapshot = useCallback((payload: Record<string, unknown>) => {
-    latestRealtimeAtRef.current = Date.now()
+    const receivedAt = Date.now()
+    latestRealtimeAtRef.current = receivedAt
     setLatestSnapshot(asRecord(payload))
+    setLatestAt(receivedAt)
   }, [])
 
   useCacheWebSocketManager({
@@ -173,14 +197,30 @@ export function MainPage() {
 
       <div className="charts_grid">
         <article className="chart_card performance-chart-card">
-          <div className="chart_header">
+          <div className="chart_header chart_header--with-controls">
             <h2>System Performance</h2>
+            <div className="chart-window-picker" role="group" aria-label="Chart time window">
+              {CHART_WINDOW_OPTIONS.map((option) => (
+                <button
+                  key={option.ms}
+                  type="button"
+                  className={option.ms === chartWindowMs ? 'active' : ''}
+                  aria-pressed={option.ms === chartWindowMs}
+                  onClick={() => selectChartWindow(option.ms)}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
           </div>
           <div className="chart_container" id="performanceChart">
             <MainRealtimeChart
-              key={String(activeTargetId ?? 'single')}
-              latestData={asRecord(latestSnapshot)}
+              key={`${String(activeTargetId ?? 'single')}:${chartWindowMs}`}
+              latestData={latestSnapshot}
+              latestAt={latestAt}
               pollingIntervalMs={dataPollingIntervalMs}
+              targetId={activeTargetId}
+              windowMs={chartWindowMs}
             />
           </div>
         </article>

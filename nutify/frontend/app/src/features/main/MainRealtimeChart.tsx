@@ -15,20 +15,12 @@ import {
   resolveRealtimeRefreshMs,
 } from '../../lib/charts/realtimePerformance'
 import { applyChartJsTheme, resolveChartTheme, watchChartTheme } from '../../lib/charts/theme'
-import {
-  BUFFER_SIZE,
-  FALLBACK_LOAD,
-  MAX_POINTS,
-  calculateSmoothedValue,
-  clamp,
-  generateSyntheticSeries,
-  getLastKnownPowerValue,
-  toNumber,
-} from './mainPageSupport'
+import { getMainHistory } from '../../lib/api/ups'
+import { clamp, toNumber } from './mainPageSupport'
 
 type ChartPoint = {
   x: number
-  y: number
+  y: number | null
 }
 
 type ChartDataset = {
@@ -157,32 +149,51 @@ function ensureChartJsLoaded(): Promise<void> {
   return chartLoaderPromise
 }
 
+export const CHART_WINDOW_OPTIONS = [
+  { label: '1m', ms: 60_000 },
+  { label: '5m', ms: 5 * 60_000 },
+  { label: '15m', ms: 15 * 60_000 },
+  { label: '1h', ms: 60 * 60_000 },
+] as const
+
 type MainRealtimeChartProps = {
   latestData: Record<string, unknown>
+  /** Epoch ms of the most recent real snapshot (0 when none has arrived yet). */
+  latestAt: number
   pollingIntervalMs: number
+  targetId: number | null
+  windowMs: number
 }
 
-function getBaseValues(latestData: Record<string, unknown>): { power: number; load: number } {
-  const latestPower = toNumber(latestData.ups_realpower)
-  const latestLoad = toNumber(latestData.ups_load)
-
-  const power = latestPower !== null ? Math.max(latestPower, 1) : getLastKnownPowerValue()
-  const load = clamp(latestLoad !== null ? latestLoad : FALLBACK_LOAD, 0, 100)
-
-  return { power, load }
+function readPower(payload: Record<string, unknown>): number | null {
+  const value = toNumber(payload.ups_realpower ?? payload.ups_power)
+  return value !== null && value >= 0 ? value : null
 }
 
-export function MainRealtimeChart({ latestData, pollingIntervalMs }: MainRealtimeChartProps) {
+function readLoad(payload: Record<string, unknown>): number | null {
+  const value = toNumber(payload.ups_load)
+  return value !== null ? clamp(value, 0, 100) : null
+}
+
+/**
+ * Live power/load chart.
+ *
+ * Only ever plots real readings: the window is seeded from stored history for
+ * the selected UPS, then extended with each new realtime snapshot. When data
+ * stops arriving the line breaks instead of being filled with invented values.
+ */
+export function MainRealtimeChart({ latestData, latestAt, pollingIntervalMs, targetId, windowMs }: MainRealtimeChartProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
-  const chartRef = useRef<{ destroy: () => void } | null>(null)
+  const chartRef = useRef<{ destroy: () => void; update?: (mode?: string) => void } | null>(null)
   const latestDataRef = useRef<Record<string, unknown>>(latestData)
-  const smoothingBufferRef = useRef<ChartPoint[]>([])
-  const fallbackPowerRef = useRef<number>(getLastKnownPowerValue())
-  const fallbackLoadRef = useRef<number>(FALLBACK_LOAD)
+  const latestAtRef = useRef<number>(latestAt)
+  const lastPushedAtRef = useRef<number>(0)
+  const gapMarkedRef = useRef<boolean>(false)
 
   useEffect(() => {
     latestDataRef.current = latestData
-  }, [latestData])
+    latestAtRef.current = latestAt
+  }, [latestData, latestAt])
 
   useEffect(() => {
     let disposed = false
@@ -203,10 +214,26 @@ export function MainRealtimeChart({ latestData, pollingIntervalMs }: MainRealtim
         }
       }
 
-      if (!loaded) {
+      if (!loaded || disposed || !canvasRef.current || !window.Chart) {
         return
       }
-      if (disposed || !canvasRef.current || !window.Chart) {
+
+      // Seed with stored history (minute averages) for this UPS only.
+      const now = Date.now()
+      let seedPower: ChartPoint[] = []
+      let seedLoad: ChartPoint[] = []
+      if (windowMs > 60_000) {
+        try {
+          const rows = Math.min(240, Math.ceil(windowMs / 60_000) + 2)
+          const history = await getMainHistory(targetId, rows)
+          const cutoff = now - windowMs
+          seedPower = history.realPower.filter((p) => p.timestamp >= cutoff).map((p) => ({ x: p.timestamp, y: p.value }))
+          seedLoad = history.systemLoad.filter((p) => p.timestamp >= cutoff).map((p) => ({ x: p.timestamp, y: clamp(p.value, 0, 100) }))
+        } catch {
+          // History is optional; the chart fills from live data.
+        }
+      }
+      if (disposed || !canvasRef.current) {
         return
       }
 
@@ -215,19 +242,13 @@ export function MainRealtimeChart({ latestData, pollingIntervalMs }: MainRealtim
         return
       }
 
-      const now = Date.now()
       const refreshMs = resolveRealtimeRefreshMs(pollingIntervalMs)
-      const baseValues = getBaseValues(latestDataRef.current)
-      const synthetic = generateSyntheticSeries(now, baseValues.power, baseValues.load)
-      const syntheticPowerData = synthetic.realPower.map((point) => ({ x: point.timestamp, y: point.value }))
-      const syntheticLoadData = synthetic.systemLoad.map((point) => ({ x: point.timestamp, y: point.value }))
-
-      smoothingBufferRef.current = syntheticPowerData.slice(-BUFFER_SIZE)
-      fallbackPowerRef.current = baseValues.power
-      fallbackLoadRef.current = baseValues.load
+      const staleAfterMs = Math.max(15_000, pollingIntervalMs * 4)
+      lastPushedAtRef.current = 0
+      gapMarkedRef.current = false
 
       const powerGradient = context.createLinearGradient(0, 0, 0, 300)
-      powerGradient.addColorStop(0, 'rgba(0, 200, 83, 0.3)')
+      powerGradient.addColorStop(0, 'rgba(0, 200, 83, 0.28)')
       powerGradient.addColorStop(1, 'rgba(0, 200, 83, 0.0)')
       const theme = resolveChartTheme()
 
@@ -235,56 +256,22 @@ export function MainRealtimeChart({ latestData, pollingIntervalMs }: MainRealtim
         if (!chart?.data?.datasets) {
           return
         }
+        const sampleAt = latestAtRef.current
+        const nowMs = Date.now()
 
-        const timestamp = Date.now()
-        const payload = latestDataRef.current
-        const powerValueRaw = toNumber(payload.ups_realpower)
-        const loadValueRaw = toNumber(payload.ups_load)
-
-        const pollingSeconds = Number.isFinite(Number(pollingIntervalMs))
-          ? Math.max(1, Number(pollingIntervalMs) / 1000)
-          : 1
-        const fallbackPowerNoise = Math.min(6, Math.max(1.5, pollingSeconds))
-        const fallbackLoadNoise = Math.min(4, Math.max(1, pollingSeconds / 2))
-
-        const powerValue =
-          powerValueRaw !== null
-            ? Math.max(powerValueRaw, 1)
-            : Math.max(fallbackPowerRef.current + (Math.random() * (fallbackPowerNoise * 2) - fallbackPowerNoise), 1)
-        fallbackPowerRef.current = powerValue
-
-        if (powerValue > 0) {
-          const clampedPower = powerValue
-          smoothingBufferRef.current.push({ x: timestamp, y: clampedPower })
-          if (smoothingBufferRef.current.length > BUFFER_SIZE) {
-            smoothingBufferRef.current = smoothingBufferRef.current.slice(
-              smoothingBufferRef.current.length - BUFFER_SIZE,
-            )
-          }
-
-          const smoothedPower = calculateSmoothedValue(
-            smoothingBufferRef.current.map((point) => ({
-              timestamp: point.x,
-              value: point.y,
-            })),
-          )
-          window.localStorage.setItem('lastPowerValue', String(clampedPower))
-          chart.data.datasets[0].data.push({ x: timestamp, y: smoothedPower })
+        if (sampleAt > 0 && sampleAt !== lastPushedAtRef.current) {
+          const payload = latestDataRef.current
+          const x = Math.min(sampleAt, nowMs)
+          chart.data.datasets[0].data.push({ x, y: readPower(payload) })
+          chart.data.datasets[1].data.push({ x, y: readLoad(payload) })
+          lastPushedAtRef.current = sampleAt
+          gapMarkedRef.current = false
+        } else if (sampleAt > 0 && !gapMarkedRef.current && nowMs - sampleAt > staleAfterMs) {
+          // No fresh data: break the line rather than drawing a flat lie.
+          chart.data.datasets[0].data.push({ x: nowMs, y: null })
+          chart.data.datasets[1].data.push({ x: nowMs, y: null })
+          gapMarkedRef.current = true
         }
-
-        const loadValue =
-          loadValueRaw !== null
-            ? clamp(loadValueRaw, 0, 100)
-            : clamp(fallbackLoadRef.current + (Math.random() * (fallbackLoadNoise * 2) - fallbackLoadNoise), 0, 100)
-        fallbackLoadRef.current = loadValue
-        chart.data.datasets[1].data.push({ x: timestamp, y: loadValue })
-
-        chart.data.datasets.forEach((dataset) => {
-          if (dataset.data.length > MAX_POINTS) {
-            dataset.data.shift()
-          }
-        })
-
       }
 
       const chart = new window.Chart(context, {
@@ -293,24 +280,30 @@ export function MainRealtimeChart({ latestData, pollingIntervalMs }: MainRealtim
           datasets: [
             {
               label: 'Real Power',
+              yAxisID: 'y',
               backgroundColor: powerGradient,
               borderColor: '#00c853',
-              borderWidth: 2.5,
-              data: syntheticPowerData,
+              borderWidth: 2.25,
+              data: seedPower,
               pointRadius: 0,
-              tension: 0.4,
+              pointHitRadius: 8,
+              tension: 0.3,
               fill: true,
+              spanGaps: false,
               cubicInterpolationMode: 'monotone',
             },
             {
               label: 'System Load',
-              backgroundColor: 'rgba(255, 105, 180, 0.2)',
+              yAxisID: 'yLoad',
+              backgroundColor: 'rgba(255, 105, 180, 0.15)',
               borderColor: '#FF69B4',
               borderWidth: 2,
-              data: syntheticLoadData,
+              data: seedLoad,
               pointRadius: 0,
-              tension: 0.4,
+              pointHitRadius: 8,
+              tension: 0.3,
               fill: false,
+              spanGaps: false,
               cubicInterpolationMode: 'monotone',
             },
           ],
@@ -326,7 +319,8 @@ export function MainRealtimeChart({ latestData, pollingIntervalMs }: MainRealtim
               position: 'top',
               labels: {
                 color: theme.textColor,
-                padding: 15,
+                padding: 12,
+                boxWidth: 14,
               },
             },
             tooltip: {
@@ -334,15 +328,13 @@ export function MainRealtimeChart({ latestData, pollingIntervalMs }: MainRealtim
               titleColor: theme.tooltipTextColor,
               bodyColor: theme.tooltipTextColor,
               callbacks: {
-                label: (tooltipItem: { dataset: { label?: string }; parsed: { y: number } }) => {
+                label: (tooltipItem: { dataset: { label?: string }; parsed: { y: number | null } }) => {
                   const label = tooltipItem.dataset.label ?? ''
-                  if (label === 'Real Power') {
-                    return `${label}: ${tooltipItem.parsed.y.toFixed(1)} W`
+                  const y = tooltipItem.parsed.y
+                  if (y === null || y === undefined) {
+                    return `${label}: no data`
                   }
-                  if (label === 'System Load') {
-                    return `${label}: ${tooltipItem.parsed.y.toFixed(1)} %`
-                  }
-                  return `${label}: ${tooltipItem.parsed.y.toFixed(1)}`
+                  return label === 'System Load' ? `${label}: ${y.toFixed(1)} %` : `${label}: ${y.toFixed(1)} W`
                 },
               },
             },
@@ -351,58 +343,53 @@ export function MainRealtimeChart({ latestData, pollingIntervalMs }: MainRealtim
             x: {
               type: 'realtime',
               realtime: {
-                duration: 60_000,
+                duration: windowMs,
                 refresh: refreshMs,
                 delay: resolveRealtimeDelayMs(refreshMs),
                 frameRate: REALTIME_FRAME_RATE,
                 pause: pauseRealtimeWhenHidden,
-                ttl: 60_000,
+                ttl: windowMs + 60_000,
                 onRefresh,
               },
               time: {
-                unit: 'second',
                 displayFormats: {
                   second: 'HH:mm:ss',
-                  minute: 'HH:mm:ss',
-                  hour: 'HH:mm:ss',
+                  minute: 'HH:mm',
+                  hour: 'HH:mm',
                 },
                 tooltipFormat: 'HH:mm:ss',
               },
               grid: { display: false, color: theme.gridColor },
-              ticks: { maxRotation: 0, autoSkip: true, autoSkipPadding: 20, color: theme.mutedTextColor },
+              ticks: { maxRotation: 0, autoSkip: true, autoSkipPadding: 24, color: theme.mutedTextColor },
             },
             y: {
+              position: 'left',
+              beginAtZero: true,
+              suggestedMax: 50,
+              grace: '15%',
+              grid: { display: true, color: theme.gridColor },
+              ticks: { color: '#00c853', maxTicksLimit: 6 },
+              title: { display: true, text: 'Power (W)', color: theme.textColor },
+            },
+            yLoad: {
+              position: 'right',
               min: 0,
-              max: (ctx: { chart: { data: { datasets: Array<{ data: ChartPoint[] }> } } }) => {
-                const data = ctx.chart.data.datasets[0]?.data ?? []
-                if (data.length === 0) {
-                  return 100
-                }
-                const max = Math.max(...data.map((point) => point.y))
-                return Math.max(100, Math.ceil(max * 1.2))
-              },
-              grid: { display: false, color: theme.gridColor },
-              ticks: {
-                stepSize: 20,
-                color: '#00c853',
-              },
-              title: {
-                display: true,
-                text: 'Power (W)',
-                color: theme.textColor,
-              },
+              max: 100,
+              grid: { display: false, drawOnChartArea: false },
+              ticks: { color: '#FF69B4', maxTicksLimit: 6, callback: (value: number) => `${value}%` },
+              title: { display: true, text: 'Load (%)', color: theme.textColor },
             },
           },
           interaction: {
             intersect: false,
-            mode: 'nearest',
+            mode: 'index',
           },
         },
       })
 
       chartRef.current = chart
-      applyChartJsTheme(chart, { preserveTickColors: ['y'] })
-      unwatchTheme = watchChartTheme(() => applyChartJsTheme(chart, { preserveTickColors: ['y'] }))
+      applyChartJsTheme(chart, { preserveTickColors: ['y', 'yLoad'] })
+      unwatchTheme = watchChartTheme(() => applyChartJsTheme(chart, { preserveTickColors: ['y', 'yLoad'] }))
     }
 
     void mountChart()
@@ -413,9 +400,8 @@ export function MainRealtimeChart({ latestData, pollingIntervalMs }: MainRealtim
       const chart = chartRef.current
       chartRef.current = null
       destroyChartSafely(chart, 'MainRealtimeChart')
-      smoothingBufferRef.current = []
     }
-  }, [pollingIntervalMs])
+  }, [pollingIntervalMs, targetId, windowMs])
 
   return <canvas ref={canvasRef} />
 }

@@ -1,0 +1,13 @@
+{
+  "name": "Nutify",
+  "short_name": "Nutify",
+  "description": "UPS monitoring dashboard",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#07111b",
+  "theme_color": "#0f1a27",
+  "icons": [
+    { "src": "/Nutify-Logo.png", "sizes": "any", "type": "image/png", "purpose": "any" }
+  ]
+}

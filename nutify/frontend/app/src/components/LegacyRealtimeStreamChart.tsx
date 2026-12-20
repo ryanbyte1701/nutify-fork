@@ -18,7 +18,7 @@ import { applyChartJsTheme, resolveChartTheme, watchChartTheme } from '../lib/ch
 
 type ChartPoint = {
   x: number
-  y: number
+  y: number | null
 }
 
 type ChartDataset = {
@@ -182,46 +182,6 @@ function ensureChartJsLoaded(): Promise<void> {
   return chartLoaderPromise
 }
 
-function buildInitialSeriesData(
-  now: number,
-  durationMs: number,
-  stepMs: number,
-  latestData: Record<string, unknown>,
-  series: RealtimeSeriesConfig[],
-): ChartPoint[][] {
-  const totalPoints = Math.max(1, Math.floor(durationMs / stepMs))
-  return series.map((config) => {
-    const initialValue = config.value(latestData)
-    if (initialValue === null) {
-      return []
-    }
-    const safeBase = Number(initialValue)
-    const waveAmplitude = Math.max(Math.abs(safeBase) * 0.04, 0.5)
-    const driftAmplitude = Math.max(Math.abs(safeBase) * 0.03, 0.3)
-    const rows: ChartPoint[] = []
-    for (let index = totalPoints; index > 0; index -= 1) {
-      const wave = Math.sin(index / 8) * waveAmplitude
-      const drift = Math.cos(index / 5) * driftAmplitude
-      const syntheticValue = safeBase + wave + drift
-      rows.push({
-        x: now - index * stepMs,
-        y: safeBase >= 0 ? Math.max(0, syntheticValue) : syntheticValue,
-      })
-    }
-    return rows
-  })
-}
-
-function calculateSmoothedValue(points: ChartPoint[]): number {
-  if (points.length === 0) {
-    return 0
-  }
-  const weights = points.map((_, index) => Math.pow(1.2, index))
-  const weightSum = weights.reduce((sum, value) => sum + value, 0)
-  const weightedTotal = points.reduce((sum, point, index) => sum + point.y * weights[index], 0)
-  return weightedTotal / weightSum
-}
-
 function axisLabelFormatter(
   axis: RealtimeAxisConfig,
 ): (value: number | string) => string {
@@ -259,7 +219,6 @@ export function LegacyRealtimeStreamChart({
   const latestDataRef = useRef<Record<string, unknown>>(latestData)
   const seriesRef = useRef<RealtimeSeriesConfig[]>(series)
   const lastValuesRef = useRef<Record<string, number | null>>({})
-  const seriesBuffersRef = useRef<Record<string, ChartPoint[]>>({})
 
   useEffect(() => {
     latestDataRef.current = latestData
@@ -301,25 +260,11 @@ export function LegacyRealtimeStreamChart({
         return
       }
 
-      const now = Date.now()
-      const stepMs = Math.max(200, refreshMs)
-      const initialSeriesData = buildInitialSeriesData(
-        now,
-        durationMs,
-        stepMs,
-        latestDataRef.current,
-        seriesRef.current,
-      )
-
-      seriesRef.current.forEach((config, index) => {
-        const initialPoint = initialSeriesData[index].at(-1)
-        lastValuesRef.current[config.key] = initialPoint ? initialPoint.y : null
-        seriesBuffersRef.current[config.key] = initialSeriesData[index].slice(-15)
-      })
-
-      const datasets = seriesRef.current.map((config, index) => ({
+      // Start empty and plot only real readings (no synthetic back-fill).
+      const datasets = seriesRef.current.map((config) => ({
         label: config.name,
-        data: initialSeriesData[index],
+        data: [] as ChartPoint[],
+        spanGaps: false,
         borderColor: config.color,
         backgroundColor: config.fillColor ?? `${config.color}22`,
         borderWidth: config.lineWidth ?? 2,
@@ -367,26 +312,15 @@ export function LegacyRealtimeStreamChart({
           }
 
           const nextValue = config.value(payload)
-          const fallback = lastValuesRef.current[config.key]
-          const value = nextValue !== null ? nextValue : fallback
-          if (value === null || !Number.isFinite(value)) {
+          // Missing reading: record a gap instead of repeating the last value.
+          const value = nextValue !== null && Number.isFinite(nextValue) ? nextValue : null
+          if (value === null && lastValuesRef.current[config.key] === null) {
             return
           }
-
           lastValuesRef.current[config.key] = value
-          const buffer = seriesBuffersRef.current[config.key] ?? []
-          buffer.push({
-            x: timestamp,
-            y: value,
-          })
-          if (buffer.length > 15) {
-            buffer.splice(0, buffer.length - 15)
-          }
-          seriesBuffersRef.current[config.key] = buffer
-          const smoothedValue = calculateSmoothedValue(buffer)
           dataset.data.push({
             x: timestamp,
-            y: smoothedValue,
+            y: value,
           })
 
           while (dataset.data.length > maxPoints) {
@@ -478,7 +412,6 @@ export function LegacyRealtimeStreamChart({
       chartRef.current = null
       destroyChartSafely(chart, 'LegacyRealtimeStreamChart')
       lastValuesRef.current = {}
-      seriesBuffersRef.current = {}
     }
   }, [axes, durationMs, maxPoints, refreshMs, series])
 

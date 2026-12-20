@@ -18,7 +18,7 @@ import { applyChartJsTheme, resolveChartTheme, watchChartTheme } from '../../lib
 
 type ChartPoint = {
   x: number
-  y: number
+  y: number | null
 }
 
 type ChartDataset = {
@@ -68,7 +68,6 @@ const SCRIPT_PATHS = [
 
 const DURATION_MS = 60_000
 const MAX_POINTS = 220
-const BUFFER_SIZE = 15
 const DEFAULT_POWER = 1
 const DEFAULT_LOAD = 0
 let chartLoaderPromise: Promise<void> | null = null
@@ -179,43 +178,6 @@ function ensureChartJsLoaded(): Promise<void> {
   return chartLoaderPromise
 }
 
-function calculateSmoothedValue(dataBuffer: ChartPoint[]): number {
-  if (dataBuffer.length === 0) {
-    return 0
-  }
-
-  const weights: number[] = []
-  for (let index = 0; index < dataBuffer.length; index += 1) {
-    weights.push(Math.pow(1.2, index))
-  }
-
-  const weightSum = weights.reduce((acc, value) => acc + value, 0)
-  let smoothedValue = 0
-
-  for (let index = 0; index < dataBuffer.length; index += 1) {
-    smoothedValue += dataBuffer[index].y * weights[index]
-  }
-
-  return smoothedValue / weightSum
-}
-
-function generateSyntheticSeries(now: number, baseCost: number): ChartPoint[] {
-  const points: ChartPoint[] = []
-  const stepMs = 1_000
-  const totalPoints = Math.floor(DURATION_MS / stepMs)
-  const safeBase = Math.max(0.000001, baseCost)
-
-  for (let index = totalPoints; index > 0; index -= 1) {
-    const timestamp = now - index * stepMs
-    const wave = Math.sin(index / 8) * (safeBase * 0.04)
-    const drift = Math.cos(index / 5) * (safeBase * 0.03)
-    const value = Math.max(0, safeBase + wave + drift)
-    points.push({ x: timestamp, y: value })
-  }
-
-  return points
-}
-
 function extractPowerAndLoad(payload: Record<string, unknown>): { power: number; load: number } {
   const directPower =
     toNumber(payload.ups_realpower) ??
@@ -240,7 +202,6 @@ export function EnergyRealtimeCostChart({
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const chartRef = useRef<{ destroy: () => void } | null>(null)
   const latestDataRef = useRef<Record<string, unknown>>(latestData)
-  const smoothingBufferRef = useRef<ChartPoint[]>([])
   const fallbackPowerRef = useRef<number>(DEFAULT_POWER)
   const fallbackLoadRef = useRef<number>(DEFAULT_LOAD)
   const priceRef = useRef<number>(pricePerKwh)
@@ -296,9 +257,8 @@ export function EnergyRealtimeCostChart({
       fallbackPowerRef.current = base.power
       fallbackLoadRef.current = base.load
 
-      const baseCost = (base.power / 1000) * Math.max(priceRef.current, 0)
-      const initialData = generateSyntheticSeries(Date.now(), baseCost)
-      smoothingBufferRef.current = initialData.slice(-BUFFER_SIZE)
+      // Plot only real readings; the window fills from live data.
+      const initialData: ChartPoint[] = []
 
       const costGradient = context.createLinearGradient(0, 0, 0, 400)
       costGradient.addColorStop(0, 'rgba(0, 200, 83, 0.30)')
@@ -315,37 +275,25 @@ export function EnergyRealtimeCostChart({
         const payload = latestDataRef.current
         const direct = extractPowerAndLoad(payload)
 
-        const pollingSeconds = Number.isFinite(Number(pollingIntervalMs))
-          ? Math.max(1, Number(pollingIntervalMs) / 1000)
-          : 1
-        const powerNoise = Math.min(8, Math.max(1.5, pollingSeconds))
-        const loadNoise = Math.min(4, Math.max(1, pollingSeconds / 2))
-
         const hasRealtimePower =
           toNumber(payload.ups_realpower) !== null || toNumber(payload.ups_power) !== null || toNumber(payload.power) !== null
         const hasRealtimeLoad = toNumber(payload.ups_load) !== null
 
-        const powerWatts = hasRealtimePower
-          ? direct.power
-          : Math.max(DEFAULT_POWER, fallbackPowerRef.current + (Math.random() * (powerNoise * 2) - powerNoise))
-        const loadPercent = hasRealtimeLoad
-          ? direct.load
-          : clamp(fallbackLoadRef.current + (Math.random() * (loadNoise * 2) - loadNoise), 0, 100)
+        if (!hasRealtimePower) {
+          // No reading: leave a gap rather than inventing a value.
+          if (dataset.data.length && dataset.data[dataset.data.length - 1].y !== null) {
+            dataset.data.push({ x: now, y: null })
+          }
+          return
+        }
 
+        const powerWatts = direct.power
+        const loadPercent = hasRealtimeLoad ? direct.load : fallbackLoadRef.current
         fallbackPowerRef.current = powerWatts
         fallbackLoadRef.current = loadPercent
 
         const costValue = (powerWatts / 1000) * Math.max(priceRef.current, 0)
-
-        smoothingBufferRef.current.push({ x: now, y: costValue })
-        if (smoothingBufferRef.current.length > BUFFER_SIZE) {
-          smoothingBufferRef.current = smoothingBufferRef.current.slice(
-            smoothingBufferRef.current.length - BUFFER_SIZE,
-          )
-        }
-
-        const smoothedCost = calculateSmoothedValue(smoothingBufferRef.current)
-        dataset.data.push({ x: now, y: smoothedCost })
+        dataset.data.push({ x: now, y: costValue })
 
         if (dataset.data.length > MAX_POINTS) {
           dataset.data.shift()
@@ -440,7 +388,7 @@ export function EnergyRealtimeCostChart({
                 if (values.length === 0) {
                   return 0.05
                 }
-                const maxValue = Math.max(...values.map((point) => point.y))
+                const maxValue = Math.max(...values.map((point) => point.y ?? 0))
                 return Math.max(0.05, Math.ceil(maxValue * 1.5 * 100) / 100)
               },
               grid: {
@@ -477,7 +425,6 @@ export function EnergyRealtimeCostChart({
       const chart = chartRef.current
       chartRef.current = null
       destroyChartSafely(chart, 'EnergyRealtimeCostChart')
-      smoothingBufferRef.current = []
     }
   }, [pollingIntervalMs])
 

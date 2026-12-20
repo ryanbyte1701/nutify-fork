@@ -702,9 +702,10 @@ def test_email_config(config_data):
             to_email = from_email or username
         logger.debug(f"📧 To Email: {to_email}")
         
-        # Validate to_email format
-        if '@' not in to_email:
-            logger.error(f"❌ Invalid to_email format: {to_email}")
+        # Validate to_email format (also blocks msmtp option/header injection)
+        to_email = to_email.strip()
+        if not is_safe_mail_recipient(to_email):
+            logger.error(f"❌ Invalid to_email format: {to_email!r}")
             return False, f"Invalid email format for recipient: {to_email}"
         
         # Respect user's choice for provider
@@ -795,7 +796,8 @@ Content-Type: text/html; charset=utf-8
             logger.debug(f"📄 Email content:\n{email_content}")
 
         # Send the test email using msmtp
-        cmd = [MSMTP_PATH, '-C', config_file, to_email]
+        # '--' ends option parsing so a recipient can never be read as an msmtp flag.
+        cmd = [MSMTP_PATH, '-C', config_file, '--', to_email]
         logger.debug(f"🚀 Running msmtp command: {' '.join(cmd)}")
         
         with open(email_file, 'rb') as f:
@@ -1008,6 +1010,10 @@ def send_email(to_addr, subject, html_content, smtp_settings):
         recipient_list = [addr.strip() for addr in str(to_addr).split(",") if addr.strip()]
         if not recipient_list:
             return False, "No valid recipient email address provided"
+        unsafe_recipients = [addr for addr in recipient_list if not is_safe_mail_recipient(addr)]
+        if unsafe_recipients:
+            logger.error("Refusing to send email to unsafe recipient(s): %r", unsafe_recipients)
+            return False, "Invalid recipient email address"
             
         # Create a temporary file for the configuration
         temp_msmtp_config = None
@@ -1063,7 +1069,8 @@ def send_email(to_addr, subject, html_content, smtp_settings):
                 logger.debug(f"📄 Created temporary email file: {temp_email_file}")
             
             # Prepare the command
-            msmtp_cmd = [MSMTP_PATH, "-C", temp_msmtp_config, *recipient_list]
+            # '--' ends option parsing so a recipient can never be read as an msmtp flag.
+            msmtp_cmd = [MSMTP_PATH, "-C", temp_msmtp_config, "--", *recipient_list]
             logger.debug(f"🚀 Running msmtp command: {' '.join(msmtp_cmd)}")
             
             # Execute msmtp and capture output/error
@@ -2192,6 +2199,22 @@ def estimate_runtime_from_charge(charge_percent):
         logger.error(f"Error estimating runtime from charge: {str(e)}")
         return "N/A"
 
+def is_safe_mail_recipient(address):
+    """Return True if ``address`` can be passed to msmtp as a recipient argument.
+
+    email_validator accepts quoted/odd local parts such as
+    ``--passwordeval=cmd#@example.com``; msmtp would parse such a value as an
+    option (argument injection). Addresses starting with '-' or containing
+    whitespace/control characters (header injection) are rejected outright.
+    """
+    if not isinstance(address, str):
+        return False
+    value = address.strip()
+    if not value or value.startswith('-') or '@' not in value:
+        return False
+    return not any(ch.isspace() or ord(ch) < 32 or ord(ch) == 127 for ch in value)
+
+
 def validate_emails(emails):
     """
     Validate email addresses
@@ -2207,8 +2230,14 @@ def validate_emails(emails):
         
     valid_emails = []
     for email in emails:
+        if not is_safe_mail_recipient(email):
+            logger.warning("Rejected unsafe email recipient: %r", email)
+            continue
         try:
             valid = validate_email(email.strip())
+            if not is_safe_mail_recipient(valid.email):
+                logger.warning("Rejected unsafe email recipient: %r", email)
+                continue
             valid_emails.append(valid.email)
         except EmailNotValidError as e:
             logger.warning(f"Invalid email: {email} - {str(e)}")

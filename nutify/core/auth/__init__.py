@@ -432,16 +432,47 @@ def is_login_configured() -> bool:
         return True
 
     if not LoginAuth:
-        if logger:
-            logger.debug("🔐 LoginAuth model not initialized - login not configured")
-        return False
-    
+        # Setup mode never loads the ORM model. Ask the database directly so the
+        # setup endpoints do not reopen to everyone once accounts exist.
+        return login_accounts_exist()
+
     try:
-        return LoginAuth.is_login_configured()
+        if LoginAuth.is_login_configured():
+            return True
     except Exception as e:
         if logger:
             logger.debug(f"🔐 Error checking login configuration: {str(e)}")
-        return False
+    return login_accounts_exist()
+
+
+def login_accounts_exist() -> bool:
+    """True when the database already holds an active login.
+
+    Fails closed: any error other than "no database / no table yet" counts as
+    "accounts exist", so a transient DB problem cannot open first-run setup.
+    """
+    try:
+        import sqlite3
+        from core.settings import DB_URI
+
+        path = str(DB_URI or '')
+        if not path.startswith('sqlite:///'):
+            return True
+        path = path[len('sqlite:///'):]
+        if not os.path.exists(path):
+            return False
+        with sqlite3.connect(f'file:{path}?mode=ro', uri=True, timeout=5) as conn:
+            exists = conn.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='orm_login'"
+            ).fetchone()
+            if not exists:
+                return False
+            row = conn.execute('SELECT COUNT(*) FROM orm_login WHERE is_active = 1').fetchone()
+            return bool(row and int(row[0]) > 0)
+    except Exception as exc:
+        if logger:
+            logger.warning(f"🔐 Could not verify login accounts, treating login as configured: {exc}")
+        return True
 
 def setup_session_config(app):
     """

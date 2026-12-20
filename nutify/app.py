@@ -603,6 +603,24 @@ else:
         async_mode='eventlet',
         **socketio_server_options(),
     )
+
+    # Setup mode can be re-entered after setup (missing NUT file, wizard "back").
+    # If accounts already exist, load the login model so an admin can sign in;
+    # the API guard then keeps the setup endpoints admin-only.
+    try:
+        from core.auth import init_auth_module, login_accounts_exist
+
+        if login_accounts_exist():
+            app.config.setdefault('SQLALCHEMY_DATABASE_URI', DB_URI)
+            app.config.setdefault('SQLALCHEMY_TRACK_MODIFICATIONS', False)
+            if 'sqlalchemy' not in app.extensions:
+                db.init_app(app)
+            from core.db.orm.orm_ups_login import init_model as init_login_model
+
+            init_auth_module(init_login_model(db.Model, logger), logger)
+            logger.info("🔐 Existing accounts found: setup requires an administrator login")
+    except Exception as setup_auth_error:
+        logger.warning(f"⚠️ Could not load accounts in setup mode: {setup_auth_error}")
     
     # Add a route redirect with authentication check
     @app.route('/')

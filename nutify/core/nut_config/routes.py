@@ -2656,19 +2656,14 @@ def save_config():
                                     conn.execute(ins)
                                     logger.info(f"✅ Created admin user: {admin_username}")
                                 else:
-                                    # Update existing admin user
-                                    upd = login_auth.update().where(
-                                        login_auth.c.username == admin_username
-                                    ).values(
-                                        password_hash=password_hash,
-                                        is_active=True,
-                                        is_admin=True,  # Keep admin status
-                                        role='administrator',  # Admin role
-                                        last_login=None,
-                                        updated_at=current_timestamp
+                                    # Never change an existing account from the setup
+                                    # wizard: this endpoint can be reached while setup
+                                    # is open, and overwriting a password here would
+                                    # hand the account to whoever sent the request.
+                                    logger.warning(
+                                        f"⚠️ Setup did not change existing account '{admin_username}'; "
+                                        "use Settings > Users & Roles or nutify-reset-admin"
                                     )
-                                    conn.execute(upd)
-                                    logger.info(f"✅ Updated admin user: {admin_username}")
 
                                 # Commit the transaction
                                 trans.commit()

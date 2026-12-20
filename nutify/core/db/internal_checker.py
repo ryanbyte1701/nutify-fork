@@ -577,6 +577,7 @@ class ConnectionMonitor:
                     
                     http_msg = (
                         f"POST /internal/ws_event HTTP/1.1\r\n"
+                        f"X-Nutify-Token: {_ws_event_token()}\r\n"
                         f"Host: {SERVER_HOST}:{SERVER_PORT}\r\n"
                         f"Content-Type: application/json\r\n"
                         f"Content-Length: {len(msg_data)}\r\n"
@@ -777,6 +778,7 @@ class ConnectionMonitor:
                 
                 http_msg = (
                     f"POST /internal/ws_event HTTP/1.1\r\n"
+                        f"X-Nutify-Token: {_ws_event_token()}\r\n"
                     f"Host: {SERVER_HOST}:{SERVER_PORT}\r\n"
                     f"Content-Type: application/json\r\n"
                     f"Content-Length: {len(json_message)}\r\n"
@@ -894,6 +896,7 @@ class ConnectionMonitor:
                 sock.connect((SERVER_HOST, SERVER_PORT))
                 http_message = (
                     f"POST /internal/ws_event HTTP/1.1\r\n"
+                        f"X-Nutify-Token: {_ws_event_token()}\r\n"
                     f"Host: {SERVER_HOST}:{SERVER_PORT}\r\n"
                     f"Content-Type: application/json\r\n"
                     f"Content-Length: {len(json_message)}\r\n"
@@ -965,4 +968,14 @@ def get_ups_connection_status():
     Returns:
         dict: Status information
     """
-    return connection_monitor.get_status() 
+    return connection_monitor.get_status()
+
+
+def _ws_event_token():
+    """Callback token required by /internal/ws_event."""
+    try:
+        from core.events.callback_token import get_configured_event_api_token
+
+        return get_configured_event_api_token() or ''
+    except Exception:
+        return ''

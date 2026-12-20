@@ -341,25 +341,31 @@ def register_api_routes(app):
         to the frontend without directly accessing the WebSocket.
         """
         try:
+            # Only the TCP peer counts: X-Forwarded-For is client-controlled and
+            # used to let anyone on the network inject dashboard events.
             remote_ip = str(request.remote_addr or '').strip()
-            forwarded_ip = str(request.headers.get('X-Forwarded-For') or '').split(',', 1)[0].strip()
+            try:
+                trusted_local = ipaddress.ip_address(remote_ip.split('%', 1)[0]).is_loopback
+            except ValueError:
+                trusted_local = False
 
-            trusted_local = False
-            for candidate in (remote_ip, forwarded_ip):
-                if not candidate:
-                    continue
-                try:
-                    if ipaddress.ip_address(candidate).is_loopback:
-                        trusted_local = True
-                        break
-                except ValueError:
-                    continue
+            token_ok = False
+            try:
+                import hmac
+                from core.events.callback_token import get_configured_event_api_token
 
-            if not trusted_local:
+                expected = get_configured_event_api_token()
+                supplied = str(request.headers.get('X-Nutify-Token') or '')
+                token_ok = bool(expected) and hmac.compare_digest(supplied, expected)
+            except Exception:
+                token_ok = False
+
+            if not trusted_local or not token_ok:
                 current_app.logger.warning(
-                    "Rejected non-local /internal/ws_event request from remote_addr=%s forwarded_for=%s",
+                    "Rejected /internal/ws_event request from remote_addr=%s (local=%s, token=%s)",
                     remote_ip,
-                    forwarded_ip or '-',
+                    trusted_local,
+                    token_ok,
                 )
                 return jsonify({"success": False, "message": "Forbidden"}), 403
 

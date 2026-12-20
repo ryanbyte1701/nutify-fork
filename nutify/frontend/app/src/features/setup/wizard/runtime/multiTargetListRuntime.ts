@@ -56,11 +56,15 @@ export function registerMultiTargetListRuntime(ctx) {
           usbIdentityMeta = ` | usb: ${target.usb_vendorid || '?'}:${target.usb_productid || '?'}`
         }
       }
+      // Target fields are user/server supplied: escape every interpolated value.
+      const esc = ctx.actions.escapeHtml
+      const connectionMeta = `${target.ups_name}@${target.host}:${target.port} | connection: ${ctx.actions.getConnectionTypeLabel(target.connection_type)} | polling: ${target.polling_interval}s`
+      const statusMeta = `enabled: ${target.enabled ? 'yes' : 'no'} | primary: ${target.is_primary ? 'yes' : 'no'} | timezone: ${target.timezone || 'UTC'} | currency: ${target.currency || setupDefaults().currency}${target.ups_realpower_nominal ? ` | nominal: ${target.ups_realpower_nominal}W` : ''}${usbIdentityMeta}${target.location_enabled && target.location ? ` | location: ${target.location}` : ''}`
       wrapper.innerHTML = `
         <div>
-          <strong>${title}</strong>
-          <div class="multi-target-item-meta">${target.ups_name}@${target.host}:${target.port} | connection: ${ctx.actions.getConnectionTypeLabel(target.connection_type)} | polling: ${target.polling_interval}s</div>
-          <div class="multi-target-item-meta">enabled: ${target.enabled ? 'yes' : 'no'} | primary: ${target.is_primary ? 'yes' : 'no'} | timezone: ${target.timezone || 'UTC'} | currency: ${target.currency || setupDefaults().currency}${target.ups_realpower_nominal ? ` | nominal: ${target.ups_realpower_nominal}W` : ''}${usbIdentityMeta}${target.location_enabled && target.location ? ` | location: ${target.location}` : ''}</div>
+          <strong>${esc(title)}</strong>
+          <div class="multi-target-item-meta">${esc(connectionMeta)}</div>
+          <div class="multi-target-item-meta">${esc(statusMeta)}</div>
         </div>
         ${controlsHtml}
       `

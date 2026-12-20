@@ -101,7 +101,13 @@ export function registerPreviewEditorRuntime(ctx) {
   ctx.actions.createSummaryItem = function createSummaryItem(label, value) {
     const item = document.createElement('div')
     item.className = 'summary-item'
-    item.innerHTML = `<div class="summary-label">${label}</div><div class="summary-value">${value || 'N/A'}</div>`
+    const labelElement = document.createElement('div')
+    labelElement.className = 'summary-label'
+    labelElement.textContent = String(label ?? '')
+    const valueElement = document.createElement('div')
+    valueElement.className = 'summary-value'
+    valueElement.textContent = String(value || 'N/A')
+    item.append(labelElement, valueElement)
     return item
   }
 

@@ -182,7 +182,12 @@ function notify(message: string, type: NotificationType = 'info', duration?: num
   const notification = document.createElement('div')
   notification.className = `notification notification-${type}`
   notification.classList.add('notification-visible')
-  notification.innerHTML = `<i class="fas ${getIconClass(type)}"></i><span>${message}</span>`
+  // Messages often carry server error text: render as text, never as HTML.
+  const icon = document.createElement('i')
+  icon.className = `fas ${getIconClass(type)}`
+  const text = document.createElement('span')
+  text.textContent = String(message ?? '')
+  notification.append(icon, text)
 
   const container = getNotificationContainer()
   container.insertBefore(notification, container.firstChild)

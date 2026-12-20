@@ -21,11 +21,43 @@ from core.multi_nut.domain_proxy import (
     resolve_target_id,
 )
 
+from core.auth import require_admin
+
 # Import functions from energy module
 from .energy import (
     get_energy_data, get_energy_rate, calculate_cost_distribution,
     get_cost_trend_for_range, format_cost_series, calculate_energy_stats, format_realtime_data
 )
+from .rate_store import get_rate_rules, save_rate_rules
+from .rates import MAX_RULES, RateValidationError, day_timeline
+from .tou_energy import (
+    build_energy_cost_series_tou,
+    build_energy_detailed_series_tou,
+    build_energy_payload_tou,
+    get_rate_context,
+)
+
+
+def _rates_payload(target_id):
+    """Serialize the rate schedule and the active rate of a target."""
+    from core.multi_nut.domain_proxy import _currency_symbol
+
+    ctx = get_rate_context(target_id, current_app.CACHE_TIMEZONE)
+    now_utc = datetime.now(pytz.UTC)
+    today_local = now_utc.astimezone(ctx.tz).date()
+    return {
+        'success': True,
+        'target_id': target_id,
+        'rules': ctx.rules,
+        'flat_price': ctx.flat_price,
+        'currency': ctx.currency,
+        'currency_symbol': _currency_symbol(ctx.currency),
+        'timezone': str(getattr(ctx.tz, 'zone', None) or ctx.tz),
+        'current_rate': ctx.current_rate(now_utc),
+        'today_timeline': day_timeline(ctx.rules, today_local, ctx.tz, ctx.flat_price),
+        'max_rules': MAX_RULES,
+    }
+
 
 def register_api_routes(app):
     """Register all API routes for the energy section"""
@@ -40,6 +72,20 @@ def register_api_routes(app):
                 to_time = request.args.get('to_time')
                 selected_date = request.args.get('selected_date')
                 selected_day = request.args.get('selected_day')
+
+                rate_ctx = get_rate_context(target_id, current_app.CACHE_TIMEZONE)
+                if rate_ctx.has_schedule:
+                    data = build_energy_payload_tou(
+                        rate_ctx,
+                        current_app.CACHE_TIMEZONE,
+                        period_type,
+                        from_time,
+                        to_time,
+                        selected_date,
+                        selected_day,
+                    )
+                    data['distribution'] = []
+                    return jsonify(data)
 
                 data = build_energy_payload(
                     target_id=target_id,
@@ -150,6 +196,14 @@ def register_api_routes(app):
             target_id = resolve_target_id()
 
             if target_id:
+                rate_ctx = get_rate_context(target_id, current_app.CACHE_TIMEZONE)
+                if rate_ctx.has_schedule:
+                    return jsonify({
+                        'success': True,
+                        'series': build_energy_cost_series_tou(
+                            rate_ctx, period_type, from_time, to_time, selected_date, selected_day,
+                        ),
+                    })
                 series = build_energy_cost_series(
                     target_id=target_id,
                     tz=current_app.CACHE_TIMEZONE,
@@ -472,6 +526,12 @@ def register_api_routes(app):
                 })
 
             if target_id:
+                rate_ctx = get_rate_context(target_id, current_app.CACHE_TIMEZONE)
+                if rate_ctx.has_schedule:
+                    return jsonify({
+                        'success': True,
+                        'series': build_energy_detailed_series_tou(rate_ctx, from_time, to_time, detail_type),
+                    })
                 series = build_energy_detailed_series(
                     target_id=target_id,
                     tz=current_app.CACHE_TIMEZONE,
@@ -629,5 +689,32 @@ def register_api_routes(app):
                 'success': False,
                 'error': str(e)
             })
+
+    @app.route('/api/energy/rates', methods=['GET'])
+    def get_energy_rates():
+        """Return the time-of-use schedule, flat fallback and active rate."""
+        try:
+            return jsonify(_rates_payload(resolve_target_id()))
+        except Exception as e:
+            logger.error(f"Error reading energy rates: {str(e)}", exc_info=True)
+            return jsonify({'success': False, 'error': 'Unable to read energy rates'}), 500
+
+    @app.route('/api/energy/rates', methods=['PUT'])
+    @require_admin
+    def put_energy_rates():
+        """Replace the time-of-use schedule of the active target (admin only)."""
+        payload = request.get_json(silent=True)
+        if not isinstance(payload, dict):
+            return jsonify({'success': False, 'error': 'JSON object body required'}), 400
+        target_id = resolve_target_id()
+        try:
+            save_rate_rules(target_id, payload.get('rules', []))
+        except RateValidationError as e:
+            return jsonify({'success': False, 'error': str(e), 'errors': e.errors}), 400
+        except Exception as e:
+            logger.error(f"Error saving energy rates: {str(e)}", exc_info=True)
+            return jsonify({'success': False, 'error': 'Unable to save energy rates'}), 500
+        logger.info("Saved %d time-of-use rate rule(s) for target %s", len(get_rate_rules(target_id)), target_id)
+        return jsonify(_rates_payload(target_id))
 
     return app 

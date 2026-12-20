@@ -654,8 +654,44 @@ def get_cost_trend(type, start_time, end_time):
         logger.error(f"Error calculating cost trend: {str(e)}")
         return []
 
-def get_energy_rate():
-    """Get the energy rate from settings"""
+def get_energy_rate(at=None):
+    """Get the energy rate from settings.
+
+    Returns the time-of-use rate active at ``at`` (UTC, default now) when the
+    scope has a rate schedule, otherwise the flat price_per_kwh.
+    """
+    flat_rate = _get_flat_energy_rate()
+    try:
+        from .rate_store import get_rate_rules
+        from .rates import price_at
+
+        rules = get_rate_rules(_resolve_config_target_id())
+        if rules:
+            tz = current_app.CACHE_TIMEZONE if has_request_context() else pytz.UTC
+            return price_at(rules, at or datetime.now(pytz.UTC), tz, flat_rate)
+    except Exception as e:
+        logger.debug(f"Time-of-use rate lookup failed, using flat rate: {str(e)}")
+    return flat_rate
+
+
+def _legacy_rate_for():
+    """Return a callable mapping an aware UTC timestamp to the applicable rate."""
+    flat_rate = _get_flat_energy_rate()
+    try:
+        from .rate_store import get_rate_rules
+        from .rates import price_at
+
+        rules = get_rate_rules(_resolve_config_target_id())
+    except Exception:
+        rules = []
+    if not rules:
+        return lambda _ts: flat_rate
+    tz = current_app.CACHE_TIMEZONE if has_request_context() else pytz.UTC
+    return lambda ts: price_at(rules, ts, tz, flat_rate)
+
+
+def _get_flat_energy_rate():
+    """Get the flat price_per_kwh from settings"""
     try:
         # Safely get the VariableConfig model
         VariableConfig = None
@@ -995,7 +1031,7 @@ def format_trend_data(data, period_type):
 
 def format_cost_series(data, energy_type='realtime'):
     """Format energy data for the cost chart"""
-    rate = get_energy_rate()
+    rate_for = _legacy_rate_for()
     series = []
     
     try:
@@ -1008,16 +1044,16 @@ def format_cost_series(data, energy_type='realtime'):
                 # Use ups_realpower directly (already in W)
                 if hasattr(row, 'ups_realpower') and row.ups_realpower is not None:
                     energy = float(row.ups_realpower) / 1000  # Convert W to kW
-                    cost = energy * rate  # Cost per hour at this power
-                    # Divide by 60 to get cost per minute
-                    cost_per_minute = cost / 60
-                    
+
                     # Get UTC timestamp (potentially naive)
                     timestamp_utc_naive = row.timestamp_utc
                     if timestamp_utc_naive is None: continue
 
                     # Force UTC timezone info and then convert to local
                     timestamp_utc_aware = timestamp_utc_naive.replace(tzinfo=pytz.utc)
+                    cost = energy * rate_for(timestamp_utc_aware)  # Cost per hour at this power
+                    # Divide by 60 to get cost per minute
+                    cost_per_minute = cost / 60
                     timestamp_local = timestamp_utc_aware.astimezone(current_app.CACHE_TIMEZONE)
                     
                     # Log both timestamps for debugging
@@ -1038,14 +1074,14 @@ def format_cost_series(data, energy_type='realtime'):
             for row in data:
                 if hasattr(row, 'ups_realpower_hrs') and row.ups_realpower_hrs is not None:
                     energy_kwh = float(row.ups_realpower_hrs) / 1000  # Convert Wh to kWh
-                    cost = energy_kwh * rate
-                    
+
                     # Get UTC timestamp (potentially naive)
                     timestamp_utc_naive = row.timestamp_utc
                     if timestamp_utc_naive is None: continue
 
                     # Force UTC timezone info and then convert to local
                     timestamp_utc_aware = timestamp_utc_naive.replace(tzinfo=pytz.utc)
+                    cost = energy_kwh * rate_for(timestamp_utc_aware)
                     timestamp_local = timestamp_utc_aware.astimezone(current_app.CACHE_TIMEZONE)
                     
                     # Log both timestamps for debugging
@@ -1115,8 +1151,8 @@ def format_cost_series(data, energy_type='realtime'):
                             # Energy in kWh
                             energy_kwh = (avg_power * duration) / 1000
                             
-                            # Cost
-                            cost = energy_kwh * rate
+                            # Cost (rate of the interval start for time-of-use schedules)
+                            cost = energy_kwh * rate_for(prev_timestamp_aware)
                             
                             # Convert the *current* timestamp to local for the x-axis value
                             timestamp_local = current_timestamp_aware.astimezone(current_app.CACHE_TIMEZONE)

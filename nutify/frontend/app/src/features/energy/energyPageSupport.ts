@@ -41,6 +41,8 @@ export type EnergySeriesPoint = {
   fromIso?: string
   toIso?: string
   title?: string
+  /** Energy of the bucket when the API sends it (time-of-use schedules). */
+  energyWh?: number
 }
 
 export type EnergyDetailWindow = {
@@ -230,6 +232,7 @@ function parseSeriesPoint(value: unknown): EnergySeriesPoint | null {
   const fromIso = String(row.from_iso ?? row.fromIso ?? '').trim() || undefined
   const toIso = String(row.to_iso ?? row.toIso ?? '').trim() || undefined
   const title = String(row.title ?? '').trim() || undefined
+  const energyWh = Number(row.energy_wh ?? row.energyWh)
 
   return {
     x,
@@ -239,6 +242,7 @@ function parseSeriesPoint(value: unknown): EnergySeriesPoint | null {
     fromIso,
     toIso,
     title,
+    ...(row.energy_wh !== undefined && Number.isFinite(energyWh) ? { energyWh } : {}),
   }
 }
 

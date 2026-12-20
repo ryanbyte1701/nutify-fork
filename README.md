@@ -196,6 +196,14 @@ clock with NTP servers, shows offset/stratum/last check in
 drift exceeds `NTP_MAX_DRIFT_MS`. Fix drift in the host settings (Synology:
 Control Panel → Regional Options → Time).
 
+### Energy rates
+
+**Settings → Power & Energy** holds the flat price per kWh and optional
+time-of-use rates per UPS: each rate has a price, days, a start/end time
+(22:00–06:00 runs into the next morning, equal times mean all day), optional
+months for seasonal prices and a priority (highest wins). Times use the UPS
+timezone; hours outside every rate use the flat price.
+
 ### Appearance and mobile
 
 The palette button in the top bar switches between the Classic and Next

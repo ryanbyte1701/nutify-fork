@@ -1,0 +1,286 @@
+/* Energy extras: time-of-use rates (#202). */
+
+:root {
+  --tou-c0: #3b82f6;
+  --tou-c1: #f59e0b;
+  --tou-c2: #10b981;
+  --tou-c3: #ef4444;
+  --tou-c4: #8b5cf6;
+  --tou-c5: #06b6d4;
+  --tou-c6: #ec4899;
+  --tou-c7: #84cc16;
+  --tou-flat: color-mix(in srgb, var(--text-secondary, #94a3b8) 35%, transparent);
+  --tou-up: var(--nx-danger, #ef4444);
+  }
+
+.tou_tone--0 { --tou-tone: var(--tou-c0); }
+.tou_tone--1 { --tou-tone: var(--tou-c1); }
+.tou_tone--2 { --tou-tone: var(--tou-c2); }
+.tou_tone--3 { --tou-tone: var(--tou-c3); }
+.tou_tone--4 { --tou-tone: var(--tou-c4); }
+.tou_tone--5 { --tou-tone: var(--tou-c5); }
+.tou_tone--6 { --tou-tone: var(--tou-c6); }
+.tou_tone--7 { --tou-tone: var(--tou-c7); }
+.tou_tone--flat { --tou-tone: var(--tou-flat); }
+
+.tou_card {
+  margin-top: 16px;
+}
+
+.tou_heading {
+  margin: 0 0 8px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.tou_preview {
+  margin: 4px 0 16px;
+}
+
+/* Timeline ---------------------------------------------------------------- */
+
+.tou_timeline__bar {
+  position: relative;
+  display: flex;
+  height: 34px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  background: var(--bg-secondary, transparent);
+}
+
+.tou_timeline__seg {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2px;
+  background: color-mix(in srgb, var(--tou-tone) 72%, transparent);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-right: 1px solid color-mix(in srgb, var(--border-color) 60%, transparent);
+}
+
+.tou_timeline__seg.tou_tone--flat {
+  color: var(--text-primary);
+}
+
+.tou_timeline__seg span {
+  padding: 0 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tou_timeline__now {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--text-primary);
+  box-shadow: 0 0 0 1px var(--card-bg, transparent);
+}
+
+.tou_timeline__axis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+}
+
+.tou_timeline__legend {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 6px 16px;
+  font-size: 0.82rem;
+  color: var(--text-primary);
+}
+
+.tou_timeline__legend li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.tou_legend_time {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+
+.tou_legend_name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tou_legend_price {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.tou_swatch {
+  display: inline-block;
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--tou-tone);
+}
+
+/* Rules editor ------------------------------------------------------------ */
+
+.tou_empty {
+  margin: 0 0 12px;
+  color: var(--text-secondary);
+}
+
+.tou_rules {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.tou_rule {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--bg-secondary, transparent);
+}
+
+.tou_rule--invalid {
+  border-color: var(--tou-up);
+}
+
+.tou_rule__head {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.tou_rule__head .tou_swatch {
+  margin-bottom: 12px;
+}
+
+.tou_rule__grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.tou_field {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.tou_field > span em {
+  font-style: normal;
+  opacity: 0.8;
+}
+
+.tou_field--name {
+  flex: 1;
+}
+
+.tou_field input {
+  width: 100%;
+  min-width: 0;
+}
+
+.tou_remove {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.tou_remove:hover,
+.tou_remove:focus-visible {
+  color: var(--tou-up);
+  border-color: var(--tou-up);
+}
+
+.tou_chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tou_chip {
+  min-width: 44px;
+  min-height: 32px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.tou_chip:hover {
+  background: var(--hover-bg, rgba(127, 127, 127, 0.12));
+}
+
+.tou_chip--active {
+  background: var(--primary-color, var(--accent-color, #3b82f6));
+  border-color: var(--primary-color, var(--accent-color, #3b82f6));
+  color: #fff;
+}
+
+.tou_chip:focus-visible,
+.tou_remove:focus-visible {
+  outline: 2px solid var(--primary-color, #3b82f6);
+  outline-offset: 2px;
+}
+
+.tou_error {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--tou-up);
+}
+
+/* Energy page: active rate ----------------------------------------------- */
+
+.rate_display .rate_name {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  background: color-mix(in srgb, var(--primary-color, #3b82f6) 18%, transparent);
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .tou_rule__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .tou_timeline__legend {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

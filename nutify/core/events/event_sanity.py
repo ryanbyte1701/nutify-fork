@@ -37,9 +37,18 @@ def _status_tokens(metrics: Mapping[str, object]) -> set[str]:
 def _battery_low(metrics: Mapping[str, object], tokens: set[str]) -> bool:
     if {"LB", "LOWBATT"} & tokens:
         return True
-    charge = _safe_float(metrics.get("battery_charge") or metrics.get("battery.charge"))
-    low = _safe_float(metrics.get("battery_charge_low") or metrics.get("battery.charge.low"))
-    return charge is not None and low is not None and charge <= low
+    charge = _safe_float(_first_present(metrics, "battery_charge", "battery.charge"))
+    low = _safe_float(_first_present(metrics, "battery_charge_low", "battery.charge.low"))
+    # 0 / missing threshold means "not configured", never "always low".
+    return charge is not None and low is not None and 0 < low < 100 and charge <= low
+
+
+def _first_present(metrics: Mapping[str, object], *keys: str):
+    for key in keys:
+        value = metrics.get(key)
+        if value is not None and str(value).strip() != "":
+            return value
+    return None
 
 
 def _parse_timestamp(value) -> Optional[datetime]:

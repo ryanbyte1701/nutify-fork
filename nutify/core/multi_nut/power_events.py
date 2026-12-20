@@ -61,6 +61,21 @@ def _parse_status_tokens(status_value: object) -> set[str]:
     return {token for token in re.split(r'[^A-Z0-9]+', normalized) if token}
 
 
+def _charge_at_or_below_low(battery_charge: Optional[float], battery_charge_low: Optional[float]) -> bool:
+    """Infer low battery from charge only against a usable threshold.
+
+    A missing, zero or out-of-range battery.charge.low (some drivers report 0
+    when the threshold is not configured, others report nothing) must not
+    turn an ordinary on-battery transition into LOWBATT; the driver's own LB
+    flag still covers those UPSes.
+    """
+    if battery_charge is None or battery_charge_low is None:
+        return False
+    if not 0 < battery_charge_low < 100 or not 0 <= battery_charge <= 100:
+        return False
+    return battery_charge <= battery_charge_low
+
+
 def _derive_power_state(metrics: Dict[str, object]) -> Optional[_PowerState]:
     tokens = _parse_status_tokens(metrics.get('ups_status'))
 
@@ -72,12 +87,7 @@ def _derive_power_state(metrics: Dict[str, object]) -> Optional[_PowerState]:
 
     battery_charge = _safe_float(metrics.get('battery_charge'))
     battery_charge_low = _safe_float(metrics.get('battery_charge_low'))
-    if (
-        on_battery
-        and battery_charge is not None
-        and battery_charge_low is not None
-        and battery_charge <= battery_charge_low
-    ):
+    if on_battery and _charge_at_or_below_low(battery_charge, battery_charge_low):
         low_battery = True
 
     if not tokens and battery_charge is None and battery_charge_low is None:

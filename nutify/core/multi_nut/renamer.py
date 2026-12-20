@@ -95,6 +95,32 @@ def canonical_keys() -> List[str]:
     return [dot_to_canonical(item) for item in canonical_dot_fields()]
 
 
+@functools.lru_cache(maxsize=1)
+def _canonical_key_set() -> frozenset:
+    return frozenset(_normalize_name(key) for key in canonical_keys())
+
+
+def _qualifiers(value: str) -> set:
+    return set(_tokenize(value)) & _METRIC_QUALIFIER_TOKENS
+
+
+def is_live_reading_for_threshold(canonical_key: str, source_key: str) -> bool:
+    """True when a mapping feeds a different standard NUT variable into a
+    key with other qualifiers, e.g. battery.charge -> battery_charge_low.
+
+    Such rows were saved by the Renamer before the auto-suggestion learned
+    to respect qualifiers; applying them makes charge <= charge_low always
+    true and every on-battery transition a LOWBATT.
+    """
+    canonical_norm = _normalize_name(canonical_key)
+    source_norm = _normalize_name(source_key)
+    if not canonical_norm or not source_norm or canonical_norm == source_norm:
+        return False
+    if source_norm not in _canonical_key_set():
+        return False
+    return _qualifiers(canonical_norm) != _qualifiers(source_norm)
+
+
 def _mapping_model():
     if hasattr(db, 'ModelClasses') and hasattr(db.ModelClasses, 'UPSMonitorVariableMapping'):
         return db.ModelClasses.UPSMonitorVariableMapping
@@ -336,7 +362,14 @@ def canonicalize_payload(
     if target_id is None:
         return canonical_payload
 
-    manual_mapping = target_mapping_sources(target_id)
+    manual_mapping = {}
+    for canonical_key, source_key in target_mapping_sources(target_id).items():
+        if is_live_reading_for_threshold(canonical_key, source_key):
+            logger.debug(
+                f"Ignoring stale mapping {canonical_key} <- {source_key} for target {target_id}"
+            )
+            continue
+        manual_mapping[canonical_key] = source_key
     for canonical_key, source_key in manual_mapping.items():
         resolved, value = _resolve_value_from_source(source_key, raw_payload)
         if resolved:

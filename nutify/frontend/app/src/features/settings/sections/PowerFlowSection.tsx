@@ -124,7 +124,8 @@ function toSnapshot(payload: Awaited<ReturnType<typeof getVariableConfig>> | und
 
   return {
     currency: payload.currency || 'EUR',
-    pricePerKwh: Number(payload.price_per_kwh || 0).toFixed(4),
+    // Keep the stored precision (#182); trim float noise only.
+    pricePerKwh: String(Number(Number(payload.price_per_kwh || 0).toPrecision(12))),
     co2Factor: Number(payload.co2_factor || 0).toFixed(4),
     timezone: payload.timezone || 'UTC',
     upsRealpowerNominal:
@@ -380,7 +381,7 @@ export function PowerFlowSection() {
                       name="kwh_cost"
                       value={kwhCost}
                       onChange={(event) => setKwhCost(event.target.value)}
-                      step="0.001"
+                      step="any"
                       min="0"
                       required
                     />

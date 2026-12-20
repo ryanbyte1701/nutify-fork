@@ -88,7 +88,7 @@ services:
       NUTIFY_WEB_USER: nut      # Unprivileged user running the web application.
       NUT_SERVICE_USER: nut     # Unprivileged user running NUT commands.
       UDEV: "1"                 # Enable USB/udev-aware device discovery.
-      SKIP_PERMCHECK: "true"    # Never chmod/chown host USB device nodes.
+      SKIP_PERMCHECK: "true"    # Skip the USB access check/hints (host devices are never chmod/chowned).
       # Optional numeric host USB group when it cannot be detected at startup.
       NUTIFY_USB_GID: ${NUTIFY_USB_GID:-}
       LOG: "true"               # Enable application logging.

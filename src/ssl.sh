@@ -42,8 +42,16 @@ ensure_ssl_certificates() {
         
         # Ensure SSL directory exists with proper permissions
         mkdir -p /app/ssl
-        chown nut:nut /app/ssl
-        chmod 750 /app/ssl
+        own_nofollow nut:nut /app/ssl
+        mode_nofollow 750 /app/ssl
+        # /app/ssl is writable by the runtime user: drop symlinks planted at
+        # the output paths so openssl (run as root) cannot write through them.
+        for ssl_path in "$CERT_PATH" "$KEY_PATH"; do
+            if [ -L "$ssl_path" ]; then
+                startup_log "WARNING: removing symlink at $ssl_path before generating certificates"
+                rm -f "$ssl_path"
+            fi
+        done
         
         # Generate self-signed certificates
         if [ "$ENABLE_LOG_STARTUP" = "Y" ]; then
@@ -51,8 +59,8 @@ ensure_ssl_certificates() {
         fi
         if openssl req -x509 -newkey rsa:4096 -nodes -out "$CERT_PATH" -keyout "$KEY_PATH" -days 365 -subj "/CN=nutify.local" -addext "subjectAltName=DNS:nutify.local,DNS:localhost,IP:127.0.0.1" > /dev/null 2>&1; then
             # Set proper permissions
-            chown nut:nut "$CERT_PATH" "$KEY_PATH"
-            chmod 640 "$CERT_PATH" "$KEY_PATH"
+            own_nofollow nut:nut "$CERT_PATH" "$KEY_PATH"
+            mode_nofollow 640 "$CERT_PATH" "$KEY_PATH"
             if [ "$ENABLE_LOG_STARTUP" = "Y" ]; then
                 startup_log "SSL certificates generated successfully"
             fi

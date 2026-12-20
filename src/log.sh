@@ -39,14 +39,21 @@ debug_log() {
 
 # Function to ensure all Python log files have correct permissions
 ensure_log_permissions() {
-    mkdir -p /app/nutify/logs
-    touch /app/nutify/logs/system.log /app/nutify/logs/database.log /app/nutify/logs/ups.log /app/nutify/logs/energy.log \
-          /app/nutify/logs/web.log /app/nutify/logs/mail.log /app/nutify/logs/options.log /app/nutify/logs/battery.log \
-          /app/nutify/logs/upsmon.log /app/nutify/logs/socket.log /app/nutify/logs/voltage.log /app/nutify/logs/power.log \
-          /app/nutify/logs/scheduler.log /app/nutify/logs/webhook.log /app/nutify/logs/report.log /app/nutify/logs/events.log
+    local log_dir=/app/nutify/logs name
+    # logs/ is writable by the runtime user: never follow symlinks from here.
+    if [ -L "$log_dir" ]; then
+        startup_log "WARNING: $log_dir is a symlink; not changing its permissions"
+        return 0
+    fi
+    mkdir -p "$log_dir" 2>/dev/null || true
+    for name in system database ups energy web mail options battery upsmon socket \
+                voltage power scheduler webhook report events; do
+        [ -L "$log_dir/$name.log" ] && continue
+        touch "$log_dir/$name.log" 2>/dev/null || true
+    done
     
-    chown -R nut:nut /app/nutify/logs 2>/dev/null || true
-    chmod -R 755 /app/nutify/logs 2>/dev/null || true
+    own_tree_nofollow nut:nut "$log_dir"
+    mode_tree_nofollow 755 "$log_dir"
     
     if [ "$ENABLE_LOG_STARTUP" = "Y" ]; then
         startup_log "✅ Python log files set up with correct permissions"

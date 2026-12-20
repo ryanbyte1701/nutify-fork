@@ -56,8 +56,9 @@ main() {
     cleanup_socat
     
     # Before starting UPS services, ensure the notifier script has correct permissions
-    chmod 755 "$APP_DIR/core/events/ups_notifier.py"
-    chown nut:nut "$APP_DIR/core/events/ups_notifier.py"
+    # Symlink-safe and best-effort: /app/nutify is writable by the runtime user.
+    mode_nofollow 755 "$APP_DIR/core/events/ups_notifier.py"
+    own_nofollow nut:nut "$APP_DIR/core/events/ups_notifier.py"
     
     # Prepare bind-mounted writable paths before dropping web privileges.
     ensure_database_permissions

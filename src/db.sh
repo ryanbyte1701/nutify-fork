@@ -20,6 +20,15 @@ ensure_database_permissions() {
         startup_log "Database path: $DB_PATH"
     fi
     
+    # instance/ is writable by the runtime user, so never follow symlinks
+    # here: a planted instance/nutify.db.sqlite -> /etc/shadow would
+    # otherwise be chown'ed to nut by this root-run script.
+    DB_DIR=$(dirname "$DB_PATH")
+    if [ -L "$DB_DIR" ] || [ -L "$DB_PATH" ]; then
+        startup_log "WARNING: $DB_PATH (or its directory) is a symlink; not changing its permissions"
+        return 0
+    fi
+
     # Check if database file exists
     if [ -f "$DB_PATH" ]; then
         # Check permissions
@@ -31,19 +40,18 @@ ensure_database_permissions() {
         fi
         
         # Ensure the database file is writable by nut user
-        chmod 664 "$DB_PATH" 2>/dev/null || true
-        chown nut:nut "$DB_PATH" 2>/dev/null || true
+        mode_nofollow 664 "$DB_PATH"
+        own_nofollow nut:nut "$DB_PATH"
         
         # Ensure the directory is writable
-        DB_DIR=$(dirname "$DB_PATH")
-        chmod 775 "$DB_DIR" 2>/dev/null || true
-        chown nut:nut "$DB_DIR" 2>/dev/null || true
+        mode_nofollow 775 "$DB_DIR"
+        own_nofollow nut:nut "$DB_DIR"
         
-        # Check for journal and WAL files
+        # Check for journal and WAL files (symlinks are skipped by the helpers)
         for ext in "-journal" "-wal" "-shm"; do
-            if [ -f "${DB_PATH}${ext}" ]; then
-                chmod 664 "${DB_PATH}${ext}" 2>/dev/null || true
-                chown nut:nut "${DB_PATH}${ext}" 2>/dev/null || true
+            if [ -f "${DB_PATH}${ext}" ] && [ ! -L "${DB_PATH}${ext}" ]; then
+                mode_nofollow 664 "${DB_PATH}${ext}"
+                own_nofollow nut:nut "${DB_PATH}${ext}"
                 if [ "$ENABLE_LOG_STARTUP" = "Y" ]; then
                     startup_log "Fixed permissions for ${DB_PATH}${ext}"
                 fi
@@ -59,10 +67,9 @@ ensure_database_permissions() {
         fi
         
         # Ensure the directory exists and has correct permissions
-        DB_DIR=$(dirname "$DB_PATH")
-        mkdir -p "$DB_DIR"
-        chmod 775 "$DB_DIR" 2>/dev/null || true
-        chown nut:nut "$DB_DIR" 2>/dev/null || true
+        mkdir -p "$DB_DIR" 2>/dev/null || true
+        mode_nofollow 775 "$DB_DIR"
+        own_nofollow nut:nut "$DB_DIR"
         
         if [ "$ENABLE_LOG_STARTUP" = "Y" ]; then
             startup_log "Created database directory with permissions 775, owner: nut:nut"

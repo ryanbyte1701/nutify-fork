@@ -33,6 +33,8 @@
 
 * Notification delay (#205): each Event Matrix row has a Delay (seconds, default 0). The notification waits; if the matching recovery arrives first (ONBATT→ONLINE, COMMBAD/NOCOMM→COMMOK, OFF→NOTOFF, OVER→NOTOVER, ALARM→NOTALARM, BYPASS→NOTBYPASS, CAL→NOTCAL) both notifications are skipped and logged as "suppressed (recovered within Ns)". Events are still recorded immediately. Works for upsmon NOTIFYCMD events and web-side events alike: pending notifications live in `ups_notification_pending`, a background loop in the web process sends due ones and picks up rows whose NOTIFYCMD process died. New column `ups_opt_notification.delay_seconds` is added automatically at startup.
 
+* Battery information you set (#184, #215): admins can set battery type, install date and manufacture date per UPS from the Battery page (pen button on Battery Status). Your values are marked "set by you" and replace NUT's often wrong `battery.type`/`battery.date`/`battery.mfr.date`; empty fields fall back to the UPS. Battery age (years/months) is shown from the install date. The Battery Status rows no longer run together (label/value aligned rows). Stored in `ups_battery_overrides` (created automatically).
+
 ### Fixes
 * Timestamps converted from UTC instead of attaching the display zone (bogus offsets such as -05:51).
 * History and UPS commands/variables now target the selected UPS in multi-UPS mode.

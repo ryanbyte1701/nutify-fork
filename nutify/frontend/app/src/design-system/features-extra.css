@@ -31,3 +31,139 @@
     width: 68px;
   }
 }
+
+/* #184: Battery Status rows — label left, value right, no run-on wrapping */
+.battery_page .stat_card .stat-content {
+  min-width: 0;
+}
+
+.battery_page .stat_card .stat-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+}
+
+.battery_page .stat_card .stat-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.battery_page .stat_card .stat-row + .stat-row {
+  padding-top: 6px;
+  border-top: 1px solid var(--border-color);
+}
+
+.battery_page .stat_card .stat-row-label {
+  flex: 0 0 auto;
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+
+.battery_page .stat_card .stat-row-value {
+  min-width: 0;
+  color: var(--text-primary);
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.stat-row-note {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--primary-color);
+  color: var(--primary-color);
+  font-size: 0.68rem;
+  font-weight: 600;
+  line-height: 1.4;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.battery_info_edit_btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 30px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.battery_info_edit_btn:hover,
+.battery_info_edit_btn:focus-visible {
+  color: var(--primary-color);
+  border-color: var(--primary-color);
+}
+
+.battery_info_modal {
+  max-width: 480px;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+}
+
+.battery_info_modal .modal-header,
+.battery_info_modal .modal-footer {
+  border-color: var(--border-color);
+}
+
+.battery_info_form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 0;
+}
+
+.battery_info_form .options_form_group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+}
+
+.battery_info_hint {
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+}
+
+.battery_info_actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.battery_info_actions_spacer {
+  flex: 1 1 auto;
+}
+
+@media (max-width: 600px) {
+  .battery_info_modal {
+    margin: 12px auto;
+    max-height: calc(100vh - 24px);
+  }
+
+  .battery_info_actions .options_btn {
+    flex: 1 1 auto;
+  }
+
+  .battery_info_actions_spacer {
+    display: none;
+  }
+}

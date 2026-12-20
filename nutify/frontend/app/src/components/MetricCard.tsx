@@ -10,6 +10,8 @@ type MetricRow = {
   label: string
   value: string
   stacked?: boolean
+  /** Small badge after the value, e.g. "set by you". */
+  note?: string
 }
 
 type MetricCardProps = {
@@ -20,6 +22,8 @@ type MetricCardProps = {
   periodLabel?: string
   rows?: MetricRow[]
   trend?: ReactNode
+  /** Optional control rendered in the card header (e.g. an edit button). */
+  action?: ReactNode
 }
 
 const EMPTY_CARD_VALUES = new Set([
@@ -65,7 +69,7 @@ function isMeaningfulValue(value: string | undefined): boolean {
   return true
 }
 
-export function MetricCard({ title, value, icon, detail, periodLabel = 'Now', rows, trend }: MetricCardProps) {
+export function MetricCard({ title, value, icon, detail, periodLabel = 'Now', rows, trend, action }: MetricCardProps) {
   const visibleRows = Array.isArray(rows) ? rows.filter((row) => isMeaningfulValue(row.value)) : []
   const hasRows = visibleRows.length > 0
   const hasMainValue = isMeaningfulValue(value)
@@ -86,6 +90,7 @@ export function MetricCard({ title, value, icon, detail, periodLabel = 'Now', ro
         <div className="stat-header">
           <span className="stat-label">{title}</span>
           <span className="selected-period">{periodLabel}</span>
+          {action}
         </div>
         {!hasRows ? <span className="stat-value">{value}</span> : null}
         {hasDetail && detail ? <span className="stat-detail">{detail}</span> : null}
@@ -97,7 +102,10 @@ export function MetricCard({ title, value, icon, detail, periodLabel = 'Now', ro
                 className={['stat-row', row.stacked ? 'stat-row--stacked' : ''].join(' ').trim()}
               >
                 <span className="stat-row-label">{row.label}</span>
-                <span className="stat-row-value">{row.value}</span>
+                <span className="stat-row-value">
+                  {row.value}
+                  {row.note ? <span className="stat-row-note">{row.note}</span> : null}
+                </span>
               </div>
             ))}
           </div>

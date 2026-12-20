@@ -60,41 +60,29 @@ def _contains_control_chars(value):
     text_value = str(value)
     return any(ord(char) < 32 for char in text_value)
 
-def get_ups_variables():
+def get_ups_variables(target_id=None):
     """
-    Get the list of available UPS variables
+    Get the list of available UPS variables for the selected UPS
     Returns: list of dictionaries with name, value, description
     """
     try:
-        # Use UPS configuration from database
-        if not ups_config.is_initialized():
-            logger.error("UPS configuration not initialized")
-            return []
-            
-        UPS_HOST = ups_config.host
-        UPS_NAME = ups_config.name
-        UPS_USER = None  # Get from NUT configuration files
-        UPS_PASSWORD = None  # Get from NUT configuration files
-        
-        # Get authentication info from NUT config files
+        from core.upscmd.endpoint import resolve_endpoint
+        from core.multi_nut.target_scope import resolve_settings_target_id
+
         try:
-            from core.db.nut_parser import get_nut_configuration
-            config = get_nut_configuration()
-            if config:
-                UPS_USER = config.get('admin_user')
-                UPS_PASSWORD = config.get('admin_password')
-        except Exception as e:
-            logger.warning(f"Could not load UPS authentication from configuration files: {str(e)}")
-        
-        logger.info(f"Interrogation of variables for UPS {UPS_NAME}@{UPS_HOST}")
-        
-        # Build command based on available credentials
+            ups_target, UPS_USER, UPS_PASSWORD = resolve_endpoint(resolve_settings_target_id(target_id))
+        except RuntimeError as exc:
+            logger.error(str(exc))
+            return []
+
+        logger.info(f"Interrogation of variables for UPS {ups_target}")
+
         cmd = ['upsrw']
         if UPS_USER and UPS_PASSWORD:
             cmd.extend(['-u', UPS_USER, '-p', UPS_PASSWORD])
-        cmd.append(f"{UPS_NAME}@{UPS_HOST}")
+        cmd.append(ups_target)
 
-        result = subprocess.run(cmd, capture_output=True, text=True)
+        result = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
         
         if result.returncode != 0:
             logger.error(f"Error in the execution of upsrw: {result.stderr}")
@@ -164,7 +152,7 @@ def set_ups_variable(name, value, target_id=None):
 
         # First read the current value
         old_value = None
-        variables = get_ups_variables()
+        variables = get_ups_variables(target_id)
         for var in variables:
             if var['name'] == safe_name:
                 old_value = var['value']
@@ -173,33 +161,24 @@ def set_ups_variable(name, value, target_id=None):
         if old_value is None:
             return False, f"Variable {safe_name} not found"
             
-        # Use UPS configuration from database
-        if not ups_config.is_initialized():
-            logger.error("UPS configuration not initialized")
-            return False, "UPS configuration not initialized"
-            
-        UPS_HOST = ups_config.host
-        UPS_NAME = ups_config.name
-        UPS_USER = None  # Get from NUT configuration files
-        UPS_PASSWORD = None  # Get from NUT configuration files
-        
-        # Get authentication info from NUT config files
+        from core.upscmd.endpoint import resolve_endpoint
+        from core.multi_nut.target_scope import resolve_settings_target_id
+
         try:
-            from core.db.nut_parser import get_nut_configuration
-            config = get_nut_configuration()
-            if config:
-                UPS_USER = config.get('admin_user')
-                UPS_PASSWORD = config.get('admin_password')
-        except Exception as e:
-            logger.warning(f"Could not load UPS authentication from configuration files: {str(e)}")
-            
+            ups_target, UPS_USER, UPS_PASSWORD = resolve_endpoint(resolve_settings_target_id(target_id))
+        except RuntimeError as exc:
+            logger.error(str(exc))
+            return False, str(exc)
+
         # Execute the set command
         cmd = ['upsrw']
         if UPS_USER and UPS_PASSWORD:
             cmd.extend(['-u', UPS_USER, '-p', UPS_PASSWORD])
-        cmd.extend(['-s', f"{safe_name}={safe_value}", f"{UPS_NAME}@{UPS_HOST}"])
+        cmd.extend(['-s', f"{safe_name}={safe_value}", ups_target])
 
-        logger.debug(f"Execution of command: {' '.join(cmd)}")
+        from core.upscmd.endpoint import redact_command
+
+        logger.debug(f"Execution of command: {redact_command(cmd)}")
 
         result = subprocess.run(cmd, capture_output=True, text=True)
         logger.debug(f"Command output: stdout={result.stdout}, stderr={result.stderr}")
@@ -238,7 +217,7 @@ def set_ups_variable(name, value, target_id=None):
             for attempt in range(max_attempts):
                 time.sleep(1)  # Wait 1 second between attempts
                 
-                new_variables = get_ups_variables()
+                new_variables = get_ups_variables(target_id)
                 for var in new_variables:
                     if var['name'] == safe_name and var['value'] == safe_value:
                         logger.info(f"Value updated correctly after {attempt + 1} attempts")

@@ -16,6 +16,7 @@ import time
 from ..socket import notify_command_executed
 from core.logger import ups_logger as logger
 from core.multi_nut.target_scope import apply_target_scope, resolve_settings_target_id
+from .endpoint import is_valid_command_name, is_valid_command_value, redact_command, resolve_endpoint
 
 logger.info("🌍 Initializing upscmd")
 
@@ -52,47 +53,26 @@ def _apply_command_scope(query, target_id=None):
         return apply_target_scope(UPSCommand, query, scoped_target_id), scoped_target_id
     return query, scoped_target_id
 
-def get_ups_commands():
+def get_ups_commands(target_id=None):
     """
-    Retrieve the list of available commands for the UPS
+    Retrieve the list of available commands for the selected UPS
     Returns:
         list: List of available commands
     """
     try:
-        # Use UPS configuration from database
-        if not ups_config.is_initialized():
-            logger.error("UPS configuration not initialized")
-            return []
-            
-        UPS_HOST = ups_config.host
-        UPS_NAME = ups_config.name
-        UPSCMD_USER = None
-        UPSCMD_PASSWORD = None
-        
-        # Get authentication info from NUT config files
         try:
-            from core.db.nut_parser import get_nut_configuration
-            config = get_nut_configuration()
-            if config:
-                UPSCMD_USER = config.get('admin_user')
-                UPSCMD_PASSWORD = config.get('admin_password')
-        except Exception as e:
-            logger.warning(f"Could not load UPS authentication from configuration files: {str(e)}")
-        
-        logger.info("Execution of the upscmd -l command to get the list of commands")
-        # Execute the upscmd command to get the list of commands
-        ups_target = f"{UPS_NAME}@{UPS_HOST}"
-        
-        # Build command based on available credentials
+            ups_target, UPSCMD_USER, UPSCMD_PASSWORD = resolve_endpoint(resolve_settings_target_id(target_id))
+        except RuntimeError as exc:
+            logger.error(str(exc))
+            return []
+
+        logger.info(f"Listing instant commands for {ups_target}")
+        cmd = [UPSCMD_BIN]
         if UPSCMD_USER and UPSCMD_PASSWORD:
-            result = subprocess.run([UPSCMD_BIN, '-u', UPSCMD_USER, '-p', UPSCMD_PASSWORD, '-l', ups_target], 
-                                  capture_output=True, 
-                                  text=True)
-        else:
-            result = subprocess.run([UPSCMD_BIN, '-l', ups_target], 
-                                  capture_output=True, 
-                                  text=True)
-        
+            cmd.extend(['-u', UPSCMD_USER, '-p', UPSCMD_PASSWORD])
+        cmd.extend(['-l', ups_target])
+        result = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
+
         logger.debug(f"Command output: {result.stdout}")
         if result.stderr:
             logger.error(f"Command error: {result.stderr}")
@@ -127,47 +107,39 @@ def get_ups_commands():
         logger.error(f"Error retrieving UPS commands: {str(e)}", exc_info=True)
         raise
 
-def execute_command(command, target_id=None):
+def execute_command(command, target_id=None, value=None):
     """
-    Execute a command on the UPS and monitor the result
+    Execute an instant command on the selected UPS and monitor the result
     Args:
-        command (str): Command to execute
+        command (str): NUT instant command name (e.g. beeper.toggle)
+        value (str|None): optional command argument (e.g. a delay in seconds)
     Returns:
         tuple: (success, output)
     """
     try:
-        # Use UPS configuration from database
-        if not ups_config.is_initialized():
-            logger.error("UPS configuration not initialized")
-            return False, ["UPS configuration not initialized"]
-            
-        UPS_HOST = ups_config.host
-        UPS_NAME = ups_config.name
-        UPSCMD_USER = None
-        UPSCMD_PASSWORD = None
-        
-        # Get authentication info from NUT config files
+        if not is_valid_command_name(command):
+            return False, "Invalid command name"
+        if value not in (None, '') and not is_valid_command_value(value):
+            return False, "Invalid command value"
+
         try:
-            from core.db.nut_parser import get_nut_configuration
-            config = get_nut_configuration()
-            if config:
-                UPSCMD_USER = config.get('admin_user')
-                UPSCMD_PASSWORD = config.get('admin_password')
-        except Exception as e:
-            logger.warning(f"Could not load UPS authentication from configuration files: {str(e)}")
-            
-        logger.info(f"Execution of the command: {command}")
-        ups_target = f"{UPS_NAME}@{UPS_HOST}"
-        
-        # Execute the command
+            ups_target, UPSCMD_USER, UPSCMD_PASSWORD = resolve_endpoint(resolve_settings_target_id(target_id))
+        except RuntimeError as exc:
+            logger.error(str(exc))
+            return False, [str(exc)]
+
+        logger.info(f"Executing UPS command {command} on {ups_target}")
+
+        cmd = [UPSCMD_BIN]
         if UPSCMD_USER and UPSCMD_PASSWORD:
-            cmd = [UPSCMD_BIN, '-u', UPSCMD_USER, '-p', UPSCMD_PASSWORD, ups_target, command]
-        else:
-            cmd = [UPSCMD_BIN, ups_target, command]
-            
-        logger.debug(f"Complete command: {' '.join(cmd)}")
-        
-        result = subprocess.run(cmd, capture_output=True, text=True)
+            cmd.extend(['-u', UPSCMD_USER, '-p', UPSCMD_PASSWORD])
+        cmd.extend([ups_target, command])
+        if value not in (None, ''):
+            cmd.append(str(value))
+
+        logger.debug(f"Complete command: {redact_command(cmd)}")
+
+        result = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
         success = result.returncode == 0
         
         output = []
@@ -223,7 +195,11 @@ def execute_command(command, target_id=None):
             # Test battery (various types)
             output.append("\nBattery test monitoring:")
             prev_status = current_status
-            
+            # A result left over from an earlier test (e.g. "Done and passed")
+            # must not end monitoring before the new test reports anything.
+            initial_result = str(current_status.get('ups.test.result', '') or '')
+            seen_progress = False
+
             for _ in range(30):
                 time.sleep(2)
                 current_status = get_ups_status(ups_target)
@@ -242,7 +218,12 @@ def execute_command(command, target_id=None):
                         output.append(f"{key}: {current_status[key]}")
                 
                 prev_status = current_status
-                if 'ups.test.result' in current_status and 'Done' in current_status['ups.test.result']:
+                result_text = str(current_status.get('ups.test.result', '') or '')
+                lowered = result_text.lower()
+                if 'progress' in lowered or 'running' in lowered:
+                    seen_progress = True
+                finished = any(word in lowered for word in ('done', 'passed', 'failed', 'aborted', 'warning'))
+                if finished and (seen_progress or result_text != initial_result):
                     break
                     
         elif command.startswith('calibrate.'):

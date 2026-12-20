@@ -597,3 +597,22 @@ svg {
 .header_top-clock.has-drift i {
   color: #f59e0b !important;
 }
+
+/* UPS command modal: optional argument field. */
+.command-value-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin: 0.75rem 0;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.command-value-field input {
+  min-height: 38px;
+  padding: 0 0.65rem;
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--bg-primary);
+}

@@ -47,6 +47,7 @@ export function UpsCmdPage() {
   const [infoCommand, setInfoCommand] = useState<string | null>(null)
   const [confirmModalOpen, setConfirmModalOpen] = useState(false)
   const [isExecuting, setIsExecuting] = useState(false)
+  const [commandValue, setCommandValue] = useState('')
   const [executionResult, setExecutionResult] = useState<{ success: boolean; output: string } | null>(null)
 
   const loadCommands = useCallback(async () => {
@@ -168,6 +169,7 @@ export function UpsCmdPage() {
   const openCommandModal = (commandName: string) => {
     setCurrentCommand(commandName)
     setExecutionResult(null)
+    setCommandValue('')
     setConfirmModalOpen(true)
   }
 
@@ -184,7 +186,9 @@ export function UpsCmdPage() {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ command: currentCommand }),
+        body: JSON.stringify(
+          commandValue.trim() ? { command: currentCommand, value: commandValue.trim() } : { command: currentCommand },
+        ),
       })
 
       const payload = (await response.json()) as unknown
@@ -406,6 +410,21 @@ export function UpsCmdPage() {
                     <i className="fas fa-exclamation-triangle" />
                     <p>{selectedCommandDetails?.warning ?? ''}</p>
                   </div>
+                  <label className="command-value-field">
+                    <span>
+                      Optional value{currentCommand && /delay|shutdown|load\.(off|on)/.test(currentCommand) ? ' (e.g. delay in seconds)' : ''}
+                    </span>
+                    <input
+                      type="text"
+                      inputMode="text"
+                      value={commandValue}
+                      onChange={(event) => setCommandValue(event.target.value)}
+                      placeholder="Leave empty unless the command takes an argument"
+                      pattern="[A-Za-z0-9][A-Za-z0-9._:+\-]{0,63}"
+                      maxLength={64}
+                      autoComplete="off"
+                    />
+                  </label>
                   <p className="command-execute-confirm">Are you sure you want to execute this command?</p>
                 </div>
               )}

@@ -7,6 +7,7 @@ from flask import jsonify, request
 from ..db.ups import data_lock, db
 from core.logger import ups_logger as logger
 from core.multi_nut.target_scope import apply_target_scope, resolve_settings_target_id
+from core.auth import require_permission
 
 # Import functions from upscmd module
 from .upscmd import (
@@ -33,10 +34,11 @@ def register_api_routes(app):
         return resolve_settings_target_id(requested_target_id)
     
     @app.route('/api/upscmd/list')
+    @require_permission('command')
     def get_ups_commands_api():
-        """Returns the list of available commands for the UPS"""
+        """Returns the list of available commands for the selected UPS"""
         try:
-            commands = get_ups_commands()
+            commands = get_ups_commands(target_id=_resolve_target_scope_id())
             return jsonify({
                 'success': True,
                 'commands': commands
@@ -49,6 +51,7 @@ def register_api_routes(app):
             }), 500
     
     @app.route('/api/upscmd/execute', methods=['POST'])
+    @require_permission('command')
     def execute_ups_command_api():
         """Executes a command on the UPS"""
         try:
@@ -61,7 +64,9 @@ def register_api_routes(app):
                 }), 400
 
             scoped_target_id = _resolve_target_scope_id(payload)
-            success, output = execute_command(command, target_id=scoped_target_id)
+            value = payload.get('value')
+            value = None if value is None else str(value).strip()
+            success, output = execute_command(command, target_id=scoped_target_id, value=value or None)
             return jsonify({
                 'success': success,
                 'output': output
@@ -177,6 +182,7 @@ def register_api_routes(app):
             }), 500
     
     @app.route('/api/upscmd/clear/logs', methods=['POST'])
+    @require_permission('command')
     def api_clear_command_logs():
         """API to clear the command logs"""
         try:

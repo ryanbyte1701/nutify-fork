@@ -19,6 +19,7 @@ import './design-system/components.css'
 import './design-system/feature-surfaces.css'
 import './design-system/theme-accents.css'
 import './design-system/responsive.css'
+import './design-system/settings-layout.css'
 
 initializeLegacyNotify()
 initializeAppearance()

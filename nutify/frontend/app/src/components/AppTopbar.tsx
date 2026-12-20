@@ -314,10 +314,8 @@ export function AppTopbar() {
     return 'Multi-UPS Monitoring'
   }, [fleetAttentionCount, fleetOfflineCount])
   const isTargetSelectorInteractive = monitoringProfile === 'multi' && targets.length > 1
-  const settingsView = new URLSearchParams(location.search).get('view') === 'system' ? 'system' : 'target'
-  const isSettingsTargetRoute =
-    (location.pathname.startsWith('/settings') || location.pathname.startsWith('/options')) &&
-    settingsView !== 'system'
+  const isSettingsRoute =
+    location.pathname.startsWith('/settings') || location.pathname.startsWith('/options')
 
   useEffect(() => {
     if (!isTargetMenuOpen) {
@@ -472,7 +470,7 @@ export function AppTopbar() {
               ) : null}
 
               <span className="header_top-settings" title="Settings">
-                <Link to="/settings?view=target" className={isSettingsTargetRoute ? 'active' : ''}>
+                <Link to="/settings" className={isSettingsRoute ? 'active' : ''}>
                   <i className="fas fa-cog" aria-hidden="true" />
                   <span className="sr-only">Settings</span>
                 </Link>

@@ -20,6 +20,7 @@ from .active_target import (
 )
 from .connection import normalize_metrics, run_upsc_command, test_target_connection
 from .polling import get_multi_nut_runtime_state
+from . import stale_recovery
 from .renamer import build_catalog_rows, build_source_list, save_target_mappings, target_mapping_sources
 from .storage import (
     create_target,
@@ -299,6 +300,70 @@ def poll_now_route(target_id: int):
     _update_target_test_status(target, True)
 
     return jsonify({'success': True, 'data': {'metrics': metrics}})
+
+@api_multi_nut.route('/targets/<int:target_id>/recovery', methods=['GET'])
+@require_auth_json
+def get_target_recovery_route(target_id: int):
+    """Return stale-data recovery policy, live state and recent log rows."""
+    target, _policy = get_target_with_policy(target_id)
+    if not target:
+        return _json_error('Target not found', 404)
+    try:
+        recovery_policy = stale_recovery.load_policy(target.id)
+        limit = request.args.get('limit', type=int, default=50)
+        return jsonify({
+            'success': True,
+            'data': {
+                'target_id': target.id,
+                'policy': recovery_policy.to_public_dict(),
+                'state': stale_recovery.tracker.snapshot(target.id, recovery_policy),
+                'log': stale_recovery.list_log(target.id, limit=max(1, min(limit or 50, 200))),
+                'warnings': stale_recovery.policy_warnings(recovery_policy),
+                'limits': {key: {'min': low, 'max': high} for key, (low, high) in stale_recovery.LIMITS.items()},
+            },
+        })
+    except Exception as exc:
+        logger.error(f"Error loading stale recovery for target {target_id}: {exc}")
+        return _json_error('Could not load recovery settings', 500)
+
+@api_multi_nut.route('/targets/<int:target_id>/recovery', methods=['PUT'])
+@require_admin
+def update_target_recovery_route(target_id: int):
+    """Validate and store the stale-data recovery policy (password is write-only)."""
+    target, _policy = get_target_with_policy(target_id)
+    if not target:
+        return _json_error('Target not found', 404)
+    payload = request.get_json(silent=True)
+    try:
+        recovery_policy = stale_recovery.save_policy(target.id, payload if isinstance(payload, dict) else None)
+    except ValueError as exc:
+        return _json_error(str(exc), 400)
+    except Exception as exc:
+        logger.error(f"Error saving stale recovery for target {target_id}: {exc}")
+        return _json_error('Could not save recovery settings', 500)
+    return jsonify({
+        'success': True,
+        'data': {
+            'target_id': target.id,
+            'policy': recovery_policy.to_public_dict(),
+            'warnings': stale_recovery.policy_warnings(recovery_policy),
+        },
+    })
+
+@api_multi_nut.route('/targets/<int:target_id>/recovery/test', methods=['POST'])
+@require_admin
+def test_target_recovery_route(target_id: int):
+    """Run the configured recovery action once now and report the outcome."""
+    target, _policy = get_target_with_policy(target_id)
+    if not target:
+        return _json_error('Target not found', 404)
+    try:
+        recovery_policy = stale_recovery.load_policy(target.id)
+        result = stale_recovery.tracker.run_manual(stale_recovery.target_snapshot(target), recovery_policy)
+    except Exception as exc:
+        logger.error(f"Error running stale recovery test for target {target_id}: {exc}")
+        return _json_error('Recovery test failed to run', 500)
+    return jsonify({'success': True, 'data': {'target_id': target.id, 'result': result.to_dict()}})
 
 @api_multi_nut.route('/renamer/catalog', methods=['GET'])
 @require_auth_json

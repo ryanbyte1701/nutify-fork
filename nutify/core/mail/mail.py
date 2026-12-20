@@ -1135,6 +1135,17 @@ class EmailNotifier:
         'REPLBATT',
         'NOCOMM',
         'NOPARENT',
+        # #217: extra upsmon states (disabled until routed in the Event Matrix)
+        'OFF',
+        'NOTOFF',
+        'OVER',
+        'NOTOVER',
+        'ALARM',
+        'NOTALARM',
+        'BYPASS',
+        'NOTBYPASS',
+        'CAL',
+        'NOTCAL',
     )
 
     @staticmethod

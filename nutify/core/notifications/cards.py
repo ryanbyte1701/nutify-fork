@@ -5,6 +5,8 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any, Dict, Optional
 
+from .event_types import EVENT_ALIASES
+
 
 EVENT_CATALOG: Dict[str, Dict[str, Any]] = {
     'ONLINE': {
@@ -88,6 +90,96 @@ EVENT_CATALOG: Dict[str, Dict[str, Any]] = {
         'theme': {'accent': 'amber', 'background': 'dark_glass'},
         'status_label': 'Supervisor',
     },
+    'OFF': {
+        'id': 'ups_off',
+        'severity': 'critical',
+        'title': 'UPS OUTPUT OFF',
+        'message': 'UPS output is off.',
+        'icon': {'name': 'power', 'style': 'glow'},
+        'theme': {'accent': 'red', 'background': 'dark_glass'},
+        'status_label': 'Output',
+    },
+    'NOTOFF': {
+        'id': 'ups_notoff',
+        'severity': 'success',
+        'title': 'UPS OUTPUT ON',
+        'message': 'UPS output is no longer off.',
+        'icon': {'name': 'check_circle', 'style': 'glow'},
+        'theme': {'accent': 'green', 'background': 'dark_glass'},
+        'status_label': 'Output',
+    },
+    'OVER': {
+        'id': 'ups_overload',
+        'severity': 'critical',
+        'title': 'UPS OVERLOADED',
+        'message': 'UPS is overloaded.',
+        'icon': {'name': 'alert_triangle', 'style': 'glow'},
+        'theme': {'accent': 'red', 'background': 'dark_glass'},
+        'status_label': 'Load',
+    },
+    'NOTOVER': {
+        'id': 'ups_notover',
+        'severity': 'success',
+        'title': 'UPS LOAD NORMAL',
+        'message': 'UPS is no longer overloaded.',
+        'icon': {'name': 'check_circle', 'style': 'glow'},
+        'theme': {'accent': 'green', 'background': 'dark_glass'},
+        'status_label': 'Load',
+    },
+    'ALARM': {
+        'id': 'ups_alarm',
+        'severity': 'warning',
+        'title': 'UPS ALARM',
+        'message': 'UPS reports one or more active alarms.',
+        'icon': {'name': 'alert_triangle', 'style': 'glow'},
+        'theme': {'accent': 'amber', 'background': 'dark_glass'},
+        'status_label': 'Alarm',
+    },
+    'NOTALARM': {
+        'id': 'ups_notalarm',
+        'severity': 'success',
+        'title': 'UPS ALARM CLEARED',
+        'message': 'UPS no longer reports active alarms.',
+        'icon': {'name': 'check_circle', 'style': 'glow'},
+        'theme': {'accent': 'green', 'background': 'dark_glass'},
+        'status_label': 'Alarm',
+    },
+    'BYPASS': {
+        'id': 'ups_bypass',
+        'severity': 'warning',
+        'title': 'UPS ON BYPASS',
+        'message': 'UPS is on bypass: load is powered but not protected.',
+        'icon': {'name': 'battery_warning', 'style': 'glow'},
+        'theme': {'accent': 'amber', 'background': 'dark_glass'},
+        'status_label': 'Bypass',
+    },
+    'NOTBYPASS': {
+        'id': 'ups_notbypass',
+        'severity': 'success',
+        'title': 'UPS BYPASS ENDED',
+        'message': 'UPS is no longer on bypass.',
+        'icon': {'name': 'check_circle', 'style': 'glow'},
+        'theme': {'accent': 'green', 'background': 'dark_glass'},
+        'status_label': 'Bypass',
+    },
+    'CAL': {
+        'id': 'ups_calibration',
+        'severity': 'info',
+        'title': 'UPS CALIBRATING',
+        'message': 'UPS runtime calibration is in progress.',
+        'icon': {'name': 'info', 'style': 'glow'},
+        'theme': {'accent': 'blue', 'background': 'dark_glass'},
+        'status_label': 'Calibration',
+    },
+    'NOTCAL': {
+        'id': 'ups_notcal',
+        'severity': 'success',
+        'title': 'UPS CALIBRATION FINISHED',
+        'message': 'UPS runtime calibration has finished.',
+        'icon': {'name': 'check_circle', 'style': 'glow'},
+        'theme': {'accent': 'green', 'background': 'dark_glass'},
+        'status_label': 'Calibration',
+    },
     'UNKNOWN': {
         'id': 'ups_unknown',
         'severity': 'info',
@@ -104,9 +196,7 @@ def normalize_event_code(event_type: Optional[str]) -> str:
     raw = str(event_type or '').strip().upper()
     if not raw:
         return 'UNKNOWN'
-    if raw == 'FSD':
-        return 'SHUTDOWN'
-    return raw
+    return EVENT_ALIASES.get(raw, raw)
 
 
 def _safe_float(value: Any) -> Optional[float]:
@@ -135,6 +225,18 @@ def _severity_status(event_code: str, metrics: Dict[str, Any]) -> str:
         return 'UNREACHABLE'
     if event_code == 'NOPARENT':
         return 'LOST'
+    if event_code == 'OFF':
+        return 'OUTPUT OFF'
+    if event_code == 'OVER':
+        return 'OVERLOADED'
+    if event_code == 'ALARM':
+        return 'ACTIVE'
+    if event_code == 'BYPASS':
+        return 'ON BYPASS'
+    if event_code == 'CAL':
+        return 'IN PROGRESS'
+    if event_code in {'NOTOFF', 'NOTOVER', 'NOTALARM', 'NOTBYPASS', 'NOTCAL'}:
+        return 'CLEARED'
     return str(metrics.get('ups_status') or 'UNKNOWN')
 
 
@@ -171,6 +273,23 @@ def _event_details(event_code: str, reason: str) -> list[str]:
         if reason:
             details.append(f"Reason: {reason}")
         return details
+    if event_code == 'OFF':
+        return [
+            'UPS output is off: protected equipment is not powered by the UPS.',
+            'upsmon treats OFF lasting OFFDURATION seconds (default 30) as lost supply,',
+            'which can trigger a forced shutdown with MINSUPPLIES 1.',
+        ]
+    if event_code == 'OVER':
+        return ['UPS load exceeds its rated capacity.', 'Reduce the connected load.']
+    if event_code == 'ALARM':
+        details = ['UPS reports an active alarm (see ups.alarm).']
+        if reason:
+            details.append(f"Reason: {reason}")
+        return details
+    if event_code == 'BYPASS':
+        return ['Load is fed through bypass and is not protected by the battery.']
+    if event_code == 'CAL':
+        return ['Runtime calibration in progress; battery will discharge.']
     return []
 
 

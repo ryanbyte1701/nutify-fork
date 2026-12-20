@@ -103,6 +103,11 @@ class EventNotificationTests(unittest.TestCase):
         return self.notifier.build_unified_notification_card_for_event(
             'ups@nut.example', event, target_id=7)
 
+    def test_mail_event_types_match_shared_catalog(self):
+        # #217: every channel routes the same event list (shared ups_opt_notification rows).
+        catalog = importlib.import_module('core.notifications.event_types')
+        self.assertEqual(tuple(self.mail.EmailNotifier.EVENT_TYPES), catalog.NOTIFICATION_EVENT_TYPES)
+
     def test_card_contains_configured_server_name(self):
         self.assertEqual(self.card()['context']['serverName'], 'Lab server')
         self.server_name.assert_called_once_with()

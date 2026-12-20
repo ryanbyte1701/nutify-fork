@@ -28,6 +28,9 @@
 * `AUTH_ENABLED=false` no-login mode for trusted LANs, limited to `AUTH_DISABLED_ALLOWED_NETWORKS`; `TRUSTED_PROXIES`; `nutify-reset-admin` command.
 * NTP clock-drift monitoring with UI (Settings → NUT & Clock) and an amber top-bar warning.
 
+### Upstream feature requests
+* More notification types (#217): OFF/NOTOFF ("UPS output is off"), OVER/NOTOVER (also maps the old OVERLOAD token), ALARM/NOTALARM, BYPASS/NOTBYPASS and CAL/NOTCAL are forwarded by upsmon and selectable in the Event Matrix for Mail, Ntfy, Telegram and Webhook (off until you route them). Templates add the `NOTIFYFLAG` lines and a commented `OFFDURATION 30` explaining that a prolonged OFF can force a shutdown; existing `upsmon.conf` files get the missing lines on the next normalization (never duplicated, custom flags kept; OVER/ALARM only for NUT ≥ 2.8.2). FSD stays folded into SHUTDOWN so existing SHUTDOWN routes keep covering it.
+
 ### Fixes
 * Timestamps converted from UTC instead of attaching the display zone (bogus offsets such as -05:51).
 * History and UPS commands/variables now target the selected UPS in multi-UPS mode.

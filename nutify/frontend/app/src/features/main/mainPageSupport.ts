@@ -56,6 +56,16 @@ const EVENT_LABELS: Record<string, string> = {
   REPLBATT: 'Replace Battery',
   NOCOMM: 'No Communication',
   NOPARENT: 'No Parent',
+  OFF: 'Output Off',
+  NOTOFF: 'Output On',
+  OVER: 'Overloaded',
+  NOTOVER: 'Overload Cleared',
+  ALARM: 'UPS Alarm',
+  NOTALARM: 'Alarm Cleared',
+  BYPASS: 'On Bypass',
+  NOTBYPASS: 'Bypass Ended',
+  CAL: 'Calibrating',
+  NOTCAL: 'Calibration Done',
 }
 
 const EVENT_ICONS: Record<string, string> = {
@@ -67,6 +77,16 @@ const EVENT_ICONS: Record<string, string> = {
   NOCOMM: 'fas fa-wifi-slash',
   SHUTDOWN: 'fas fa-power-off',
   REPLBATT: 'fas fa-exclamation-triangle',
+  OFF: 'fas fa-power-off',
+  NOTOFF: 'fas fa-toggle-on',
+  OVER: 'fas fa-weight-hanging',
+  NOTOVER: 'fas fa-check',
+  ALARM: 'fas fa-bell',
+  NOTALARM: 'fas fa-bell-slash',
+  BYPASS: 'fas fa-random',
+  NOTBYPASS: 'fas fa-shield-alt',
+  CAL: 'fas fa-sliders-h',
+  NOTCAL: 'fas fa-flag-checkered',
 }
 
 const ALERT_SEVERITY: Record<string, string> = {
@@ -77,6 +97,10 @@ const ALERT_SEVERITY: Record<string, string> = {
   SHUTDOWN: 'critical',
   REPLBATT: 'warning',
   NOPARENT: 'warning',
+  OFF: 'critical',
+  OVER: 'critical',
+  ALARM: 'warning',
+  BYPASS: 'warning',
 }
 
 export function asRecord(value: unknown): Record<string, unknown> {

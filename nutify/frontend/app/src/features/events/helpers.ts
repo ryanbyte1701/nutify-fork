@@ -31,6 +31,16 @@ const EVENT_TYPE_LABELS: Record<string, string> = {
   REPLBATT: 'Replace Battery',
   NOCOMM: 'No Communication',
   NOPARENT: 'No Parent',
+  OFF: 'Output Off',
+  NOTOFF: 'Output On',
+  OVER: 'Overloaded',
+  NOTOVER: 'Overload Cleared',
+  ALARM: 'UPS Alarm',
+  NOTALARM: 'Alarm Cleared',
+  BYPASS: 'On Bypass',
+  NOTBYPASS: 'Bypass Ended',
+  CAL: 'Calibrating',
+  NOTCAL: 'Calibration Done',
 }
 
 function asRecord(value: unknown): Record<string, unknown> {

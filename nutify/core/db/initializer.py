@@ -120,17 +120,9 @@ def _notification_event_types():
     except Exception as exc:
         logger.debug(f"Could not load notification event map from mail module: {exc}")
 
-    return [
-        'ONLINE',
-        'ONBATT',
-        'LOWBATT',
-        'COMMOK',
-        'COMMBAD',
-        'SHUTDOWN',
-        'REPLBATT',
-        'NOCOMM',
-        'NOPARENT',
-    ]
+    from core.notifications.event_types import NOTIFICATION_EVENT_TYPES
+
+    return sorted(NOTIFICATION_EVENT_TYPES)
 
 
 def synchronize_master_control_and_variable_scopes(db):

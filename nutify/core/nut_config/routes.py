@@ -52,7 +52,7 @@ from .target_validation import (
     wait_for_upsc_targets,
 )
 from core.multi_nut.connection import test_target_connection
-from core.events.notifier_path import apply_notifycmd_line
+from core.events.notifier_path import apply_notifycmd_line, apply_notifyflag_lines
 from core.nut.service_user import get_nut_service_user
 from core.upsc_readiness import nominal_power_metadata
 
@@ -2024,8 +2024,8 @@ def render_monitor_line(ups_name, host, username, password, role):
 
 
 def enforce_upsmon_notifycmd(upsmon_conf_content):
-    """Ensure upsmon.conf always points NOTIFYCMD to the active notifier script path."""
-    return apply_notifycmd_line(upsmon_conf_content)
+    """Ensure upsmon.conf points NOTIFYCMD to the notifier and forwards all supported events."""
+    return apply_notifyflag_lines(apply_notifycmd_line(upsmon_conf_content))
 
 
 def extend_upsd_users_monitor_permissions(

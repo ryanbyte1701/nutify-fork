@@ -55,3 +55,13 @@ export function formatClock(
     timeZone: timezone,
   }).format(new Date(timestamp))
 }
+
+/** Short date for the top-bar clock, e.g. "Sat 19 Dec" (#187). */
+export function formatClockDate(timestamp: number, timezone = 'UTC', mode: '24h' | 'ampm' = '24h'): string {
+  return new Intl.DateTimeFormat(mode === 'ampm' ? 'en-US' : 'en-GB', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    timeZone: timezone,
+  }).format(new Date(timestamp))
+}

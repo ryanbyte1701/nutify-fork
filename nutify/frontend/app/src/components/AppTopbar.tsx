@@ -14,7 +14,7 @@ import { describeOffset, getTimeSyncStatus } from '../lib/api/timesync'
 import { logout } from '../lib/api/auth'
 import { useCacheWebSocketManager } from '../lib/realtime/cacheWebSocketManager'
 import { useAppStore } from '../store/appStore'
-import { formatClock, formatPercent, formatWatts } from '../lib/utils/formatters'
+import { formatClock, formatClockDate, formatPercent, formatWatts } from '../lib/utils/formatters'
 import {
   formatUpsStatus,
   INITIAL_METRICS,
@@ -429,6 +429,7 @@ export function AppTopbar() {
 
             <div className={['header_top-clock', clockDrifted ? 'has-drift' : ''].join(' ').trim()} title={clockTitle}>
               {clockDrifted ? <i className="fas fa-triangle-exclamation" aria-hidden="true" /> : null}
+              <span className="header_top-clock_date">{formatClockDate(currentTimestamp, clockTimezone, clockFormat)}</span>
               <span>{formatClock(currentTimestamp, clockTimezone, clockFormat)}</span>
             </div>
 

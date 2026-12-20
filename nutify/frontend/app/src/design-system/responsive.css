@@ -616,3 +616,16 @@ svg {
   border-radius: 8px;
   background: var(--bg-primary);
 }
+
+/* Top-bar date next to the clock (hidden where space is tight). */
+.header_top-clock_date {
+  color: var(--text-secondary);
+  font-size: 0.85em;
+  white-space: nowrap;
+}
+
+@media (max-width: 1280px) {
+  .header_top-clock_date {
+    display: none;
+  }
+}

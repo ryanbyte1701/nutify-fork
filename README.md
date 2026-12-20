@@ -181,7 +181,7 @@ if your proxy rewrites the `Host` header.
 | `NTP_SERVERS` | `pool.ntp.org,time.cloudflare.com` | Servers to compare against (`host` or `host:port`). |
 | `NTP_CHECK_INTERVAL` | `3600` | Seconds between checks. |
 | `NTP_MAX_DRIFT_MS` | `2000` | Drift that turns the top-bar clock amber. |
-| `NUTIFY_HTTP_PORT` / `NUTIFY_HTTPS_PORT` / `NUTIFY_NUT_PORT` | `5050` / `5443` / `3493` | Host ports. |
+| `NUTIFY_HTTP_PORT` / `NUTIFY_HTTPS_PORT` / `NUTIFY_NUT_PORT` | `5050` / `5443` / `3493` | Host ports. The `3493` (upsd) mapping is commented out in `docker-compose.yaml`; uncomment it for netserver mode. |
 | `NUTIFY_IMAGE` / `NUTIFY_DOCKERFILE` | local build / AMD64 | Use a registry image, or build for arm64. |
 | `SSL_ENABLED` | `false` | Serve HTTPS from `./Nutify/ssl`. |
 | `NUTIFY_SECURE_COOKIES` | `false` | Mark the session cookie Secure (HTTPS reverse proxy). |

@@ -165,33 +165,47 @@ configure_usb_runtime_groups() {
     done
 }
 
-# Function to fix USB permissions if applicable
+# USB access check. Nutify no longer modifies the host USB bind mount
+# (the old `chown -R root:nut /dev/bus/usb; chmod -R o+rw` made every USB
+# device on the host world-writable) and no longer sets the setuid bit on
+# upsc/upscmd/upsrw. Access is granted via configure_usb_runtime_groups
+# (host device GIDs / NUTIFY_USB_GID); this only explains what to do when
+# that cannot work.
 fix_usb_permissions() {
+    local root_only
+
+    # Undo setuid left by older images/runs (best-effort; the commands run
+    # as the unprivileged runtime user and do not need it).
+    chmod u-s /usr/bin/upsc /usr/bin/upscmd /usr/bin/upsrw 2>/dev/null || true
+
     case "${SKIP_PERMCHECK,,}" in
         true|1|yes)
-            startup_log "Skipping USB permission updates (SKIP_PERMCHECK=${SKIP_PERMCHECK})"
-            if [ "$ENABLE_LOG_STARTUP" = "Y" ]; then
-                startup_log "Skipping SUID permissions for NUT commands (SKIP_PERMCHECK=${SKIP_PERMCHECK})"
-            fi
-            ;;
-        *)
-            if [ -d "/dev/bus/usb" ]; then
-                # First set ownership to root:nut for good measure
-                chown -R root:nut /dev/bus/usb
-                # Now grant read-write to all users (old method that worked better)
-                chmod -R o+rw /dev/bus/usb 2>/dev/null
-                startup_log "USB device permissions updated (all users access granted)"
-            else
-                startup_log "WARNING: Directory /dev/bus/usb not found!"
-            fi
-
-            # Set the suid bit on the nut commands
-            chmod u+s /usr/bin/upsc /usr/bin/upscmd /usr/bin/upsrw 2>/dev/null
-            if [ "$ENABLE_LOG_STARTUP" = "Y" ]; then
-                startup_log "Set suid permissions for NUT commands"
-            fi
+            startup_log "Skipping USB permission checks (SKIP_PERMCHECK=${SKIP_PERMCHECK})"
+            return 0
             ;;
     esac
+
+    if [ ! -d "/dev/bus/usb" ]; then
+        startup_log "WARNING: Directory /dev/bus/usb not found!"
+        return 0
+    fi
+
+    startup_log "USB device permissions are left unchanged (access is granted through device group membership)"
+
+    # Device nodes owned by group root and not world-accessible cannot be
+    # reached by the runtime user through group membership.
+    root_only=$(find /dev/bus/usb -type c -group 0 ! -perm -o=rw 2>/dev/null | wc -l)
+    if [ "${root_only:-0}" -gt 0 ] && [ -z "${NUTIFY_USB_GID:-}" ]; then
+        startup_log "WARNING: $root_only USB device node(s) are root-group only; the 'nut' user may not reach a USB UPS"
+        echo "⚠️  $root_only USB device node(s) under /dev/bus/usb belong to group root (GID 0)."
+        echo "   Nutify does not chmod/chown host devices. To give the UPS driver access:"
+        echo "   - add a host udev rule giving your UPS a dedicated group, e.g. /etc/udev/rules.d/62-nut-usbups.rules:"
+        echo "       SUBSYSTEM==\"usb\", ATTR{idVendor}==\"<vendor id>\", ATTR{idProduct}==\"<product id>\", MODE=\"0660\", GROUP=\"<group>\""
+        echo "     then run 'udevadm control --reload && udevadm trigger' and replug the UPS; and/or"
+        echo "   - set NUTIFY_USB_GID to the host GID that owns the UPS device"
+        echo "     ('stat -c %g /dev/bus/usb/<bus>/<device>' on the host, see 'lsusb')."
+    fi
+    return 0
 }
 
 # Clean up existing PID files to prevent conflicts

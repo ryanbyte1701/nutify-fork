@@ -43,20 +43,37 @@ apply_puid_pgid() {
     # Image-owned runtime paths follow the new IDs (bind mounts are handled
     # by the regular, best-effort permission steps).
     if [ "$(id -u "$user"):$(id -g "$user")" != "$before" ]; then
-        chown -R "$user:$user" /app/nutify/config /app/ssl /var/log/nut /var/run/nut /etc/mail 2>/dev/null || true
-        chown "$user:$user" /app/nutify /app/nutify/core/events/ups_notifier.py 2>/dev/null || true
+        # Symlink-safe: these trees are writable by the runtime user.
+        own_tree_nofollow "$user:$user" /app/nutify/config /app/ssl /var/log/nut /var/run/nut /etc/mail
+        own_nofollow "$user:$user" /app/nutify /app/nutify/core/events/ups_notifier.py
     fi
 }
 
 # chown/chmod that never aborts startup; logs once per path on failure.
+# Symlinks are skipped (never followed): callers pass paths the runtime user
+# may be able to replace.
 safe_own() {
-    local spec="$1"; shift
-    chown "$spec" "$@" 2>/dev/null || startup_log "NOTE: could not chown $* (ACL-managed or read-only share?)"
+    local spec="$1" path; shift
+    for path in "$@"; do
+        if [ -L "$path" ]; then
+            startup_log "WARNING: not changing ownership of symlink $path"
+            continue
+        fi
+        chown -h "$spec" "$path" 2>/dev/null || startup_log "NOTE: could not chown $path (ACL-managed or read-only share?)"
+    done
+    return 0
 }
 
 safe_mode() {
-    local mode="$1"; shift
-    chmod "$mode" "$@" 2>/dev/null || startup_log "NOTE: could not chmod $* (ACL-managed or read-only share?)"
+    local mode="$1" path; shift
+    for path in "$@"; do
+        if [ -L "$path" ]; then
+            startup_log "WARNING: not changing mode of symlink $path"
+            continue
+        fi
+        chmod "$mode" "$path" 2>/dev/null || startup_log "NOTE: could not chmod $path (ACL-managed or read-only share?)"
+    done
+    return 0
 }
 
 # Report (do not fail on) persistent paths the runtime user cannot write.

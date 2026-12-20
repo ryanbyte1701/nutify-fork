@@ -10,6 +10,7 @@ from core.logger import report_logger as logger
 from core.report.report import report_manager
 from core.db.ups import db, data_lock
 from core.multi_nut.target_scope import resolve_settings_target_id
+from core.auth import require_admin
 
 api_report = Blueprint('api_report', __name__)
 
@@ -69,6 +70,7 @@ def generate_report():
         return jsonify({'status': 'error', 'message': str(e)}), 500
 
 @api_report.route('/api/report/send', methods=['POST'])
+@require_admin
 def send_report():
     """Generate and send a report via email"""
     try:
@@ -134,6 +136,7 @@ def get_report_schedules():
         return jsonify({'status': 'error', 'message': str(e)}), 500
 
 @api_report.route('/api/report/schedule', methods=['POST'])
+@require_admin
 def save_report_schedule():
     """Save a report schedule configuration"""
     try:
@@ -164,6 +167,7 @@ def save_report_schedule():
         return jsonify({'status': 'error', 'message': str(e)}), 500
 
 @api_report.route('/api/report/schedule/<int:schedule_id>', methods=['DELETE'])
+@require_admin
 def delete_report_schedule(schedule_id):
     """Delete a report schedule"""
     try:

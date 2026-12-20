@@ -1,5 +1,5 @@
 # Core Flask dependencies
-Flask==3.1.0
+Flask==3.1.3
 Flask-SQLAlchemy==3.1.1
 Flask-Login==0.6.3
 Flask-WTF==1.2.2
@@ -7,14 +7,14 @@ Flask-Limiter==3.11.0
 SQLAlchemy==2.0.40
 
 # API and data handling
-marshmallow==4.0.0
+marshmallow==4.1.2
 python-dateutil==2.9.0
 pytz==2025.2
 pandas==2.2.3; python_version >= "3.13"
 pandas==2.1.4; python_version < "3.13"
 numpy==2.1.3; python_version >= "3.13"
 numpy==1.26.4; python_version < "3.13"
-requests==2.32.3
+requests==2.33.1
 
 # Charting
 plotly==6.0.1
@@ -25,14 +25,15 @@ kaleido==0.2.1; python_version >= "3.13" or platform_machine != "armv7l"
 Flask-Talisman==1.1.0
 
 # OpenID Connect SSO
-Authlib==1.7.2
-joserfc==1.7.4
+Authlib==1.9.12
+joserfc==1.7.7
 
 # Socket UPS
-flask-socketio==5.5.1
-python-socketio==5.13.0
-python-engineio==4.12.0
-eventlet==0.39.1
+# Flask-SocketIO >= 5.6.1 is required with Flask >= 3.1.3 (read-only RequestContext.session)
+flask-socketio==5.6.1
+python-socketio==5.16.4
+python-engineio==4.13.5
+eventlet==0.40.4
 gunicorn==23.0.0
 
 # Encryption
@@ -47,8 +48,9 @@ email-validator==2.1.2
 # Template rendering for email notifications
 Jinja2==3.1.6
 
-# DNS resolution library (pinned for eventlet compatibility)
-dnspython==2.7.0
+# DNS resolution library used by eventlet (eventlet requires dnspython>=1.15;
+# 2.9.2 verified with eventlet 0.40.4 monkey patching)
+dnspython==2.9.2
 
 # System monitoring
 psutil==7.0.0
@@ -57,4 +59,4 @@ psutil==7.0.0
 tenacity==8.2.3
 
 # Graphic notification cards
-Pillow==10.4.0
+Pillow==13.0.0

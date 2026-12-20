@@ -78,8 +78,10 @@ export function registerModalAlerts(ctx) {
     elements.missingRealpowerForm.classList.add('hidden')
     elements.realpowerInput.value = ''
 
-    if (output && output.startsWith('<div')) {
-      elements.upscOutput.innerHTML = output
+    // Never parse strings as HTML here: output can contain server/upsc text.
+    // Callers that need markup pass a DOM node built with textContent.
+    if (output instanceof Node) {
+      elements.upscOutput.replaceChildren(output)
     } else {
       elements.upscOutput.textContent = output || ''
     }

@@ -50,7 +50,6 @@ import plotly.graph_objects as go
 import plotly.express as px
 from plotly.subplots import make_subplots
 from typing import List, Optional
-from email_validator import validate_email, EmailNotValidError
 import logging
 
 logger.info("📄 Initializing report")
@@ -2922,13 +2921,9 @@ class ReportManager:
                 return {'success': False, 'error': 'No valid recipients provided'}
             
             # Validate email addresses
-            validated_emails = []
-            for email in recipients:
-                try:
-                    valid = validate_email(email)
-                    validated_emails.append(valid.email)
-                except EmailNotValidError as e:
-                    logger.warning(f"Invalid email address in schedule: {email}")
+            # Shared validator: also rejects msmtp option/header injection
+            # (addresses starting with '-' or containing whitespace/control chars).
+            validated_emails = validate_emails(recipients)
             
             if len(validated_emails) == 0:
                 logger.error("All provided email addresses are invalid")

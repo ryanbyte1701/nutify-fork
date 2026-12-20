@@ -32,7 +32,12 @@ from sqlalchemy import create_engine, MetaData, Table, Column, String, Integer, 
 from sqlalchemy.sql import select, func
 
 # Import configuration manager once
-from .conf_manager import NUTConfManager
+from .conf_manager import (
+    NUTConfManager,
+    KNOWN_DEFAULT_ADMIN_PASSWORDS,
+    KNOWN_DEFAULT_MONITOR_PASSWORDS,
+    secure_nut_password,
+)
 from .nut_scanner_parser import parse_nut_scanner_devices, combined_preview_config
 from .network_driver_config import (
     is_missing_network_endpoint,
@@ -1935,6 +1940,40 @@ def normalize_monitor_credential(value, default_value):
     return normalized or default_value
 
 
+def secure_local_upsd_credentials(data):
+    """Resolve local upsd credentials once per generation (standalone/netserver).
+
+    Blank or well-known default passwords ('monpass', 'adminpass', ...) are
+    replaced with random ones and written back into ``data`` so every later
+    step of the same request (templates, fleet extensions, upsmon.conf
+    normalization) uses the same values and upsd.users/upsmon.conf agree.
+    """
+    data['monitor_username'] = normalize_monitor_credential(data.get('monitor_username'), 'monuser')
+    data['monitor_password'] = secure_nut_password(
+        data.get('monitor_password'), KNOWN_DEFAULT_MONITOR_PASSWORDS
+    )
+    data['admin_user'] = normalize_monitor_credential(data.get('admin_user'), 'admin')
+    data['admin_password'] = secure_nut_password(
+        data.get('admin_password'), KNOWN_DEFAULT_ADMIN_PASSWORDS
+    )
+    return data
+
+
+def extract_upsd_user_password(upsd_users_content, username):
+    """Return the password of ``[username]`` in upsd.users content, or None."""
+    content = str(upsd_users_content or '')
+    block = re.search(
+        rf'(?ms)^\s*\[{re.escape(str(username or ""))}\]\s*\n(.*?)(?=^\s*\[[^\]]+\]\s*$|\Z)',
+        content,
+    )
+    if not block:
+        return None
+    match = re.search(r'(?im)^\s*password\s*=\s*"?([^"\n]*?)"?\s*$', block.group(1))
+    if not match:
+        return None
+    return match.group(1).strip() or None
+
+
 def normalize_monitor_role(value, default_value='slave'):
     """Normalize monitor role and fallback to slave when invalid."""
     normalized = str(value or '').strip().lower()
@@ -2033,7 +2072,7 @@ def extend_upsd_users_monitor_permissions(
     primary_ups_name,
     additional_local_targets,
     monitor_username='monuser',
-    monitor_password='monpass',
+    monitor_password=None,
 ):
     """Ensure monitor user block contains upsmon permissions for all local UPS names."""
     target_names = []
@@ -2050,7 +2089,7 @@ def extend_upsd_users_monitor_permissions(
         return upsd_users_content
 
     username = str(monitor_username or '').strip() or 'monuser'
-    password = str(monitor_password or '').strip() or 'monpass'
+    password = secure_nut_password(monitor_password, KNOWN_DEFAULT_MONITOR_PASSWORDS)
     content = str(upsd_users_content or '')
     normalized_target_lines = [f"    upsmon {ups_name} = master" for ups_name in target_names]
 
@@ -2169,9 +2208,15 @@ def apply_multi_target_config_extensions(conf_files, nut_mode, data, multi_targe
             data.get('monitor_username') or data.get('remote_user'),
             'monuser',
         )
-        monitor_password = normalize_monitor_credential(
-            data.get('monitor_password') or data.get('remote_password'),
-            'monpass',
+        # Reuse the password already in upsd.users for this user so the extra
+        # MONITOR lines below authenticate against the same account; only
+        # generate one when no block exists and the caller gave none.
+        monitor_password = (
+            extract_upsd_user_password(upsd_users, monitor_username)
+            or secure_nut_password(
+                data.get('monitor_password') or data.get('remote_password'),
+                KNOWN_DEFAULT_MONITOR_PASSWORDS,
+            )
         )
         updated['upsd.users'] = extend_upsd_users_monitor_permissions(
             upsd_users,
@@ -2194,8 +2239,8 @@ def apply_multi_target_config_extensions(conf_files, nut_mode, data, multi_targe
             render_monitor_line(
                 ups_name=ups_name,
                 host='localhost',
-                username='monuser',
-                password='monpass',
+                username=monitor_username,
+                password=monitor_password,
                 role='master',
             )
         )
@@ -2345,16 +2390,18 @@ def save_config():
                 })
 
             # Process mode-specific variables
+            if nut_mode in ('standalone', 'netserver'):
+                secure_local_upsd_credentials(data)
             if nut_mode == 'standalone':
                 variables = {
                     'UPS_NAME': conf_manager.clean_variable_name(data.get('ups_name', 'ups')),
                     'DRIVER': conf_manager.clean_variable_name(data.get('ups_driver', 'usbhid-ups')),
                     'PORT': conf_manager.clean_variable_name(data.get('ups_port', 'auto')),
                     'DESCRIPTION': conf_manager.clean_variable_name(data.get('ups_desc', 'Local UPS')),
-                    'ADMIN_USERNAME': 'admin',
-                    'ADMIN_PASSWORD': 'adminpass',
-                    'MONITOR_USERNAME': 'monuser',
-                    'MONITOR_PASSWORD': 'monpass',
+                    'ADMIN_USERNAME': conf_manager.clean_variable_name(data['admin_user']),
+                    'ADMIN_PASSWORD': conf_manager.clean_variable_name(data['admin_password']),
+                    'MONITOR_USERNAME': conf_manager.clean_variable_name(data['monitor_username']),
+                    'MONITOR_PASSWORD': conf_manager.clean_variable_name(data['monitor_password']),
                     'ADDITIONAL_USERS': '',
                     'UPS_HOST': 'localhost',
                     'SERVER_ADDRESS': conf_manager.clean_variable_name(data.get('server_address', '127.0.0.1'))
@@ -2367,10 +2414,10 @@ def save_config():
                     'DESCRIPTION': conf_manager.clean_variable_name(data.get('ups_desc', 'Network UPS')),
                     'LISTEN_ADDRESS': conf_manager.clean_variable_name(data.get('listen_address', '0.0.0.0')),
                     'LISTEN_PORT': conf_manager.clean_variable_name(data.get('listen_port', '3493')),
-                    'ADMIN_USERNAME': conf_manager.clean_variable_name(data.get('admin_user', 'admin')),
-                    'ADMIN_PASSWORD': conf_manager.clean_variable_name(data.get('admin_password', '')),
-                    'MONITOR_USERNAME': 'monuser',
-                    'MONITOR_PASSWORD': 'monpass',
+                    'ADMIN_USERNAME': conf_manager.clean_variable_name(data['admin_user']),
+                    'ADMIN_PASSWORD': conf_manager.clean_variable_name(data['admin_password']),
+                    'MONITOR_USERNAME': conf_manager.clean_variable_name(data['monitor_username']),
+                    'MONITOR_PASSWORD': conf_manager.clean_variable_name(data['monitor_password']),
                     'ADDITIONAL_USERS': '',
                     'UPS_HOST': 'localhost',
                     'SERVER_ADDRESS': conf_manager.clean_variable_name(data.get('server_address', '127.0.0.1'))
@@ -2844,21 +2891,28 @@ def generate_config_preview():
             variables['DESCRIPTION'] = data.get('ups_desc', '')
             
         # Mode-specific variables
+        if mode in ('standalone', 'netserver'):
+            # Generate random upsd passwords when blank/default; written back
+            # into ``data`` so multi-target extensions and upsmon.conf
+            # normalization below reuse the exact same values.
+            secure_local_upsd_credentials(data)
         if mode == 'standalone':
             variables['SERVER_ADDRESS'] = data.get('server_address', '127.0.0.1')
             variables['UPS_HOST'] = 'localhost'
-            variables['MONITOR_USERNAME'] = data.get('monitor_username', 'monuser') or 'monuser'
-            variables['MONITOR_PASSWORD'] = data.get('monitor_password', 'monpass') or 'monpass'
+            variables['ADMIN_USERNAME'] = data['admin_user']
+            variables['ADMIN_PASSWORD'] = data['admin_password']
+            variables['MONITOR_USERNAME'] = data['monitor_username']
+            variables['MONITOR_PASSWORD'] = data['monitor_password']
             
         elif mode == 'netserver':
             variables['SERVER_ADDRESS'] = data.get('server_address', '127.0.0.1')
             variables['UPS_HOST'] = 'localhost'
             variables['LISTEN_ADDRESS'] = data.get('listen_address', '0.0.0.0')
             variables['LISTEN_PORT'] = data.get('listen_port', '3493')
-            variables['ADMIN_USERNAME'] = data.get('admin_user', 'admin')
-            variables['ADMIN_PASSWORD'] = data.get('admin_password', 'adminpass')
-            variables['MONITOR_USERNAME'] = data.get('monitor_username', 'monuser') or 'monuser'
-            variables['MONITOR_PASSWORD'] = data.get('monitor_password', 'monpass') or 'monpass'
+            variables['ADMIN_USERNAME'] = data['admin_user']
+            variables['ADMIN_PASSWORD'] = data['admin_password']
+            variables['MONITOR_USERNAME'] = data['monitor_username']
+            variables['MONITOR_PASSWORD'] = data['monitor_password']
         
         elif mode == 'netclient':
             remote_username = data.get('remote_user', 'monuser') or 'monuser'

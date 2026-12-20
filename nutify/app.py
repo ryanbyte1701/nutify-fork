@@ -1191,8 +1191,11 @@ if __name__ == '__main__':
     
     # Only run socketio directly if not using SSL
     if not SSL_ENABLED or ssl_context is None:
+        # Never run the Werkzeug debugger here: DEBUG_MODE used to be the
+        # string "development", which is truthy and made Flask-SocketIO wrap the
+        # app in DebuggedApplication(evalex=True) on every install.
         socketio.run(app, 
-            debug=DEBUG_MODE, 
+            debug=False, 
             host=SERVER_HOST, 
             port=SERVER_PORT,
             log_output=use_werkzeug,

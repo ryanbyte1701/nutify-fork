@@ -80,7 +80,7 @@ def load_settings():
     global _ALL_SETTINGS
     
     default_settings = {
-        'DEBUG_MODE': 'development',
+        'DEBUG_MODE': 'production',
         'SERVER_PORT': 5050,
         'SERVER_HOST': '0.0.0.0',
         'CACHE_SECONDS': 60,

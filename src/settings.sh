@@ -15,7 +15,7 @@ generate_settings() {
 
 
 # Server Configuration
-DEBUG_MODE = development
+DEBUG_MODE = production
 SERVER_PORT = ${SERVER_PORT:-5050}
 SERVER_HOST = ${SERVER_HOST:-0.0.0.0}
 

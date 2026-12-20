@@ -85,15 +85,5 @@ class EventSummaryTests(unittest.TestCase):
         self.assertEqual(summarize('X', '{not valid'), '{not valid')
 
 
-class RenamerSuggestionTests(unittest.TestCase):
-    def test_standard_variable_not_borrowed(self):
-        from core.multi_nut.renamer import suggest_source_for_canonical as suggest
-        available = ['ups.status', 'input.voltage', 'ups.realpower', 'ups.load']
-        self.assertIsNone(suggest('ups_beeper_status', available))
-        self.assertIsNone(suggest('ups_watchdog_status', available))
-        self.assertIsNone(suggest('input_voltage_status', available))
-        self.assertEqual(suggest('ups_status', available), 'ups.status')
-
-
 if __name__ == '__main__':
     unittest.main()

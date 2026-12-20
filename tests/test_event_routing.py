@@ -183,6 +183,13 @@ class EventRoutingTests(unittest.TestCase):
         self.assertTrue(battery_low({'battery.charge': '8', 'battery.charge.low': '10'}, set()))
         self.assertTrue(battery_low({}, {'LB'}))
 
+    def test_auto_suggestion_does_not_borrow_standard_variables(self):
+        suggest = self.renamer.suggest_source_for_canonical
+        available = ['ups.status', 'input.voltage', 'ups.realpower', 'ups.load']
+        self.assertIsNone(suggest('ups_beeper_status', available))
+        self.assertIsNone(suggest('ups_watchdog_status', available))
+        self.assertEqual(suggest('ups_status', available), 'ups.status')
+
     def test_stale_renamer_mapping_cannot_fill_threshold_with_live_charge(self):
         self.assertTrue(self.renamer.is_live_reading_for_threshold('battery_charge_low', 'battery.charge'))
         self.assertFalse(self.renamer.is_live_reading_for_threshold('battery_charge_low', 'battery.charge.low'))

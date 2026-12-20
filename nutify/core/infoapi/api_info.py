@@ -4,7 +4,7 @@ This module provides API endpoints related to UPS data retrieval and table data 
 """
 from flask import jsonify, request, current_app
 import json
-from datetime import datetime
+from datetime import datetime, timezone as _dt_timezone
 from core.db.ups import (
     db, get_ups_model, get_ups_data, create_static_model, get_supported_value
 )
@@ -83,7 +83,18 @@ def register_api_routes(app):
             tz = current_app.CACHE_TIMEZONE
             
             query = UPSDynamicData.query.order_by(UPSDynamicData.timestamp_utc.desc())
-            
+
+            # In multi-UPS mode, only return rows for the requested/active target.
+            # Without this the history mixed every UPS together.
+            try:
+                from core.multi_nut.target_scope import resolve_settings_target_id
+
+                scoped_target_id = resolve_settings_target_id(request.args.get('target_id'))
+                if scoped_target_id is not None and hasattr(UPSDynamicData, 'target_id'):
+                    query = query.filter(UPSDynamicData.target_id == int(scoped_target_id))
+            except Exception as scope_error:
+                logger.debug(f"Target scope skipped in /api/table/dynamic: {scope_error}")
+
             if rows != 'all':
                 try:
                     query = query.limit(int(rows))
@@ -187,6 +198,12 @@ def format_datetime_tz(dt):
     if dt is None:
         return None
     tz = current_app.CACHE_TIMEZONE
+    # Stored timestamps are naive UTC. Attaching the display zone with
+    # replace() is wrong twice over: it skips the UTC conversion, and with
+    # pytz zones it picks the historical LMT offset (e.g. -05:51 for Chicago).
     if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=tz)
-    return dt 
+        dt = dt.replace(tzinfo=_dt_timezone.utc)
+    try:
+        return dt.astimezone(tz)
+    except Exception:
+        return dt 

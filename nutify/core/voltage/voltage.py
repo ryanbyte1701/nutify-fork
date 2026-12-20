@@ -158,7 +158,7 @@ def get_voltage_history(period, from_time=None, to_time=None, selected_day=None)
         # If a day is specified, use it as the base
         if selected_day:
             try:
-                base_date = datetime.strptime(selected_day, '%Y-%m-%d').replace(tzinfo=tz)
+                base_date = _localize(datetime.strptime(selected_day, '%Y-%m-%d'), tz)
             except ValueError:
                 logger.error(f"Invalid selected_day format: {selected_day}")
                 base_date = datetime.now(tz)
@@ -299,4 +299,12 @@ def get_voltage_history(period, from_time=None, to_time=None, selected_day=None)
         
     except Exception as e:
         logger.error(f"[GET_VOLTAGE_HISTORY] Error processing request: {str(e)}", exc_info=True)
-        raise 
+        raise
+
+
+def _localize(naive_dt, tz):
+    """Attach a zone to a naive local datetime (pytz-safe)."""
+    localize = getattr(tz, 'localize', None)
+    if callable(localize):
+        return localize(naive_dt)
+    return naive_dt.replace(tzinfo=tz)

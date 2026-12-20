@@ -19,7 +19,7 @@ from .mail import (
 from .upsmon import handle_nut_event, get_event_history, get_events_table, acknowledge_event
 from .events.api_events import register_api_routes as register_events_api_routes
 import os
-from datetime import datetime
+from datetime import datetime, timezone as _dt_timezone
 import pytz
 from core.logger import web_logger as logger
 from .upscmd.api_upscmd import register_api_routes as register_upscmd_api_routes
@@ -409,9 +409,15 @@ def format_datetime_tz(dt):
     # Get timezone from Flask current_app
     from flask import current_app
     tz = current_app.CACHE_TIMEZONE
+    # Stored timestamps are naive UTC. Attaching the display zone with
+    # replace() is wrong twice over: it skips the UTC conversion, and with
+    # pytz zones it picks the historical LMT offset (e.g. -05:51 for Chicago).
     if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=tz)
-    return dt
+        dt = dt.replace(tzinfo=_dt_timezone.utc)
+    try:
+        return dt.astimezone(tz)
+    except Exception:
+        return dt
 
 def get_realpower_hrs(dynamic_data):
     """Helper function to calculate ups_realpower_hrs if not present"""

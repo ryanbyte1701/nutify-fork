@@ -15,6 +15,8 @@
 #        PUID=1026        # `id` over SSH shows your user's uid/gid
 #        PGID=100
 #        TZ=America/Chicago
+#        NUTIFY_CURRENCY=USD
+#    Only this one file is needed: the image is pulled from GHCR.
 # 3. Start the project, open http://<nas-ip>:5050 and in the setup wizard pick
 #    Remote NUT with:  host = 127.0.0.1 (host networking) or the NAS LAN IP,
 #    port 3493, UPS name "ups", username "monuser", password "secret"
@@ -25,10 +27,10 @@
 
 services:
   nut:
-    image: ${NUTIFY_IMAGE:-nutify-fork:local}
-    build:
-      context: .
-      dockerfile: ${NUTIFY_DOCKERFILE:-Dockerfile/Dockerfile.AMD64}
+    # Published multi-arch image (amd64 + arm64). NUTIFY_VERSION=latest
+    # follows the main branch. To build from a cloned repo instead, add
+    # -f docker-compose.build.yaml.
+    image: ${NUTIFY_IMAGE:-ghcr.io/ryanbyte1701/nutify-fork:${NUTIFY_VERSION:-1.0.0}}
     container_name: Nutify
 
     # Host networking lets Nutify reach DSM's NUT server on 127.0.0.1:3493 and
@@ -64,6 +66,8 @@ services:
       # Default currency for energy cost (ISO 4217: USD, EUR, GBP, CAD, ...).
       NUTIFY_CURRENCY: ${NUTIFY_CURRENCY:-USD}
       SYNOLOGY: "1"
+      # SQLite write-ahead logging; false only if instance/ is on an NFS/SMB mount.
+      NUTIFY_SQLITE_WAL: ${NUTIFY_SQLITE_WAL:-true}
 
       # Set AUTH_ENABLED=false in .env to skip the login on a trusted LAN.
       AUTH_ENABLED: ${AUTH_ENABLED:-true}
@@ -83,6 +87,8 @@ services:
 
       NTP_ENABLED: ${NTP_ENABLED:-true}
       NTP_SERVERS: ${NTP_SERVERS:-time.google.com,pool.ntp.org}
+      NTP_CHECK_INTERVAL: ${NTP_CHECK_INTERVAL:-3600}
+      NTP_MAX_DRIFT_MS: ${NTP_MAX_DRIFT_MS:-2000}
 
       NUTIFY_WEB_USER: nut
       NUT_SERVICE_USER: nut
@@ -93,5 +99,8 @@ services:
       LOG_WERKZEUG: "false"
       ENABLE_LOG_STARTUP: Y
       SSL_ENABLED: "false"
+      # Set true when an HTTPS reverse proxy (DSM Login Portal) serves Nutify.
+      NUTIFY_SECURE_COOKIES: ${NUTIFY_SECURE_COOKIES:-false}
+      NUTIFY_CSP: ${NUTIFY_CSP:-on}
 
     restart: unless-stopped

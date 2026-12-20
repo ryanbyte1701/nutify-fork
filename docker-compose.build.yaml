@@ -1,0 +1,17 @@
+# Build Nutify from this source tree instead of pulling the published image.
+#
+#   docker compose -f docker-compose.yaml -f docker-compose.build.yaml up -d --build
+#
+# NUTIFY_DOCKERFILE picks the platform:
+#   Dockerfile/Dockerfile.AMD64        x86_64 (default; most Synology "+" models)
+#   Dockerfile/Dockerfile.RaspberryPi5 arm64 (Pi 4/5 on a 64-bit OS)
+#   Dockerfile/Dockerfile.RaspberryPi4 armv7 (Pi 3/4 on a 32-bit OS)
+#   Dockerfile/Dockerfile.MacArm64     Apple Silicon (local development)
+# Works the same with docker-compose.synology.yaml.
+
+services:
+  nut:
+    image: ${NUTIFY_IMAGE:-nutify-fork:local}
+    build:
+      context: .
+      dockerfile: ${NUTIFY_DOCKERFILE:-Dockerfile/Dockerfile.AMD64}

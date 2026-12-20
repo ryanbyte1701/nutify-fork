@@ -69,8 +69,8 @@ an empty folder.
 
 **Docker images:** each release is built for amd64 and arm64 and published as
 `ghcr.io/ryanbyte1701/nutify-fork:1.0.0` (multi-arch; `latest` follows `main`).
-Use it by setting `NUTIFY_IMAGE=ghcr.io/ryanbyte1701/nutify-fork:1.0.0` in
-`.env`, or build locally with `docker compose up -d --build`.
+The Compose files pull it by default; `NUTIFY_VERSION` in `.env` picks the
+version. To build from source, add `-f docker-compose.build.yaml`.
 
 ## Supported Architectures
 
@@ -85,8 +85,8 @@ suffixed tags and `latest` (follows `main`) are also published.
 
 ## Quick Start (Docker)
 
-The Compose file uses the published image when `NUTIFY_IMAGE` is set and
-otherwise builds it locally. It avoids privileged mode and the complete host
+The Compose file pulls the published image (`NUTIFY_VERSION`, default
+`1.0.0`). It avoids privileged mode and the complete host
 `/dev` tree; only Linux USB device nodes (major 189) and read-only udev
 metadata are exposed so the setup wizard can find a USB UPS.
 
@@ -95,9 +95,18 @@ git clone https://github.com/ryanbyte1701/nutify-fork.git && cd nutify-fork
 cp .env.example .env
 sed -i "s/^SECRET_KEY=.*/SECRET_KEY=$(openssl rand -hex 32)/" .env
 # edit .env: TZ, NUTIFY_CURRENCY, PUID/PGID, AUTH_ENABLED ...
-echo "NUTIFY_IMAGE=ghcr.io/ryanbyte1701/nutify-fork:1.0.0" >> .env   # prebuilt image
-docker compose up -d          # or: docker compose up -d --build   (build it yourself)
+docker compose up -d
 ```
+
+To build the image yourself (any platform, including 32-bit armv7):
+
+```bash
+NUTIFY_DOCKERFILE=Dockerfile/Dockerfile.RaspberryPi5 \
+  docker compose -f docker-compose.yaml -f docker-compose.build.yaml up -d --build
+```
+
+To update, change `NUTIFY_VERSION` (or keep `latest`) and run
+`docker compose pull && docker compose up -d`.
 
 Open `http://<host>:5050` and follow the setup wizard.
 
@@ -105,6 +114,7 @@ Open `http://<host>:5050` and follow the setup wizard.
 | --- | --- |
 | [`docker-compose.yaml`](docker-compose.yaml) | Standard Linux host; Nutify drives a USB UPS or talks to remote NUT servers. |
 | [`docker-compose.synology.yaml`](docker-compose.synology.yaml) | Synology DSM — DSM keeps the USB UPS, Nutify connects to DSM's NUT server. |
+| `docker-compose.build.yaml` (override) | Build the image from source instead of pulling it. |
 | `docker-compose.hardware.yaml` (override) | A serial or non-USB device needs to be passed through. |
 | `docker-compose.oidc.yaml` (override) | SSO configured from environment variables. |
 
@@ -117,7 +127,8 @@ same device. The reliable setup is to let DSM keep it and run its NUT server:
    *network UPS server*, and add the NAS's own IP under *Permitted DiskStation
    Devices*.
 2. Create `/volume1/docker/nutify`, copy `docker-compose.synology.yaml` there
-   as `docker-compose.yaml`, and add a `.env` with `SECRET_KEY`, `PUID`/`PGID`
+   as `docker-compose.yaml` (the only file needed; the image is pulled), and
+   add a `.env` with `SECRET_KEY`, `PUID`/`PGID`
    (run `id` over SSH; usually `1026`/`100`), `TZ` and `NUTIFY_CURRENCY`.
 3. **Container Manager → Project → Create** from that folder.
 4. In the wizard choose *Remote NUT*: host `127.0.0.1` (or the NAS IP), port
@@ -182,7 +193,9 @@ if your proxy rewrites the `Host` header.
 | `NTP_CHECK_INTERVAL` | `3600` | Seconds between checks. |
 | `NTP_MAX_DRIFT_MS` | `2000` | Drift that turns the top-bar clock amber. |
 | `NUTIFY_HTTP_PORT` / `NUTIFY_HTTPS_PORT` / `NUTIFY_NUT_PORT` | `5050` / `5443` / `3493` | Host ports. The `3493` (upsd) mapping is commented out in `docker-compose.yaml`; uncomment it for netserver mode. |
-| `NUTIFY_IMAGE` / `NUTIFY_DOCKERFILE` | local build / AMD64 | Use a registry image, or build for arm64. |
+| `NUTIFY_VERSION` | `1.0.0` | Image version to pull from GHCR (`latest` follows `main`). |
+| `NUTIFY_IMAGE` | GHCR image | Full image reference, overriding `NUTIFY_VERSION`. |
+| `NUTIFY_DOCKERFILE` | AMD64 | Dockerfile used with `docker-compose.build.yaml`. |
 | `SSL_ENABLED` | `false` | Serve HTTPS from `./Nutify/ssl`. |
 | `NUTIFY_SECURE_COOKIES` | `false` | Mark the session cookie Secure (HTTPS reverse proxy). |
 | `NUTIFY_CSP` | `on` | Content-Security-Policy header; `off` to disable. |

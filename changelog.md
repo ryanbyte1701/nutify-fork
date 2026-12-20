@@ -8,6 +8,8 @@
 
 First release of the maintained fork. Upgrades in place from upstream 0.3.0.
 
+* Compose files pull `ghcr.io/ryanbyte1701/nutify-fork:${NUTIFY_VERSION:-1.0.0}`; building from source moved to the `docker-compose.build.yaml` override. Added `NUTIFY_SQLITE_WAL`, `NUTIFY_SECURE_COOKIES` and `NUTIFY_CSP` to Compose.
+
 ### Material 3 skin (new default)
 * New Material 3 Expressive skin: tonal colour roles generated from the chosen accent (light and dark), pill buttons, filled cards, navigation rail (bottom bar on phones), outlined fields, M3 switch, segmented chart-window buttons and snackbars. Classic and Next remain selectable; saved choices are kept. Needs a 2023+ browser (OKLCH and `color-mix`).
 

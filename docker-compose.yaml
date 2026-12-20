@@ -1,16 +1,11 @@
 services:
   # Main Nutify application and NUT monitoring service.
   nut:
-    # Image built from this repository. `docker compose up -d --build` builds it
-    # locally; CI publishes multi-arch images to GHCR (see .github/workflows).
-    # To use a published image instead, set NUTIFY_IMAGE in .env, e.g.
-    #   NUTIFY_IMAGE=ghcr.io/ryanbyte1701/nutify-fork:latest
-    image: ${NUTIFY_IMAGE:-nutify-fork:local}
-    build:
-      context: .
-      # Dockerfile/Dockerfile.AMD64 (x86_64, most Synology "+" models),
-      # Dockerfile/Dockerfile.RaspberryPi5 (arm64).
-      dockerfile: ${NUTIFY_DOCKERFILE:-Dockerfile/Dockerfile.AMD64}
+    # Published multi-arch image (amd64 + arm64). Pin a version for
+    # predictable updates; NUTIFY_VERSION=latest follows the main branch.
+    # To build from source instead (or for 32-bit armv7), add the build file:
+    #   docker compose -f docker-compose.yaml -f docker-compose.build.yaml up -d --build
+    image: ${NUTIFY_IMAGE:-ghcr.io/ryanbyte1701/nutify-fork:${NUTIFY_VERSION:-1.0.0}}
     # Fixed name makes logs and container commands easier to use.
     container_name: Nutify
 
@@ -86,6 +81,9 @@ services:
       TZ: ${TZ:-UTC}
       # Default currency for energy cost (ISO 4217: USD, EUR, GBP, CAD, ...).
       NUTIFY_CURRENCY: ${NUTIFY_CURRENCY:-USD}
+      # SQLite write-ahead logging. Set false only if ./Nutify/instance is on
+      # an NFS/SMB network share, where WAL is not supported.
+      NUTIFY_SQLITE_WAL: ${NUTIFY_SQLITE_WAL:-true}
 
       # ---- Time sync (drift monitoring only; the host clock is not changed)
       NTP_ENABLED: ${NTP_ENABLED:-true}
@@ -105,6 +103,10 @@ services:
       LOG_WERKZEUG: "true"      # Enable HTTP access logs.
       ENABLE_LOG_STARTUP: Y      # Log startup diagnostics without secret values.
       SSL_ENABLED: ${SSL_ENABLED:-false} # true only after mounting valid TLS files.
+      # Mark the session cookie Secure when an HTTPS reverse proxy serves Nutify.
+      NUTIFY_SECURE_COOKIES: ${NUTIFY_SECURE_COOKIES:-false}
+      # Content-Security-Policy header (on/off).
+      NUTIFY_CSP: ${NUTIFY_CSP:-on}
       # Optional comma-separated exact reverse-proxy origins; wildcards fail.
       SOCKETIO_ALLOWED_ORIGINS: ${SOCKETIO_ALLOWED_ORIGINS:-}
 

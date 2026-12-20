@@ -11,7 +11,9 @@ import { io } from 'socket.io-client'
 import { withTarget } from '../../lib/api/client'
 import { getVariableConfig } from '../../lib/api/settings'
 import { useAppStore } from '../../store/appStore'
+import { delayArgumentFor, MAX_DELAY_ARGUMENT_SECONDS, validateDelayArgument } from './commandArguments'
 import { detailsForCommand, iconForCommand } from './commandPresentation'
+import '../../design-system/features-extra.css'
 import {
   asArray,
   asRecord,
@@ -158,6 +160,8 @@ export function UpsCmdPage() {
     }
     return detailsForCommand(currentCommand)
   }, [currentCommand])
+  const delayArgument = useMemo(() => delayArgumentFor(currentCommand), [currentCommand])
+  const delayValueError = delayArgument ? validateDelayArgument(commandValue) : null
 
   const infoCommandDetails = useMemo(() => {
     if (!infoCommand) {
@@ -410,28 +414,49 @@ export function UpsCmdPage() {
                     <i className="fas fa-exclamation-triangle" />
                     <p>{selectedCommandDetails?.warning ?? ''}</p>
                   </div>
-                  <label className="command-value-field">
-                    <span>
-                      Optional value{currentCommand && /delay|shutdown|load\.(off|on)/.test(currentCommand) ? ' (e.g. delay in seconds)' : ''}
-                    </span>
-                    <input
-                      type="text"
-                      inputMode="text"
-                      value={commandValue}
-                      onChange={(event) => setCommandValue(event.target.value)}
-                      placeholder="Leave empty unless the command takes an argument"
-                      pattern="[A-Za-z0-9][A-Za-z0-9._:+\-]{0,63}"
-                      maxLength={64}
-                      autoComplete="off"
-                    />
-                  </label>
+                  {delayArgument ? (
+                    <label className="command-value-field">
+                      <span>Delay (seconds)</span>
+                      <span className="command-delay-input">
+                        <input
+                          type="number"
+                          inputMode="numeric"
+                          min={0}
+                          max={MAX_DELAY_ARGUMENT_SECONDS}
+                          step={1}
+                          value={commandValue}
+                          onChange={(event) => setCommandValue(event.target.value)}
+                          placeholder={String(delayArgument.defaultSeconds)}
+                          autoComplete="off"
+                        />
+                        <span className="command-delay-unit">s</span>
+                      </span>
+                      <small className="command-value-hint">
+                        {delayValueError ?? `${delayArgument.hint}. Empty = the UPS's configured delay (NUT default ${delayArgument.defaultSeconds} s).`}
+                      </small>
+                    </label>
+                  ) : (
+                    <label className="command-value-field">
+                      <span>Optional value</span>
+                      <input
+                        type="text"
+                        inputMode="text"
+                        value={commandValue}
+                        onChange={(event) => setCommandValue(event.target.value)}
+                        placeholder="Leave empty unless the command takes an argument"
+                        pattern="[A-Za-z0-9][A-Za-z0-9._:+\-]{0,63}"
+                        maxLength={64}
+                        autoComplete="off"
+                      />
+                    </label>
+                  )}
                   <p className="command-execute-confirm">Are you sure you want to execute this command?</p>
                 </div>
               )}
             </div>
             <div className="modal-footer">
               {!executionResult ? (
-                <button type="button" className="upscmd_btn upscmd_btn-primary" id="confirmCommand" disabled={isExecuting} onClick={() => void executeCurrentCommand()}>
+                <button type="button" className="upscmd_btn upscmd_btn-primary" id="confirmCommand" disabled={isExecuting || Boolean(delayValueError)} onClick={() => void executeCurrentCommand()}>
                   {isExecuting ? (
                     <>
                       <i className="fas fa-spinner fa-spin" /> In execution...

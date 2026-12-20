@@ -39,6 +39,8 @@
 
 * More UPS data (#219, #186): the UPS Information page has a "Status Details" card showing, when the UPS publishes them, charger status/type, self-test result/date/schedule, shutdown/restart/reboot countdowns (hidden while -1), beeper state, input sensitivity, last transfer reason and outlet group status (`outlet.N.status`/`outlet.N.desc`).
 
+* Command arguments and variable choices (#218): delay commands (`load.off.delay`, `load.on.delay`, `shutdown.return`, `shutdown.stayoff`, `shutdown.reboot.graceful`) get a seconds field with the NUT default as hint; UPS variables of type ENUM are edited with a list of the allowed values and RANGE variables with a bounded number field. `/api/upsrw/list` now returns `options` and `ranges` and uses the SELECTED option as the value of ENUM variables (upsrw prints no `Value:` line for them).
+
 ### Fixes
 * Timestamps converted from UTC instead of attaching the display zone (bogus offsets such as -05:51).
 * History and UPS commands/variables now target the selected UPS in multi-UPS mode.

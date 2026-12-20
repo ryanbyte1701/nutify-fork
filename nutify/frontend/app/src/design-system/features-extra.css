@@ -167,3 +167,33 @@
     display: none;
   }
 }
+
+/* #218: delay argument for UPS commands, enum/range hints for UPS variables */
+.command-delay-input {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.command-delay-input input {
+  width: 140px;
+  max-width: 100%;
+}
+
+.command-delay-unit,
+.command-value-hint,
+.upsrw_value_hint {
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+}
+
+.upsrw_value_hint {
+  display: block;
+  margin-top: 6px;
+}
+
+:root[data-theme="dark"] .upsrw_page .form-group select {
+  background: var(--bg-tertiary, var(--bg-card));
+  border-color: var(--border-color);
+  color: var(--text-primary);
+}

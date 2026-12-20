@@ -6,10 +6,12 @@
 
 import { NavLink, useLocation } from 'react-router-dom'
 
-import { dashboardNav } from '../app/router/nav'
+import { navForProfile } from '../app/router/nav'
+import { useAppStore } from '../store/appStore'
 
 export function AppSidebar() {
   const location = useLocation()
+  const profile = useAppStore((state) => state.bootstrap?.monitoring.monitoring_profile ?? 'single')
   const isSettingsRoute =
     location.pathname.startsWith('/settings') || location.pathname.startsWith('/options')
 
@@ -19,7 +21,7 @@ export function AppSidebar() {
         <span className="sidebar-mark">N</span>
       </div>
       <nav className="sidebar-nav">
-        {dashboardNav.map((item) => (
+        {navForProfile(profile).map((item) => (
           <NavLink
             key={item.path}
             to={item.path}

@@ -12,6 +12,7 @@ import { AuthLayout } from '../layouts/AuthLayout'
 import { SetupLayout } from '../layouts/SetupLayout'
 import { MainPage } from '../../features/main/MainPage'
 import { MultiUpsPage } from '../../features/multi_ups/MultiUpsPage'
+import { FleetPage } from '../../features/fleet/FleetPage'
 import { EnergyPage } from '../../features/energy/EnergyPage'
 import { PowerPage } from '../../features/power/PowerPage'
 import { BatteryPage } from '../../features/battery/BatteryPage'
@@ -95,7 +96,9 @@ function buildRouter() {
         {
           element: <DashboardLayout />,
           children: [
-            { path: '/', element: <MainPage /> },
+            { path: '/', element: <HomeRoute /> },
+            { path: '/ups', element: <MainPage /> },
+            { path: '/overview', element: <FleetPage /> },
             { path: '/index', element: <MainPage /> },
             { path: '/websocket-test', element: <MainPage /> },
             { path: '/multi-ups', element: <MultiUpsPage /> },
@@ -130,6 +133,12 @@ function buildRouter() {
     },
     { path: '*', element: <Navigate to="/" replace /> },
   ])
+}
+
+/** Main page: the fleet overview when several UPS are monitored, else the UPS dashboard. */
+function HomeRoute() {
+  const profile = useAppStore((state) => state.bootstrap?.monitoring.monitoring_profile ?? 'single')
+  return profile === 'multi' ? <FleetPage /> : <MainPage />
 }
 
 export function AppRouter() {

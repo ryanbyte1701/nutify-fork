@@ -50,6 +50,8 @@ def register_routes(app):
     register_fleet_routes(app)  # /api/fleet/overview (main overview page)
     
     @app.route('/')
+    @app.route('/ups', endpoint='ups_dashboard')
+    @app.route('/overview', endpoint='fleet_overview_page')
     @require_permission('home')
     def index():
         """Main dashboard view - served by React SPA."""

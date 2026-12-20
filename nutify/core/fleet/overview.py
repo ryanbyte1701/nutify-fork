@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import ast
+import json
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
 from core.logger import web_logger as logger
 
+from . import live as fleet_live
 from .alerts import SEVERITY_ORDER, _num, age_seconds, evaluate_alerts, readings_from_snapshot, unit_state
 
 MAX_AGE_SECONDS = 300
@@ -26,6 +29,49 @@ def _stale_info(target_id: int) -> Dict[str, Any]:
         }
     except Exception:
         return {'stale': False, 'stale_seconds': None, 'recovery_enabled': False, 'recovery_running': False}
+
+
+EVENT_LABELS = {
+    'ONBATT': 'Switched to battery', 'ONLINE': 'Back on utility power', 'LOWBATT': 'Battery low',
+    'FSD': 'Forced shutdown', 'COMMBAD': 'Lost communication', 'COMMOK': 'Communication restored',
+    'NOCOMM': 'No communication', 'SHUTDOWN': 'Shutting down', 'REPLBATT': 'Battery needs replacement',
+    'NOPARENT': 'Monitor process died', 'CAL': 'Calibration', 'OVER': 'Overloaded', 'BYPASS': 'On bypass',
+}
+
+
+def summarize_event_message(event_type: Any, message: Any) -> str:
+    """Readable one-liner; some sources store the whole reading dict as the message."""
+    text = str(message or '').strip()
+    label = EVENT_LABELS.get(str(event_type or '').upper(), '')
+    if not text.startswith('{'):
+        return text or label
+    parsed: Any = None
+    try:
+        parsed = json.loads(text)
+    except ValueError:
+        try:
+            parsed = ast.literal_eval(text)
+        except (ValueError, SyntaxError, MemoryError, RecursionError):
+            parsed = None
+    if not isinstance(parsed, dict):
+        return label or text[:160]
+    parts = []
+    status = parsed.get('ups_status')
+    if status:
+        parts.append(f"status {status}")
+    charge = _num(parsed.get('battery_charge'))
+    if charge is not None:
+        parts.append(f"battery {charge:.0f}%")
+    runtime = _num(parsed.get('battery_runtime'))
+    if runtime is not None:
+        parts.append(f"runtime {runtime / 60:.0f} min")
+    load = _num(parsed.get('ups_load'))
+    if load is not None:
+        parts.append(f"load {load:.0f}%")
+    detail = ', '.join(parts)
+    if label and detail:
+        return f"{label} ({detail})"
+    return label or detail or 'Event'
 
 
 def _recent_events(limit: int = 20) -> List[Dict[str, Any]]:
@@ -53,7 +99,7 @@ def _recent_events(limit: int = 20) -> List[Dict[str, Any]]:
             'timestamp_utc': stamp,
             'ups_name': row['ups_name'],
             'event_type': row['event_type'],
-            'event_message': row['event_message'],
+            'event_message': summarize_event_message(row['event_type'], row['event_message']),
             'acknowledged': bool(row['acknowledged']),
             'target_id': row['target_id'],
         })
@@ -76,9 +122,17 @@ def build_fleet_overview() -> Dict[str, Any]:
         except Exception:
             latest = None
         readings = readings_from_snapshot(latest)
-        status = _target_runtime_status(target=target, latest=latest, fallback='UNKNOWN')
-        offline = target.get('last_test_status') is False or not latest
         stamp = (latest or {}).get('timestamp_utc') or (latest or {}).get('created_at')
+        live = fleet_live.latest(tid)
+        if live:
+            stamp = live[0]
+            readings.update({k: v for k, v in live[1].items() if v is not None})
+            if latest is None:
+                latest = {'ups_status': readings.get('ups_status')}
+        status = _target_runtime_status(target=target, latest=latest, fallback='UNKNOWN')
+        if live and target.get('last_test_status') is not False and readings.get('ups_status'):
+            status = str(readings['ups_status']).strip()
+        offline = target.get('last_test_status') is False or not latest
         unit = {
             'id': tid,
             'name': target.get('name'),

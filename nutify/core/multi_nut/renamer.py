@@ -264,7 +264,12 @@ def suggest_source_for_canonical(
 
     best_key = None
     best_score = 0.0
+    standard_keys = _canonical_key_set()
     for candidate in available:
+        # A standard NUT variable already has its own column; borrowing it for a
+        # different one fabricates data (e.g. ups.beeper.status <- ups.status).
+        if _normalize_name(candidate) in standard_keys:
+            continue
         score = _candidate_score(canonical_key, candidate)
         if score > best_score:
             best_score = score

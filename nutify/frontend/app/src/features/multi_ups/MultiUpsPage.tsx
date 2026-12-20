@@ -247,8 +247,8 @@ export function MultiUpsPage() {
     try {
       setSwitchingTargetId(targetId)
       await setActiveTarget(targetId)
-      navigate('/')
-      window.location.href = '/'
+      navigate('/ups')
+      window.location.href = '/ups'
     } finally {
       setSwitchingTargetId(null)
     }

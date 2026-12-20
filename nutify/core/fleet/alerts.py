@@ -92,6 +92,8 @@ def evaluate_alerts(unit: Dict[str, Any], readings: Dict[str, Any]) -> List[Dict
     alarm_text = str(readings.get('ups_alarm') or '').strip()
     if alarm_text and alarm_text.upper() not in {'0', 'NONE', 'NO ALARM', 'OL'}:
         add('alarm', 'ups_alarm', 'UPS alarm', alarm_text[:200])
+    elif 'ALARM' in flags:
+        add('alarm', 'ups_alarm', 'UPS alarm', 'The UPS reports an alarm (see ups.alarm)')
 
     charge = _num(readings.get('battery_charge'))
     charge_low = _num(readings.get('battery_charge_low'))

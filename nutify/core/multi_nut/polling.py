@@ -7,6 +7,7 @@ from threading import Lock
 from typing import Dict, List, Optional, Tuple
 from core.db.ups import db
 from core.db.ups.cache import websocket
+from core.fleet import live as fleet_live
 from core.logger import system_logger as logger
 from flask import current_app
 from .connection import normalize_metrics, run_upsc_command
@@ -408,6 +409,10 @@ def poll_multi_targets_once(timeout: int = 10) -> Dict[str, object]:
                 metrics=metrics,
                 timestamp_iso=now_utc.isoformat(),
             )
+            try:
+                fleet_live.record(target.id, now_utc.isoformat(), metrics, raw_payload if isinstance(raw_payload, dict) else None)
+            except Exception:
+                pass
 
             logger.debug(f"Multi-NUT polling success for {target_context}")
 

@@ -6,6 +6,12 @@
 
 ## Fork: nutify-fork overhaul (unreleased)
 
+### Fleet overview (new main page)
+* With several UPS configured, Home is now an overview of all of them: cards, totals, and every warning and alarm in one list (computed server-side, `/api/fleet/overview`). The per-UPS dashboard moved to `/ups`.
+* Event messages that stored the whole reading dict are shown as a one-line summary.
+* Renamer auto-suggestions no longer borrow a standard variable for another one (e.g. `ups.beeper.status` was filled with `ups.status`).
+* SQLite now runs in WAL mode with a busy timeout (`NUTIFY_SQLITE_WAL=false` to opt out on network shares); database backups use SQLite's online backup API.
+
 ### Upstream merged
 * Merged all six open upstream pull requests: #191, #197, #201 (performance: cached profile lookups, shared SQLite engine, cached formula parsing), #200 (renamer no longer maps live readings into thresholds), #203 (real event notification delivery), #208 (upsrw exit status).
 

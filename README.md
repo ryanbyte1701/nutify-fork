@@ -168,6 +168,7 @@ if your proxy rewrites the `Host` header.
 | `SECRET_KEY` | *(required)* | Session signing and credential encryption. Keep it stable. |
 | `TZ` | `UTC` | Container timezone and the wizard's default timezone (IANA name). |
 | `NUTIFY_CURRENCY` | `USD` | Default energy-cost currency (ISO 4217). |
+| `NUTIFY_SQLITE_WAL` | `true` | SQLite write-ahead logging (fewer "database is locked" errors). Set `false` only if `instance/` is on an NFS/SMB share. |
 | `PUID` / `PGID` | image default `1000` | Run as the owner of `./Nutify` (NAS shares). |
 | `AUTH_ENABLED` | `true` | `false` disables login (trusted LAN only). |
 | `AUTH_DISABLED_ALLOWED_NETWORKS` | private ranges | CIDRs allowed while login is off; `any` to skip. |
@@ -251,6 +252,20 @@ live metrics in two rows. Nutify can be added to the home screen.
 
 For reverse proxies, SSO and serial devices see the upstream
 [wiki](https://github.com/DartSteven/Nutify/wiki); those parts are unchanged.
+
+## Overview page (several UPS)
+
+With more than one UPS configured (multi profile), **Home** is a fleet overview:
+every UPS as a card (status, battery, load, runtime, power, input/output
+voltage, last update), fleet totals, and one list of every active warning and
+alarm. Alerts are computed on the server (`GET /api/fleet/overview`) from NUT
+status flags (OB, LB, OVER, RB, BYPASS, OFF, FSD, ALARM), `ups.alarm`, the UPS's
+own thresholds (`battery.charge.low/warning`, `battery.runtime.low`,
+`input.transfer.low/high`), load ≥ 80 % / 95 %, battery temperature, stale or
+missing data, and unreachable NUT servers. The page refreshes every 5 seconds
+from the poller's latest reading. The single-UPS dashboard moved to `/ups`
+(sidebar: **UPS Dashboard**); **Dashboard** on a card opens it for that UPS.
+Single-UPS installs keep the dashboard as Home.
 
 ## Web-Based Configuration
 

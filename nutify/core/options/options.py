@@ -9,7 +9,6 @@ import sqlite3
 from datetime import datetime, timedelta
 from ..db.ups import db, data_lock
 from flask import jsonify, send_file, current_app, request, has_app_context
-import shutil
 from pathlib import Path
 import re
 import gzip
@@ -253,12 +252,11 @@ def backup_database():
         timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
         backup_path = os.path.join(backup_dir, f'nutify_backup_{timestamp}.db')
         
-        # Close all connections
+        # Online backup: consistent even with WAL and concurrent writers
+        # (a plain file copy would miss pages still in the -wal file).
         db.session.remove()
-        db.engine.dispose()
-        
-        # Copy database file
-        shutil.copy2(db_path, backup_path)
+        with sqlite3.connect(db_path) as source, sqlite3.connect(backup_path) as target:
+            source.backup(target)
         
         return backup_path
         

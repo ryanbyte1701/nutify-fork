@@ -120,6 +120,8 @@ import time
 from flask_talisman import Talisman
 import json
 from sqlalchemy import text, inspect
+from core.sqlite_tuning import install as install_sqlite_tuning
+install_sqlite_tuning()  # WAL + busy_timeout for every SQLite engine
 
 # Import the new NUT config module
 from core.nut_config import check_nut_config_files, is_nut_configured

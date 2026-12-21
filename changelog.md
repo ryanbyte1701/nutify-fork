@@ -27,6 +27,25 @@
 * Chart data that arrived while a chart was still being drawn is no longer dropped.
 * UPS Info, UPS Commands and UPS Variables use one column on phones; values were running off the right edge of two narrow columns.
 * Events show as one compact card per event on phones instead of a table that needed sideways scrolling. "No communication" events get a coloured badge, and the action buttons have labels for screen readers.
+* All 11 bottom-bar tabs fit on 360-430px screens, and the time menu stays on screen.
+
+### Overview
+* New **Trends** card: one chart each for power (W), load (%) and input voltage (V), with a line per UPS in a fixed colour. Ranges 1 h / 6 h / 24 h / 7 d (remembered); the header row is the legend and shows each UPS's latest value. Gaps in data break the line instead of drawing across them. Backed by `GET /api/fleet/history?window=`.
+
+### Energy and pricing
+* **A second UPS no longer starts on UTC and EUR.** In multi-UPS mode a newly added UPS got the column defaults, so its "Today" ran from 17:00 the day before (in Arizona) and its costs were labelled in euros. New UPS settings now copy the primary UPS's timezone, currency, price per kWh and CO₂ factor. *Existing installs: check each UPS under Settings > PowerFlow / General; a UPS added earlier may still be on UTC/EUR.*
+* **Totals always match the chart.** The Energy page headline numbers, the cost-trend bars, the time-of-day split and emailed reports now come from one calculation. Previously a 2-day range could show 449 Wh in the tile but bars adding up to 329 Wh, because the tile bridged data gaps of up to 20 minutes while the bars counted only minutes that had readings.
+* **Time-of-use prices apply everywhere.** Emailed reports and the Multi-UPS table's 24 h cost used the flat price even when a schedule was set; both now price each interval by its local-time rate. Flat-rate UPS units go through the same code with one price, and their chart bars now show energy (kWh) as well as cost.
+* Prices are labelled per kWh: schedule rows and PowerFlow show `$/kWh` / `USD/kWh` beside the box.
+* Real-time mode labels what it shows: **Power Draw** (W), **Cost Rate** ($/h) and CO₂ (kg/h), instead of "Total" values without a time unit. Totals under $1 show three decimals.
+* Chart tooltips no longer call watt-hours "W"; an energy figure estimated from cost is marked `≈ kWh`.
+* Minutes with no readings add no energy.
+
+### Events and reports
+* Events recorded before switching from single to multi-UPS show up under their UPS again.
+* **Scheduled reports honour their weekdays** and run at the chosen local time (they ran every day, and at the container's time). The schedule list shows local times and days.
+* Report preview renders the report (sandboxed) instead of showing raw HTML; dates are local days, so a report no longer starts a day early west of UTC. Each card shows its own messages.
+* Sending reports no longer needs an SMTP user name, accepts LAN domains (`ops@home.lan`) and reports mail errors properly (a broken import hid them).
 
 ## Version 1.0.0 (nutify-fork, Stable, 20/12/2026)
 

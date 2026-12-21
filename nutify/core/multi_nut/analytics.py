@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Dict, List, Optional, Tuple
 
 import pytz
@@ -196,8 +196,17 @@ def build_target_dashboard(target_id: int, hours: int = 24) -> Dict[str, object]
     status_events: List[Dict[str, object]] = []
 
     energy_wh = 0.0
+    cost_total = 0.0
     load_samples: List[float] = []
     latest_status = 'UNKNOWN'
+
+    # Price each interval with the target's rate schedule (flat price when none).
+    rate_ctx = None
+    try:
+        from core.energy.tou_energy import get_rate_context
+        rate_ctx = get_rate_context(target_id, pytz.UTC)
+    except Exception:
+        rate_ctx = None
     previous_ts = None
     previous_power = None
     previous_status = None
@@ -247,13 +256,18 @@ def build_target_dashboard(target_id: int, hours: int = 24) -> Dict[str, object]
             if delta_hours > 0:
                 # Prevent huge gaps from inflating estimates.
                 delta_hours = min(delta_hours, 1 / 3)
-                energy_wh += compute_energy_wh(previous_power, delta_hours, target_id=target_id)
+                part_wh = compute_energy_wh(previous_power, delta_hours, target_id=target_id)
+                energy_wh += part_wh
+                if rate_ctx is not None:
+                    cost_total += rate_ctx.cost(part_wh, previous_ts, previous_ts + timedelta(hours=delta_hours))
+                else:
+                    cost_total += compute_cost(part_wh, price_per_kwh, target_id=target_id)
 
         previous_ts = ts
         previous_power = power
 
     avg_load = round(sum(load_samples) / len(load_samples), 2) if load_samples else 0.0
-    cost = round(compute_cost(energy_wh, price_per_kwh, target_id=target_id), 4)
+    cost = round(max(0.0, cost_total), 4)
     co2_kg = round(compute_co2_kg(energy_wh, co2_factor, target_id=target_id), 4)
 
     return {

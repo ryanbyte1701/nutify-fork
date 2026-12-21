@@ -13,9 +13,6 @@ from core.db.ups import (
 )
 from core.logger import energy_logger as logger
 from core.multi_nut.domain_proxy import (
-    build_energy_cost_series,
-    build_energy_detailed_series,
-    build_energy_payload,
     has_hour_data as target_has_hour_data,
     list_available_years,
     resolve_target_id,
@@ -122,29 +119,17 @@ def register_api_routes(app):
                 selected_day = request.args.get('selected_day')
 
                 rate_ctx = get_rate_context(target_id, current_app.CACHE_TIMEZONE)
-                if rate_ctx.has_schedule:
-                    data = build_energy_payload_tou(
-                        rate_ctx,
-                        current_app.CACHE_TIMEZONE,
-                        period_type,
-                        from_time,
-                        to_time,
-                        selected_date,
-                        selected_day,
-                    )
-                    data['distribution'] = []
-                    return jsonify(data)
-
-                data = build_energy_payload(
-                    target_id=target_id,
-                    tz=current_app.CACHE_TIMEZONE,
-                    period=period_type,
-                    from_time=from_time,
-                    to_time=to_time,
-                    selected_date=selected_date,
-                    selected_day=selected_day,
+                # One code path for flat and time-of-use pricing: with no
+                # schedule the rate context prices everything at the flat rate.
+                data = build_energy_payload_tou(
+                    rate_ctx,
+                    current_app.CACHE_TIMEZONE,
+                    period_type,
+                    from_time,
+                    to_time,
+                    selected_date,
+                    selected_day,
                 )
-
                 data['distribution'] = []
                 return jsonify(data)
 
@@ -245,25 +230,13 @@ def register_api_routes(app):
 
             if target_id:
                 rate_ctx = get_rate_context(target_id, current_app.CACHE_TIMEZONE)
-                if rate_ctx.has_schedule:
-                    return jsonify({
-                        'success': True,
-                        'series': build_energy_cost_series_tou(
-                            rate_ctx, period_type, from_time, to_time, selected_date, selected_day,
-                        ),
-                    })
-                series = build_energy_cost_series(
-                    target_id=target_id,
-                    tz=current_app.CACHE_TIMEZONE,
-                    period=period_type,
-                    from_time=from_time,
-                    to_time=to_time,
-                    selected_date=selected_date,
-                    selected_day=selected_day,
-                )
+                # One code path for flat and time-of-use pricing: with no
+                # schedule the rate context prices everything at the flat rate.
                 return jsonify({
                     'success': True,
-                    'series': series
+                    'series': build_energy_cost_series_tou(
+                        rate_ctx, period_type, from_time, to_time, selected_date, selected_day,
+                    ),
                 })
 
             UPSDynamicData = get_ups_model()
@@ -575,21 +548,11 @@ def register_api_routes(app):
 
             if target_id:
                 rate_ctx = get_rate_context(target_id, current_app.CACHE_TIMEZONE)
-                if rate_ctx.has_schedule:
-                    return jsonify({
-                        'success': True,
-                        'series': build_energy_detailed_series_tou(rate_ctx, from_time, to_time, detail_type),
-                    })
-                series = build_energy_detailed_series(
-                    target_id=target_id,
-                    tz=current_app.CACHE_TIMEZONE,
-                    from_iso=from_time,
-                    to_iso=to_time,
-                    detail_type=detail_type,
-                )
+                # One code path for flat and time-of-use pricing: with no
+                # schedule the rate context prices everything at the flat rate.
                 return jsonify({
                     'success': True,
-                    'series': series
+                    'series': build_energy_detailed_series_tou(rate_ctx, from_time, to_time, detail_type),
                 })
             
             tz = current_app.CACHE_TIMEZONE

@@ -6,7 +6,7 @@ from flask import current_app, jsonify, request
 from ..logger import web_logger as logger
 from ..upsmon import handle_nut_event, get_events_table, acknowledge_event, get_event_history
 from ..db.ups import data_lock, db
-from ..multi_nut.target_scope import apply_target_scope, resolve_settings_target_id
+from ..multi_nut.target_scope import apply_event_target_scope, resolve_settings_target_id
 from .callback_token import get_configured_event_api_token
 
 
@@ -148,7 +148,7 @@ def register_api_routes(app):
             scoped_target_id = _resolve_target_scope_id()
             with data_lock:
                 query = UPSEvent.query.filter(UPSEvent.id == event_id)
-                query = apply_target_scope(UPSEvent, query, scoped_target_id)
+                query = apply_event_target_scope(UPSEvent, query, scoped_target_id)
                 event = query.first()
                 if event:
                     event.acknowledged = True
@@ -169,7 +169,7 @@ def register_api_routes(app):
             scoped_target_id = _resolve_target_scope_id()
             with data_lock:
                 query = UPSEvent.query.filter(UPSEvent.id == event_id)
-                query = apply_target_scope(UPSEvent, query, scoped_target_id)
+                query = apply_event_target_scope(UPSEvent, query, scoped_target_id)
                 event = query.first()
                 if event:
                     db.session.delete(event)
@@ -196,7 +196,7 @@ def register_api_routes(app):
             scoped_target_id = _resolve_target_scope_id(data)
             with data_lock:
                 query = UPSEvent.query.filter(UPSEvent.id.in_(event_ids))
-                query = apply_target_scope(UPSEvent, query, scoped_target_id)
+                query = apply_event_target_scope(UPSEvent, query, scoped_target_id)
                 events = query.all()
                 for event in events:
                     event.acknowledged = True
@@ -222,7 +222,7 @@ def register_api_routes(app):
             scoped_target_id = _resolve_target_scope_id(data)
             with data_lock:
                 query = UPSEvent.query.filter(UPSEvent.id.in_(event_ids))
-                query = apply_target_scope(UPSEvent, query, scoped_target_id)
+                query = apply_event_target_scope(UPSEvent, query, scoped_target_id)
                 events = query.all()
                 for event in events:
                     db.session.delete(event)
@@ -242,7 +242,7 @@ def register_api_routes(app):
             scoped_target_id = _resolve_target_scope_id()
             with data_lock:
                 # First count how many events we're deleting
-                query = apply_target_scope(UPSEvent, UPSEvent.query, scoped_target_id)
+                query = apply_event_target_scope(UPSEvent, UPSEvent.query, scoped_target_id)
                 count = query.count()
 
                 # Delete all events

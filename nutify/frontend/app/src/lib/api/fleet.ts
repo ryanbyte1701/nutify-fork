@@ -89,3 +89,37 @@ export async function getFleetOverview(): Promise<FleetOverview> {
   )
   return payload.data
 }
+
+/* ------------------------------------------------------------ per-UPS history */
+
+export const FLEET_HISTORY_WINDOWS = ['1h', '6h', '24h', '7d'] as const
+export type FleetHistoryWindow = (typeof FLEET_HISTORY_WINDOWS)[number]
+
+const pointSchema = z.tuple([z.number(), z.number()])
+
+export const fleetHistorySchema = z.object({
+  window: z.enum(FLEET_HISTORY_WINDOWS),
+  start: z.number(),
+  end: z.number(),
+  units: z.array(
+    z.object({
+      id: z.number(),
+      name: z.string(),
+      metrics: z.object({
+        ups_realpower: z.array(pointSchema),
+        ups_load: z.array(pointSchema),
+        input_voltage: z.array(pointSchema),
+      }),
+    }),
+  ),
+})
+
+export type FleetHistory = z.infer<typeof fleetHistorySchema>
+
+export async function getFleetHistory(window: FleetHistoryWindow): Promise<FleetHistory> {
+  const payload = await requestJson(
+    `/api/fleet/history?window=${encodeURIComponent(window)}`,
+    z.object({ success: z.boolean(), data: fleetHistorySchema }),
+  )
+  return payload.data
+}

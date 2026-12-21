@@ -390,7 +390,7 @@ export function PowerFlowSection() {
                       min="0"
                       required
                     />
-                    <span id="currencySymbol">{currencySymbol}</span>
+                    <span id="currencySymbol">{currencySymbol}/kWh</span>
                   </div>
                 </div>
               </div>

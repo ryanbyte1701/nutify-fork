@@ -12,6 +12,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { getFleetOverview, type FleetAlert, type FleetUnit } from '../../lib/api/fleet'
 import { setActiveTarget } from '../../lib/api/multiNut'
 import { useAppStore } from '../../store/appStore'
+import { FleetTrends } from './FleetTrends'
 import './fleet.css'
 
 const REFRESH_MS = 5_000
@@ -322,6 +323,8 @@ export function FleetPage() {
           </div>
         ) : null}
       </div>
+
+      {units.length > 0 ? <FleetTrends /> : null}
 
       <section className="chart_card fleet_events" aria-labelledby="fleet-events-title">
         <div className="fleet_section_head">

@@ -339,3 +339,49 @@
     place-items: center;
   }
 }
+
+/* ---- Phone bottom bar: all 11 tabs on screen ----
+   Each tab had a 36px minimum plus gaps and padding, so the bar needed
+   396-452px. On a 390px phone Settings was cut off (Material hid it
+   entirely; Classic/Next scrolled sideways with no hint). Tabs now share the
+   width evenly with no minimum; the bar only scrolls below ~300px. */
+@media (max-width: 1024px) {
+  #root .sidebar-nav,
+  :root[data-ui-skin] #root .sidebar-nav {
+    gap: 0 !important;
+    padding: 0 2px !important;
+    justify-content: space-between !important;
+    overflow-x: auto !important;
+  }
+
+  #root .sidebar-nav .nav-item,
+  :root[data-ui-skin] #root .sidebar-nav .nav-item {
+    flex: 1 1 0 !important;
+    min-width: 26px !important;
+    max-width: 64px;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+
+  #root .sidebar-nav .nav-item i,
+  :root[data-ui-skin] #root .sidebar-nav .nav-item i {
+    max-width: 100%;
+  }
+}
+
+/* ---- Time menu on phones ----
+   The menu was anchored to the button's right edge and opened leftwards, so
+   on a phone (button on the left) it ran 20-40px off the screen. Anchor it to
+   the left edge and cap its width to the screen. */
+@media (max-width: 600px) {
+  #root .date-range-dropdown {
+    left: 0;
+    right: auto;
+    width: min(300px, calc(100vw - 32px));
+    max-width: calc(100vw - 32px);
+  }
+
+  :root[data-ui-skin="material"] #root .date-range-dropdown {
+    transform-origin: top left;
+  }
+}

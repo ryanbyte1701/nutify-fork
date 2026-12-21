@@ -78,7 +78,10 @@ def _rollup_interval(row: Dict[str, Any], tz, source_level: str):
     local_end = dp._advance_bucket_local(local_start, source_level)
     start_utc = local_start.astimezone(pytz.UTC)
     duration_hours = (local_end.astimezone(pytz.UTC) - start_utc).total_seconds() / 3600.0
-    sample_count = max(0, dp._safe_int(row.get('_sample_count'), 0))
+    raw_count = row.get('_sample_count')
+    sample_count = max(0, dp._safe_int(raw_count, 0))
+    if raw_count is not None and sample_count == 0:
+        return None  # bucket exists but holds no readings: no energy
     if sample_count:
         duration_hours = min(duration_hours, sample_count / 60.0)
     if duration_hours <= 0:
@@ -87,69 +90,29 @@ def _rollup_interval(row: Dict[str, Any], tz, source_level: str):
 
 
 def build_energy_payload_tou(ctx: RateContext, tz, period, from_time, to_time, selected_date=None, selected_day=None):
-    """TOU variant of ``domain_proxy.build_energy_payload``."""
+    """Energy/cost totals for a period, priced by the target's rate schedule.
+
+    Totals are summed from exactly the same aggregation as the cost-trend chart
+    (same window, bucket level and data source), so the headline numbers always
+    equal the sum of the bars. With no schedule ``ctx.cost`` uses the flat
+    price, so this also serves flat-rate targets.
+    """
     target_id = ctx.target_id
-    effective_tz = ctx.tz
-    nominal_default = dp._default_nominal_power()
     start_local, end_local = dp._normalize_period_window(
-        tz=effective_tz, period=period, from_time=from_time, to_time=to_time,
+        tz=ctx.tz, period=period, from_time=from_time, to_time=to_time,
         selected_date=selected_date, selected_day=selected_day,
     )
+    level = dp._resolve_energy_level(period, start_local, end_local)
     normalized_period = str(period or '').strip().lower()
-    rollup_granularity = None
-    if normalized_period in {'today', 'day'}:
-        rollup_granularity = 'minute'
-    elif normalized_period == 'range':
-        span_days = max(0.0, (end_local - start_local).total_seconds() / 86400.0)
-        if span_days >= 3.0:
-            rollup_granularity = 'hour'
-    rows: List[Dict[str, Any]] = []
-    if rollup_granularity:
-        rows = dp._load_rollup_rows_for_window(
-            target_id=target_id, start_local=start_local, end_local=end_local,
-            granularity=rollup_granularity, metric_hints=dp._ENERGY_METRIC_HINTS,
-        )
-    using_rollups = bool(rows and rollup_granularity)
-    if not rows:
-        rows = dp._load_rows_for_window(target_id, start_local, end_local, metric_hints=dp._ENERGY_METRIC_HINTS)
-
-    rate_now = ctx.current_rate()
-    if not rows:
-        payload = dp.build_energy_payload(target_id, tz, period, from_time, to_time, selected_date, selected_day)
-        payload['rate'] = rate_now
-        return payload
-
-    total_energy_wh = 0.0
-    total_cost = 0.0
-    loads: List[float] = []
+    allow_rollups = normalized_period in {'range', 'today', 'day'} and level in {'month', 'day', 'hour'}
     distribution = {'morning': 0.0, 'afternoon': 0.0, 'evening': 0.0, 'night': 0.0}
-    previous_ts = None
-    previous_power = None
-    for row in rows:
-        ts = row['_timestamp']
-        power = dp._compute_power_watts(row, nominal_default=nominal_default, target_id=target_id)
-        load = dp._safe_float(dp.extract_metric(row, 'ups_load'))
-        if load is not None:
-            loads.append(load)
-        if using_rollups:
-            sample_count = max(0, dp._safe_int(row.get('_sample_count'), 0))
-            duration_h = min(sample_count / 60.0, 1.0 if rollup_granularity == 'hour' else 1 / 60.0)
-            energy_part = compute_energy_wh(power, duration_h, target_id=target_id)
-            cost_part = ctx.cost(energy_part, ts, ts + timedelta(hours=duration_h))
-            total_energy_wh += energy_part
-            total_cost += cost_part
-            dp._distribute_cost(ts.astimezone(effective_tz), cost_part, distribution)
-        elif previous_ts is not None and previous_power is not None:
-            delta_h = (ts - previous_ts).total_seconds() / 3600.0
-            if delta_h > 0:
-                delta_h = min(delta_h, 1 / 3)
-                energy_part = compute_energy_wh(previous_power, delta_h, target_id=target_id)
-                cost_part = ctx.cost(energy_part, previous_ts, previous_ts + timedelta(hours=delta_h))
-                total_energy_wh += energy_part
-                total_cost += cost_part
-                dp._distribute_cost(previous_ts.astimezone(effective_tz), cost_part, distribution)
-        previous_ts = ts
-        previous_power = power
+    loads: List[float] = []
+    cost_map, energy_map = _aggregate_window(
+        ctx, start_local, end_local, level, allow_rollups=allow_rollups,
+        metric_hints=dp._ENERGY_METRIC_HINTS, distribution=distribution, loads=loads,
+    )
+    total_energy_wh = sum(energy_map.values())
+    total_cost = sum(cost_map.values())
 
     co2_kg = compute_co2_kg(total_energy_wh, ctx.co2_factor, target_id=target_id)
     avg_load = (sum(loads) / len(loads)) if loads else 0.0
@@ -167,12 +130,20 @@ def build_energy_payload_tou(ctx: RateContext, tz, period, from_time, to_time, s
         'cost_distribution': {key: round(value, 6) for key, value in distribution.items()},
         'currency': ctx.currency,
         'currency_symbol': dp._currency_symbol(ctx.currency),
-        'rate': rate_now,
-        'time_of_use': True,
+        'rate': ctx.current_rate(),
+        'time_of_use': ctx.has_schedule,
     }
 
 
-def _aggregate_raw(rows, ctx: RateContext, level: str, nominal_default: float):
+def _collect_load(row, loads):
+    if loads is None:
+        return
+    load = dp._safe_float(dp.extract_metric(row, 'ups_load'))
+    if load is not None:
+        loads.append(load)
+
+
+def _aggregate_raw(rows, ctx: RateContext, level: str, nominal_default: float, distribution=None, loads=None):
     cost_map: Dict[datetime, float] = {}
     energy_map: Dict[datetime, float] = {}
     previous_ts = None
@@ -180,6 +151,7 @@ def _aggregate_raw(rows, ctx: RateContext, level: str, nominal_default: float):
     for row in rows:
         ts = row['_timestamp']
         power = dp._compute_power_watts(row, nominal_default=nominal_default, target_id=ctx.target_id)
+        _collect_load(row, loads)
         if previous_ts is not None and previous_power is not None:
             delta_h = (ts - previous_ts).total_seconds() / 3600.0
             if delta_h > 0:
@@ -189,12 +161,15 @@ def _aggregate_raw(rows, ctx: RateContext, level: str, nominal_default: float):
                 bucket = dp._bucket_start_local(previous_ts.astimezone(ctx.tz), level)
                 cost_map[bucket] = cost_map.get(bucket, 0.0) + cost
                 energy_map[bucket] = energy_map.get(bucket, 0.0) + energy_wh
+                if distribution is not None:
+                    dp._distribute_cost(previous_ts.astimezone(ctx.tz), cost, distribution)
         previous_ts = ts
         previous_power = power
     return cost_map, energy_map
 
 
-def _aggregate_rollups(rows, ctx: RateContext, source_level: str, group_level: str, nominal_default: float):
+def _aggregate_rollups(rows, ctx: RateContext, source_level: str, group_level: str, nominal_default: float,
+                       distribution=None, loads=None):
     cost_map: Dict[datetime, float] = {}
     energy_map: Dict[datetime, float] = {}
     source_level = dp._normalize_energy_level(source_level, fallback='hour')
@@ -205,11 +180,14 @@ def _aggregate_rollups(rows, ctx: RateContext, source_level: str, group_level: s
             continue
         local_start, start_utc, duration_hours, _ = interval
         power = dp._compute_power_watts(row, nominal_default=nominal_default, target_id=ctx.target_id)
+        _collect_load(row, loads)
         energy_wh = compute_energy_wh(power, duration_hours, target_id=ctx.target_id)
         cost = ctx.cost(energy_wh, start_utc, start_utc + timedelta(hours=duration_hours))
         bucket = dp._bucket_start_local(local_start, group_level)
         cost_map[bucket] = cost_map.get(bucket, 0.0) + cost
         energy_map[bucket] = energy_map.get(bucket, 0.0) + energy_wh
+        if distribution is not None:
+            dp._distribute_cost(local_start, cost, distribution)
     return cost_map, energy_map
 
 
@@ -223,7 +201,8 @@ def _series(cost_map, energy_map, start_local, end_local, level) -> List[Dict[st
     return series
 
 
-def _aggregate_window(ctx: RateContext, start_local, end_local, level, *, allow_rollups: bool, metric_hints):
+def _aggregate_window(ctx: RateContext, start_local, end_local, level, *, allow_rollups: bool, metric_hints,
+                      distribution=None, loads=None):
     nominal_default = dp._default_nominal_power()
     source_level = dp._resolve_energy_rollup_source_level(level) if allow_rollups else None
     if source_level == 'day':
@@ -235,9 +214,9 @@ def _aggregate_window(ctx: RateContext, start_local, end_local, level, *, allow_
             granularity=source_level, metric_hints=metric_hints,
         )
         if rollup_rows:
-            return _aggregate_rollups(rollup_rows, ctx, source_level, level, nominal_default)
+            return _aggregate_rollups(rollup_rows, ctx, source_level, level, nominal_default, distribution, loads)
     rows = dp._load_rows_for_window(ctx.target_id, start_local, end_local, metric_hints=metric_hints)
-    return _aggregate_raw(rows, ctx, level, nominal_default)
+    return _aggregate_raw(rows, ctx, level, nominal_default, distribution, loads)
 
 
 def build_energy_cost_series_tou(ctx: RateContext, period, from_time, to_time, selected_date=None, selected_day=None):

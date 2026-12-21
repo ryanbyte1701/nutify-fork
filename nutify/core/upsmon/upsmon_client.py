@@ -200,6 +200,23 @@ def _resolve_notification_metrics(payload: dict, parsed_target_id: int | None, a
     return _merge_missing_metrics_from_latest_rows(active_db, parsed_target_id, metrics)
 
 
+def _scope_events_query(query, target_id):
+    """Limit an events query to one UPS (or to global events when None).
+
+    In the Multi profile this also includes events recorded while the install
+    used the Single profile (stored without a target_id), matched by UPS name.
+    """
+    from core.multi_nut.target_scope import apply_event_target_scope
+
+    try:
+        parsed = int(target_id) if target_id is not None else None
+    except (TypeError, ValueError):
+        parsed = None
+    if parsed is not None and parsed <= 0:
+        parsed = None
+    return apply_event_target_scope(UPSEvent, query, parsed)
+
+
 def handle_nut_event(app, data):
     """Handle NUT events received through the Unix socket bridge."""
     try:
@@ -392,16 +409,7 @@ def get_events_table(rows='all', target_id=None):
             logger.warning("UPSEvent model unavailable; returning empty events payload")
             return {'columns': [], 'rows': []}
         
-        query = active_db.session.query(UPSEvent)
-        if hasattr(UPSEvent, 'target_id'):
-            try:
-                parsed_target_id = int(target_id) if target_id is not None else None
-                if parsed_target_id and parsed_target_id > 0:
-                    query = query.filter(UPSEvent.target_id == parsed_target_id)
-                else:
-                    query = query.filter(UPSEvent.target_id.is_(None))
-            except (TypeError, ValueError):
-                query = query.filter(UPSEvent.target_id.is_(None))
+        query = _scope_events_query(active_db.session.query(UPSEvent), target_id)
 
         query = query.order_by(UPSEvent.timestamp_utc.desc())
         
@@ -414,16 +422,7 @@ def get_events_table(rows='all', target_id=None):
             if "not registered with this 'SQLAlchemy' instance" in str(exc):
                 logger.warning("Refreshing UPSEvent model after SQLAlchemy binding mismatch")
                 if _init_models_if_needed(active_db=active_db, force_reload=True):
-                    retry_query = active_db.session.query(UPSEvent)
-                    if hasattr(UPSEvent, 'target_id'):
-                        try:
-                            parsed_target_id = int(target_id) if target_id is not None else None
-                            if parsed_target_id and parsed_target_id > 0:
-                                retry_query = retry_query.filter(UPSEvent.target_id == parsed_target_id)
-                            else:
-                                retry_query = retry_query.filter(UPSEvent.target_id.is_(None))
-                        except (TypeError, ValueError):
-                            retry_query = retry_query.filter(UPSEvent.target_id.is_(None))
+                    retry_query = _scope_events_query(active_db.session.query(UPSEvent), target_id)
                     retry_query = retry_query.order_by(UPSEvent.timestamp_utc.desc())
                     if rows != 'all':
                         retry_query = retry_query.limit(int(rows))
@@ -477,16 +476,9 @@ def acknowledge_event(event_id, target_id=None):
             return False, "Event model is not available"
         
         with data_lock:
-            event_query = active_db.session.query(UPSEvent).filter(UPSEvent.id == event_id)
-            if hasattr(UPSEvent, 'target_id'):
-                try:
-                    parsed_target_id = int(target_id) if target_id is not None else None
-                    if parsed_target_id and parsed_target_id > 0:
-                        event_query = event_query.filter(UPSEvent.target_id == parsed_target_id)
-                    else:
-                        event_query = event_query.filter(UPSEvent.target_id.is_(None))
-                except (TypeError, ValueError):
-                    event_query = event_query.filter(UPSEvent.target_id.is_(None))
+            event_query = _scope_events_query(
+                active_db.session.query(UPSEvent).filter(UPSEvent.id == event_id), target_id
+            )
             event = event_query.first()
             if event:
                 event.acknowledged = True

@@ -2245,7 +2245,10 @@ def validate_emails(emails):
             logger.warning("Rejected unsafe email recipient: %r", email)
             continue
         try:
-            valid = validate_email(email.strip())
+            # Syntax only: a DNS lookup rejected LAN-only domains that a local
+            # mail relay delivers fine (e.g. you@home.lan). The SMTP server is
+            # the right judge of whether the mailbox exists.
+            valid = validate_email(email.strip(), check_deliverability=False)
             if not is_safe_mail_recipient(valid.email):
                 logger.warning("Rejected unsafe email recipient: %r", email)
                 continue
@@ -2269,9 +2272,15 @@ def get_current_email_settings():
             
         mail_config = MailConfig.get_default(target_id=None)
         if mail_config and getattr(mail_config, 'enabled', False):
-            # Return the username as email address
-            logger.debug(f"Using mail config: username={mail_config.username}, enabled={mail_config.enabled}")
-            return mail_config.username
+            # SMTP servers without a login (LAN relays) have no username; the
+            # sender address still identifies a working setup.
+            identity = (
+                getattr(mail_config, 'username', None)
+                or getattr(mail_config, 'from_email', None)
+                or getattr(mail_config, 'smtp_server', None)
+            )
+            logger.debug(f"Using mail config: identity={identity}, enabled={mail_config.enabled}")
+            return identity
         elif mail_config:
             logger.debug(f"Mail config found but disabled: username={mail_config.username}, enabled={getattr(mail_config, 'enabled', False)}")
         else:

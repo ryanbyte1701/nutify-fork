@@ -199,6 +199,24 @@ def synchronize_master_control_and_variable_scopes(db):
             .first()
         )
 
+    # In multi-UPS mode there is no global row: a newly added UPS should copy the
+    # settings of an already configured UPS (primary first) rather than falling
+    # back to UTC / EUR, which shifted its "today" window and mislabelled costs.
+    # Step 6 of init can also leave a freshly created global row holding only
+    # column defaults, so an existing UPS row always wins over it.
+    if hasattr(VariableConfig, 'target_id') and target_ids:
+        peer_row = (
+            VariableConfig.query
+            .filter(VariableConfig.target_id.in_(target_ids))
+            .order_by(
+                (VariableConfig.target_id != target_ids[0]),
+                VariableConfig.id.asc(),
+            )
+            .first()
+        )
+        if peer_row is not None:
+            global_row = peer_row
+
     default_timezone = _normalize_timezone(
         getattr(global_row, 'timezone', None)
         or (legacy_row.get('timezone') if legacy_row else None)

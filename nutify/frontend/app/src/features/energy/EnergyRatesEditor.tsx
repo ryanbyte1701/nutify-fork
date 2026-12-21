@@ -257,7 +257,7 @@ export function EnergyRatesEditor({ targetId, enabled }: Props) {
                     </div>
                     <div className="tou_rule__grid">
                       <label className="tou_field">
-                        <span>Price / kWh</span>
+                        <span>Price</span>
                         <div className="input-with-icon">
                           <input
                             type="number"
@@ -265,10 +265,11 @@ export function EnergyRatesEditor({ targetId, enabled }: Props) {
                             inputMode="decimal"
                             step="any"
                             min="0"
+                            aria-label={`Price in ${currencySymbol} per kWh`}
                             value={draft.price}
                             onChange={(event) => updateDraft(draft.id, { price: event.target.value })}
                           />
-                          <span>{currencySymbol}</span>
+                          <span>{currencySymbol}/kWh</span>
                         </div>
                       </label>
                       <label className="tou_field">

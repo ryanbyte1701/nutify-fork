@@ -221,8 +221,11 @@ export function buildTrendChartOptions({
         formatter: (value: number, context?: unknown) => {
           const numeric = Number(value)
           const bucketWh = tooltipEnergyWh(context)
-          const energyKwh = bucketWh !== null ? bucketWh / 1000 : pricePerKwh > 0 ? numeric / pricePerKwh : 0
-          return `${currencySymbol}${numeric.toFixed(4)} ( ${energyKwh.toFixed(4)} kWh )`
+          if (bucketWh !== null) {
+            return `${currencySymbol}${numeric.toFixed(4)} ( ${(bucketWh / 1000).toFixed(4)} kWh )`
+          }
+          const estimatedKwh = pricePerKwh > 0 ? numeric / pricePerKwh : 0
+          return `${currencySymbol}${numeric.toFixed(4)} ( ≈${estimatedKwh.toFixed(4)} kWh )`
         },
       },
     },
@@ -390,8 +393,9 @@ export function buildDetailChartOptions({
           if (bucketWh !== null) {
             return `${currencySymbol}${numeric.toFixed(4)} ( ${(bucketWh / 1000).toFixed(4)} kWh )`
           }
-          const watt = pricePerKwh > 0 ? (numeric * 1000) / pricePerKwh : 0
-          return `${currencySymbol}${numeric.toFixed(4)} ( ${watt.toFixed(1)} W )`
+          // Only an estimate when the bucket carries no energy figure: cost ÷ price = kWh.
+          const estimatedKwh = pricePerKwh > 0 ? numeric / pricePerKwh : 0
+          return `${currencySymbol}${numeric.toFixed(4)} ( ≈${estimatedKwh.toFixed(4)} kWh )`
         },
       },
     },

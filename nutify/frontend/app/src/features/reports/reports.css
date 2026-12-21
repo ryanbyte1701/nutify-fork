@@ -1,0 +1,287 @@
+/* Reports page (works with Classic, Next and Material via shared variables). */
+
+.reports_page {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.reports_card {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.reports_title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.reports_title i {
+  color: var(--primary-color);
+  margin-right: 0.4rem;
+}
+
+.reports_subtitle {
+  margin: 0.5rem 0 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.reports_presets,
+.reports_days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.reports_chip,
+.reports_day {
+  border: 1px solid var(--border-color);
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.88rem;
+  border-radius: 999px;
+  padding: 0.4rem 0.9rem;
+  min-height: 36px;
+  cursor: pointer;
+}
+
+.reports_day {
+  min-width: 3.1rem;
+  padding: 0.4rem 0.5rem;
+}
+
+.reports_chip:hover,
+.reports_day:hover {
+  border-color: var(--primary-color);
+}
+
+.reports_chip.is-active,
+.reports_day.is-active {
+  background: var(--primary-color);
+  border-color: var(--primary-color);
+  color: var(--bg-card, #fff);
+  font-weight: 600;
+}
+
+.reports_chip:focus-visible,
+.reports_day:focus-visible,
+.reports_link:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
+}
+
+.reports_grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 0.75rem 1rem;
+  align-items: end;
+}
+
+.reports_field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+}
+
+.reports_field > span {
+  font-weight: 600;
+}
+
+.reports_field small {
+  font-weight: 400;
+}
+
+.reports_field_wide {
+  grid-column: 1 / -1;
+}
+
+.reports_actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.reports_actions .options_btn i {
+  margin-right: 0.35rem;
+}
+
+.reports_fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.reports_fieldset legend {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: 0.4rem;
+}
+
+.reports_checks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 0.35rem 1rem;
+}
+
+.reports_check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 32px;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.reports_check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--primary-color);
+}
+
+.reports_check_inline {
+  align-self: center;
+}
+
+.reports_day_shortcuts {
+  display: flex;
+  gap: 1rem;
+  margin-top: 0.4rem;
+}
+
+.reports_link {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--primary-color);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.reports_muted {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.reports_preview {
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.reports_preview_bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--border-color);
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+}
+
+.reports_preview_actions {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.reports_preview_frame {
+  display: block;
+  width: 100%;
+  height: min(75vh, 900px);
+  border: 0;
+  background: #fff;
+}
+
+.reports_schedule_list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.reports_schedule {
+  display: grid;
+  grid-template-columns: minmax(7rem, auto) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.7rem 0;
+  border-top: 1px solid var(--border-color);
+}
+
+.reports_schedule.is-paused {
+  opacity: 0.6;
+}
+
+.reports_schedule_when,
+.reports_schedule_what {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.reports_schedule_when strong {
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+
+.reports_schedule_when span,
+.reports_schedule_what small {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.reports_schedule_what span {
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.reports_delete {
+  width: 38px;
+  height: 38px;
+  padding: 0 !important;
+  display: inline-grid;
+  place-items: center;
+}
+
+@media (max-width: 600px) {
+  .reports_day {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 0.4rem 0;
+  }
+
+  .reports_actions .options_btn {
+    flex: 1 1 auto;
+  }
+
+  .reports_schedule {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .reports_schedule_what {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .reports_preview_frame {
+    height: 70vh;
+  }
+}

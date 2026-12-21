@@ -206,7 +206,7 @@ def save_config(config_data, target_id=None):
             custom_headers=config_data.get('custom_headers', ''),
             render_mode=normalize_render_mode(config_data.get('render_mode')),
             include_ups_data=bool(config_data.get('include_ups_data', True)),
-            verify_ssl=bool(config_data.get('verify_ssl', False)),
+            verify_ssl=bool(config_data.get('verify_ssl', True)),
             is_default=bool(config_data.get('is_default', False)),
         )
 

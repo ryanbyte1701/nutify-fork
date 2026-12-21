@@ -22,6 +22,8 @@ import './design-system/responsive.css'
 import './design-system/settings-layout.css'
 // Material 3 skin loads last so its [data-ui-skin="material"] rules win ties.
 import './design-system/skin-material.css'
+// Shared form fixes (dropdown overflow, placeholders, unit fields) win over every skin.
+import './design-system/form-fixes.css'
 
 initializeLegacyNotify()
 initializeAppearance()

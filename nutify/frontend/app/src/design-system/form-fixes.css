@@ -1,0 +1,173 @@
+/*
+ * Form control fixes shared by every skin (loaded after skin-material.css).
+ *
+ * Found in the 1.0 GUI review:
+ *  - Dropdowns grew to the width of their longest option and ran out of the
+ *    card, hiding the arrow (NUT config file picker).
+ *  - Placeholders were bold and almost as bright as real values, so empty
+ *    fields looked filled in (Sign-in & SSO form, Material skin).
+ *  - Some inputs had no padding and their unit label wrapped or touched the
+ *    box (PowerFlow cost and CO2 fields).
+ *  - The notification matrix needed horizontal scrolling at desktop width.
+ */
+
+/* ---- Never wider than the container; long text ends with an ellipsis ---- */
+#root select {
+  max-width: 100%;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.advanced_selection {
+  min-width: 0;
+}
+
+.advanced_selection select {
+  min-width: 0;
+  width: 100%;
+}
+
+/* ---- Placeholders read as hints, not values ---- */
+#root input::placeholder,
+#root textarea::placeholder {
+  font-weight: 400;
+  font-style: normal;
+}
+
+:root[data-ui-skin="material"] #root input::placeholder,
+:root[data-ui-skin="material"] #root textarea::placeholder {
+  color: color-mix(in srgb, var(--md-sys-color-on-surface-variant) 62%, transparent);
+  opacity: 1;
+}
+
+/* Inputs inherit font from a bold <label> wrapper (Tailwind preflight sets
+   font: inherit), which made typed values bold. */
+#root label > input:not([type="checkbox"]):not([type="radio"]),
+#root label > select,
+#root label > textarea,
+#root .auth-config-field input,
+#root .auth-config-field select,
+#root .auth-config-field textarea {
+  font-weight: 400;
+}
+
+/* ---- Value + unit fields ---- */
+.input-with-icon {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.input-with-icon > input,
+.input-with-icon > select {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.input-with-icon > span {
+  flex: none;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+/* ---- Notification matrix: four channels fit at desktop width ---- */
+.notify_matrix th,
+.notify_matrix td {
+  padding: 0.65rem 0.6rem;
+}
+
+.notify_channel_cell {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  min-width: 130px;
+}
+
+.notify_channel_cell label {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.notify_channel_select {
+  width: 100%;
+}
+
+.notify_channel_select:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+/* Number inputs: keep digits readable next to the spinner. */
+#root input[type="number"] {
+  min-width: 4.5rem;
+}
+
+/* ---- Inline alerts ----
+   .options_alert had no padding in any skin (text touched the edge) and the
+   success/warning tones had no styling at all. */
+#root .options_alert {
+  display: block;
+  padding: 0.65rem 0.9rem;
+  margin: 0.5rem 0;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+#root .options_alert_success {
+  color: #166534;
+  border-color: rgba(22, 163, 74, 0.35);
+  background: rgba(22, 163, 74, 0.1);
+}
+
+#root .options_alert_info {
+  color: var(--text-primary);
+  border-color: rgba(59, 130, 246, 0.35);
+  background: rgba(59, 130, 246, 0.1);
+}
+
+#root .options_alert_warning {
+  color: #92400e;
+  border-color: rgba(245, 158, 11, 0.4);
+  background: rgba(245, 158, 11, 0.12);
+}
+
+#root .options_alert_danger {
+  color: #991b1b;
+  border-color: rgba(220, 38, 38, 0.35);
+  background: rgba(220, 38, 38, 0.1);
+}
+
+:root[data-theme="dark"] #root .options_alert_success { color: #86efac; }
+:root[data-theme="dark"] #root .options_alert_warning { color: #fcd34d; }
+:root[data-theme="dark"] #root .options_alert_danger { color: #fca5a5; }
+
+:root[data-ui-skin="material"] #root .options_alert_success {
+  color: var(--md-custom-color-on-success-container);
+  border-color: transparent;
+  background: var(--md-custom-color-success-container);
+}
+
+:root[data-ui-skin="material"] #root .options_alert_warning {
+  color: var(--md-custom-color-on-warning-container);
+  border-color: transparent;
+  background: var(--md-custom-color-warning-container);
+}
+
+/* ---- Settings forms on phones ----
+   PowerFlow's stat-card grid kept two fixed columns at phone width, so field
+   labels, unit suffixes and help text were cut off at the right edge. */
+.settings-content .stat_card,
+.settings-content .stat-content {
+  min-width: 0;
+}
+
+@media (max-width: 640px) {
+  .settings-content .stats_grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}

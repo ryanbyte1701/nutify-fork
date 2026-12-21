@@ -76,8 +76,8 @@ export function AdvancedPrimaryPanel({
             <select id="advanced_nut_file_select" className="form-select" value={selectedFile} onChange={(event) => onSelectFile(event.target.value)}>
               <option value="">Select a file</option>
               {files.map((file) => (
-                <option key={file.name} value={file.name}>
-                  {file.name} - {file.description}
+                <option key={file.name} value={file.name} title={file.description}>
+                  {file.name}
                 </option>
               ))}
             </select>

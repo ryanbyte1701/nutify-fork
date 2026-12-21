@@ -14,6 +14,14 @@
 :root[data-accent="rose"]    { --ac-500: #e11d48; --ac-400: #f43f5e; --ac-300: #fb7185; --ac-alt: #ec4899; --ac-rgb: 225, 29, 72; }
 :root[data-accent="slate"]   { --ac-500: #475569; --ac-400: #64748b; --ac-300: #94a3b8; --ac-alt: #6b7280; --ac-rgb: 71, 85, 105; }
 
+/* Added presets (light) */
+:root[data-accent="cyan"]    { --ac-500: #0e7490; --ac-400: #06b6d4; --ac-300: #22d3ee; --ac-alt: #0ea5e9; --ac-rgb: 14, 116, 144; }
+:root[data-accent="indigo"]  { --ac-500: #4f46e5; --ac-400: #6366f1; --ac-300: #818cf8; --ac-alt: #7c3aed; --ac-rgb: 79, 70, 229; }
+:root[data-accent="pink"]    { --ac-500: #db2777; --ac-400: #ec4899; --ac-300: #f472b6; --ac-alt: #c026d3; --ac-rgb: 219, 39, 119; }
+:root[data-accent="red"]     { --ac-500: #dc2626; --ac-400: #ef4444; --ac-300: #f87171; --ac-alt: #ea580c; --ac-rgb: 220, 38, 38; }
+:root[data-accent="orange"]  { --ac-500: #c2410c; --ac-400: #f97316; --ac-300: #fb923c; --ac-alt: #d97706; --ac-rgb: 194, 65, 12; }
+:root[data-accent="lime"]    { --ac-500: #4d7c0f; --ac-400: #65a30d; --ac-300: #84cc16; --ac-alt: #16a34a; --ac-rgb: 77, 124, 15; }
+
 /* Dark mode uses the brighter steps for contrast. */
 :root[data-theme="dark"][data-accent="blue"]    { --ac-500: #60a5fa; --ac-400: #93c5fd; --ac-300: #bfdbfe; --ac-alt: #38bdf8; --ac-rgb: 96, 165, 250; }
 :root[data-theme="dark"][data-accent="violet"]  { --ac-500: #a78bfa; --ac-400: #c4b5fd; --ac-300: #ddd6fe; --ac-alt: #818cf8; --ac-rgb: 167, 139, 250; }
@@ -21,6 +29,14 @@
 :root[data-theme="dark"][data-accent="amber"]   { --ac-500: #fbbf24; --ac-400: #fcd34d; --ac-300: #fde68a; --ac-alt: #fb923c; --ac-rgb: 251, 191, 36; }
 :root[data-theme="dark"][data-accent="rose"]    { --ac-500: #fb7185; --ac-400: #fda4af; --ac-300: #fecdd3; --ac-alt: #f472b6; --ac-rgb: 251, 113, 133; }
 :root[data-theme="dark"][data-accent="slate"]   { --ac-500: #94a3b8; --ac-400: #cbd5e1; --ac-300: #e2e8f0; --ac-alt: #9ca3af; --ac-rgb: 148, 163, 184; }
+
+/* Added presets (dark) */
+:root[data-theme="dark"][data-accent="cyan"]    { --ac-500: #22d3ee; --ac-400: #67e8f9; --ac-300: #a5f3fc; --ac-alt: #38bdf8; --ac-rgb: 34, 211, 238; }
+:root[data-theme="dark"][data-accent="indigo"]  { --ac-500: #818cf8; --ac-400: #a5b4fc; --ac-300: #c7d2fe; --ac-alt: #a78bfa; --ac-rgb: 129, 140, 248; }
+:root[data-theme="dark"][data-accent="pink"]    { --ac-500: #f472b6; --ac-400: #f9a8d4; --ac-300: #fbcfe8; --ac-alt: #e879f9; --ac-rgb: 244, 114, 182; }
+:root[data-theme="dark"][data-accent="red"]     { --ac-500: #f87171; --ac-400: #fca5a5; --ac-300: #fecaca; --ac-alt: #fb923c; --ac-rgb: 248, 113, 113; }
+:root[data-theme="dark"][data-accent="orange"]  { --ac-500: #fb923c; --ac-400: #fdba74; --ac-300: #fed7aa; --ac-alt: #fbbf24; --ac-rgb: 251, 146, 60; }
+:root[data-theme="dark"][data-accent="lime"]    { --ac-500: #a3e635; --ac-400: #bef264; --ac-300: #d9f99d; --ac-alt: #4ade80; --ac-rgb: 163, 230, 53; }
 
 /* ---- Classic skin (Material 3 derives its own tonal roles, see skin-material.css) ---- */
 :root[data-accent]:not([data-accent="default"]):not([data-ui-skin="next"]):not([data-ui-skin="material"]) {
@@ -114,4 +130,88 @@
   height: 24px;
   border-radius: 50%;
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15);
+}
+
+/* ---- Custom accent swatch (wraps a native colour picker) ---- */
+.appearance-custom-swatch {
+  position: relative;
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.appearance-custom-swatch.active {
+  border-color: var(--text-primary);
+}
+
+.appearance-custom-swatch:focus-within {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
+}
+
+.appearance-custom-swatch input[type="color"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  border: 0;
+  padding: 0;
+}
+
+.accent-swatch-custom {
+  display: grid;
+  place-items: center;
+  font-size: 0.7rem;
+  color: #fff;
+  background: conic-gradient(#f43f5e, #f59e0b, #65a30d, #06b6d4, #6366f1, #ec4899, #f43f5e);
+}
+
+.appearance-custom-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+  font-size: 0.82rem;
+}
+
+.appearance-custom-row label {
+  color: var(--text-secondary);
+}
+
+.appearance-custom-row input {
+  width: 6.5rem;
+  min-width: 0 !important;
+  padding: 4px 8px !important;
+  font-family: ui-monospace, monospace;
+  font-size: 0.82rem;
+}
+
+.appearance-custom-name {
+  color: var(--text-secondary);
+  margin-left: auto;
+}
+
+/* Next skin primary buttons were a fixed teal gradient and ignored the accent.
+   Darken the accent so white button text keeps its contrast in both modes. */
+:root[data-ui-skin="next"][data-accent]:not([data-accent="default"]) #root .options_btn_primary,
+:root[data-ui-skin="next"][data-accent]:not([data-accent="default"]) #root .btn-primary,
+:root[data-ui-skin="next"][data-accent]:not([data-accent="default"]) #root .auth-action-primary {
+  border-color: rgba(var(--ac-rgb), 0.35) !important;
+  background: linear-gradient(105deg,
+    color-mix(in srgb, var(--ac-500) 78%, #000),
+    color-mix(in srgb, var(--ac-alt) 78%, #000)) !important;
+}
+
+:root[data-ui-skin="next"][data-theme="dark"][data-accent]:not([data-accent="default"]) #root .options_btn_primary,
+:root[data-ui-skin="next"][data-theme="dark"][data-accent]:not([data-accent="default"]) #root .btn-primary,
+:root[data-ui-skin="next"][data-theme="dark"][data-accent]:not([data-accent="default"]) #root .auth-action-primary {
+  background: linear-gradient(105deg,
+    color-mix(in srgb, var(--ac-500) 55%, #000),
+    color-mix(in srgb, var(--ac-alt) 55%, #000)) !important;
 }

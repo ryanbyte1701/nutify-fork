@@ -4,6 +4,22 @@
 
 <!-- Add verified release notes here before preparing a new version. -->
 
+### Security
+* **Fixed remote code execution through NUT Manager targets.** `command_path`, `ups_name` and `host` from the target API were passed straight to `subprocess.run`. `POST /api/multi-nut/targets/test` with `command_path=/usr/bin/python3` and an `ups_name` starting with `-c` ran arbitrary Python as the web user, and a saved target re-ran it on every poll. Admin-only with login on; reachable from any LAN address with `AUTH_ENABLED=false`. Only an absolute path to a real `upsc` binary is accepted now (anything else falls back to `UPSC_BIN`), and UPS names and hosts are validated (no leading `-`, no shell or option characters). A saved target that names another program now runs `upsc` instead.
+* New webhooks created through the API verify TLS by default (the UI already did).
+
+### NUT Manager
+* Optional **NUT server login per target**: a user name and password for NUT servers that only accept UPS commands, variable changes or driver reloads from a named `upsd.users` account. Stored encrypted, never returned by the API, used first by UPS Commands, UPS Variables and stale-data recovery. **Test login** checks it without changing anything on the server and says whether the account can change settings or is monitor-only.
+
+### Interface
+* Six more accent colours (Cyan, Indigo, Pink, Red, Orange, Lime) and a **custom colour** picker with hex entry, in all three skins, light and dark.
+* Next skin primary buttons follow the accent instead of a fixed teal gradient.
+* Dropdowns no longer grow past their card (NUT config file picker); long values end with an ellipsis.
+* Placeholders are lighter and regular weight, so empty fields no longer look filled in (Sign-in & SSO, Material skin). Typed values are no longer bold.
+* PowerFlow cost, CO₂ and currency fields have proper padding and their units sit beside the box; settings stat cards stack on phones.
+* The notification matrix fits all four channels at desktop width; channels with nothing set up show a disabled "None set up" dropdown instead of an empty one.
+* Inline alerts have padding, and success/warning messages are styled.
+
 ## Version 1.0.0 (nutify-fork, Stable, 20/12/2026)
 
 First release of the maintained fork. Upgrades in place from upstream 0.3.0.

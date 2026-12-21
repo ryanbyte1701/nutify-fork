@@ -85,7 +85,7 @@ export function LogsSection() {
             <div className="control-container">
               <select
                 id="logLevelSelect"
-                className="form-select"
+                className="options_input form-select"
                 value={logSettings.level}
                 onChange={(event) => setLogSettings((state) => ({ ...state, level: event.target.value }))}
               >

@@ -121,15 +121,20 @@ export function NotifySection() {
     emptyLabel: string,
     onConfigChange: (nextConfigId: string) => void,
     onEnabledChange: (enabled: boolean) => void,
-  ) => (
-    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+  ) => {
+    // With no provider configured the dropdown only held its placeholder, so
+    // clicking it seemed to do nothing. Show it disabled with a hint instead.
+    const noProviders = options.length === 0 && !selection.configId
+    return (
+    <div className="notify_channel_cell">
       <select
-        className="options_input options_mail_select"
-        style={{ minWidth: '170px' }}
+        className="options_input options_mail_select notify_channel_select"
         value={selection.configId || ''}
+        disabled={noProviders}
+        title={noProviders ? 'Nothing set up yet. Add one under Settings > Notification Channels.' : undefined}
         onChange={(event) => onConfigChange(event.target.value)}
       >
-        <option value="">{emptyLabel}</option>
+        <option value="">{noProviders ? 'None set up' : emptyLabel}</option>
         {options.map((option) => (
           <option key={option.value} value={option.value}>
             {option.label}
@@ -147,7 +152,8 @@ export function NotifySection() {
         <span>{selection.enabled ? 'On' : 'Off'}</span>
       </label>
     </div>
-  )
+    )
+  }
 
   return (
     <>
@@ -180,9 +186,9 @@ export function NotifySection() {
           </p>
         </div>
 
-        <div className="users-table-wrapper">
+        <div className="users-table-wrapper notify_matrix_wrapper">
           <div className="users-table">
-            <table>
+            <table className="notify_matrix">
               <thead>
                 <tr>
                   <th>Event</th>
@@ -252,7 +258,7 @@ export function NotifySection() {
                         {renderChannelControl(
                           mailSelection,
                           mailOptions,
-                          'Select mail config',
+                          'Choose…',
                           (nextConfigId) => mail.handleConfigSelect(eventMeta.eventType, nextConfigId),
                           (enabled) => mail.handleNotificationEnabledChange(eventMeta.eventType, enabled),
                         )}
@@ -261,7 +267,7 @@ export function NotifySection() {
                         {renderChannelControl(
                           ntfySelection,
                           ntfyOptions,
-                          'Select Ntfy config',
+                          'Choose…',
                           (nextConfigId) => ntfy.handleConfigChange(eventMeta.eventType, nextConfigId),
                           (enabled) => ntfy.handleEnabledChange(eventMeta.eventType, enabled),
                         )}
@@ -270,7 +276,7 @@ export function NotifySection() {
                         {renderChannelControl(
                           telegramSelection,
                           telegram.configOptions,
-                          'Select Telegram config',
+                          'Choose…',
                           (nextConfigId) => telegram.handleConfigChange(eventMeta.eventType, nextConfigId),
                           (enabled) => telegram.handleEnabledChange(eventMeta.eventType, enabled),
                         )}
@@ -279,7 +285,7 @@ export function NotifySection() {
                         {renderChannelControl(
                           webhookSelection,
                           webhookOptions,
-                          'Select webhook',
+                          'Choose…',
                           (nextConfigId) => webhook.handleConfigChange(eventMeta.eventType, nextConfigId),
                           (enabled) => webhook.handleEnabledChange(eventMeta.eventType, enabled),
                         )}

@@ -8914,8 +8914,34 @@ code {
 }
 
 /* Stale data recovery card (NUT Manager target editor) */
-.nut_recovery_card {
+.nut_recovery_card,
+.nut_login_card {
     margin-top: 1rem
+}
+
+/* Optional NUT login card */
+.nut_login_optional {
+    font-size: .72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: var(--text-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: 999px;
+    padding: 1px 8px;
+    margin-left: .4rem;
+    vertical-align: middle
+}
+
+.nut_login_password {
+    display: flex;
+    align-items: center;
+    gap: .4rem
+}
+
+.nut_login_password .options_input {
+    flex: 1 1 auto;
+    min-width: 0
 }
 
 .nut_recovery_header {

@@ -616,6 +616,14 @@ def list_supported_commands(target: Dict[str, object], runner=subprocess.run, us
 
 def _fallback_credentials(target: Dict[str, object]) -> Tuple[Optional[str], Optional[str]]:
     try:
+        from .target_credentials import load_login
+
+        user, password = load_login(target.get('id'))
+        if user and password:
+            return user, password
+    except Exception:
+        pass
+    try:
         from core.upscmd import endpoint
 
         finder = getattr(endpoint, '_monitor_credentials', None)
@@ -655,7 +663,7 @@ def run_driver_reload(target: Dict[str, object], username: Optional[str], passwo
     source = 'recovery account'
     if not (user and pwd):
         user, pwd = _fallback_credentials(target)
-        source = 'upsmon.conf MONITOR credentials'
+        source = 'NUT login or upsmon.conf MONITOR credentials'
     if not (user and pwd):
         return done(False, (
             'No upsd account configured for driver reload. Add a user with '

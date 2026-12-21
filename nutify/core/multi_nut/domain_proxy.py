@@ -266,6 +266,12 @@ def _normalize_period_window(
     if period == 'today':
         start = _safe_localize(tz, datetime.combine(now_local.date(), datetime.min.time()))
         end = now_local
+        # Optional From/To clock times chosen in the period menu (HH:MM).
+        if from_time and to_time and ':' in str(from_time) and ':' in str(to_time):
+            start_time = parse_time_format(from_time, datetime.min.time())
+            end_time = parse_time_format(to_time, now_local.time())
+            start = _safe_localize(tz, datetime.combine(now_local.date(), start_time))
+            end = min(now_local, _safe_localize(tz, datetime.combine(now_local.date(), end_time)))
         if end <= start:
             end = start + timedelta(seconds=1)
         return start, end

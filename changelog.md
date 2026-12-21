@@ -19,6 +19,14 @@
 * PowerFlow cost, CO₂ and currency fields have proper padding and their units sit beside the box; settings stat cards stack on phones.
 * The notification matrix fits all four channels at desktop width; channels with nothing set up show a disabled "None set up" dropdown instead of an empty one.
 * Inline alerts have padding, and success/warning messages are styled.
+* **Time picker fixed.** In the Material skin the page banner clipped the Real Time / Today / Date Range menu on Power, Energy, Battery and Voltage, so only a sliver showed. The banner shapes are now drawn as backgrounds and the menu opens in full.
+* **Today's From/To times now work.** They were never sent with chart requests and the server ignored them; Power, Battery, Voltage and Energy now show exactly the chosen window.
+
+### Phones
+* Charts on Power, Battery, Voltage and Energy were fixed at 350-450px inside 260-300px boxes, so the time axis and lower lines were hidden under the next card. Charts now fill their box; y-axis titles are dropped on phones (the legend names each line) and chart animations are off on touch screens.
+* Chart data that arrived while a chart was still being drawn is no longer dropped.
+* UPS Info, UPS Commands and UPS Variables use one column on phones; values were running off the right edge of two narrow columns.
+* Events show as one compact card per event on phones instead of a table that needed sideways scrolling. "No communication" events get a coloured badge, and the action buttons have labels for screen readers.
 
 ## Version 1.0.0 (nutify-fork, Stable, 20/12/2026)
 

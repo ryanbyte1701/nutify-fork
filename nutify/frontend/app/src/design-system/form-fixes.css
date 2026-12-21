@@ -171,3 +171,171 @@
     grid-template-columns: minmax(0, 1fr) !important;
   }
 }
+
+/* ---- Material page banner: let the period menu drop out of it ----
+   The banner used overflow:hidden to keep its decorative circle and pill
+   inside the rounded corners. That also clipped the Real Time / Today /
+   Date Range menu, so only a sliver showed under the button and the menu
+   could not be used on Power, Energy, Battery and Voltage. The shapes are now
+   background gradients (clipped by the border radius on their own) and the
+   banner no longer hides overflow. */
+:root[data-ui-skin="material"] #root .page_header,
+:root[data-ui-skin="material"] #root .events_header {
+  z-index: 20;
+  overflow: visible;
+  background:
+    radial-gradient(circle 130px at calc(100% - 90px) 66px,
+      color-mix(in srgb, var(--md-sys-color-primary) 16%, transparent) 99%, transparent 100%),
+    radial-gradient(90px 46px at calc(100% - 240px) 100%,
+      color-mix(in srgb, var(--md-sys-color-tertiary) 14%, transparent) 99%, transparent 100%),
+    var(--md-sys-color-primary-container);
+}
+
+:root[data-ui-skin="material"] #root .page_header::before,
+:root[data-ui-skin="material"] #root .page_header::after,
+:root[data-ui-skin="material"] #root .events_header::before,
+:root[data-ui-skin="material"] #root .events_header::after {
+  display: none;
+}
+
+#root .date-range-dropdown {
+  z-index: 60;
+}
+
+/* ---- Phones: text-heavy card grids get one column ----
+   responsive.css forces every .stats_grid to two columns under 600px. That
+   suits the small number tiles, but UPS Info, UPS Commands and UPS Variables
+   cards were squeezed to ~180px and their values ran off the right edge. */
+@media (max-width: 600px) {
+  #root .stats_grid.ups_info_grid,
+  #root .stats_grid:has(.execute-button) {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  #root .ups_info_page .ups_info_card_title {
+    font-size: 1.3rem;
+  }
+
+  #root .ups_info_page .ups_info_row {
+    grid-template-columns: 1rem minmax(0, 1fr) minmax(0, auto);
+    padding: 0.15rem 0;
+  }
+
+  #root .ups_info_page .ups_info_row_label {
+    font-size: 0.9rem;
+  }
+
+  #root .ups_info_page .ups_info_row_value {
+    font-size: 0.92rem;
+    max-width: 58vw;
+  }
+
+  #root .stats_grid .stat_card .execute-button {
+    max-width: 100%;
+    white-space: normal;
+  }
+}
+
+/* "No communication" events had no badge colour. */
+#root .event_badge.nocomm {
+  color: #ef4444;
+  background: #ef44441a;
+}
+
+/* ---- Events list on phones: one card per event ----
+   The six-column table needed sideways scrolling to reach Duration and the
+   action buttons. Below 600px each row becomes:
+     [x]  Event badge   Status    [✓][🗑]
+          time · duration                    */
+@media (max-width: 600px) {
+  #root .events_table_container {
+    overflow-x: visible;
+  }
+
+  #root .events_table,
+  #root .events_table thead,
+  #root .events_table tbody {
+    display: block;
+    width: 100%;
+  }
+
+  #root .events_table thead tr {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+
+  #root .events_table thead th:not(:first-child) {
+    display: none;
+  }
+
+  #root .events_table thead th:first-child::after {
+    content: "Select all";
+    margin-left: 0.6rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+  }
+
+  #root .events_table tbody tr {
+    display: grid;
+    grid-template-columns: 2rem minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      "check type status actions"
+      "check time time time";
+    align-items: center;
+    column-gap: 0.6rem;
+    row-gap: 0.2rem;
+    padding: 0.75rem 0.5rem;
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  #root .events_table tbody td,
+  #root .events_table thead th {
+    display: block;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+  }
+
+  #root .events_table thead tr {
+    padding: 0.5rem 0.5rem 0.75rem;
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  #root .events_table .event_badge,
+  #root .events_table .status-badge {
+    white-space: nowrap;
+  }
+
+  #root .events_table .ev_cell_check { grid-area: check; }
+  #root .events_table .ev_cell_type { grid-area: type; min-width: 0; }
+  #root .events_table .ev_cell_status { grid-area: status; }
+  #root .events_table .ev_cell_actions { grid-area: actions; }
+
+  #root .events_table .ev_cell_time {
+    grid-area: time;
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+  }
+
+  /* Duration joins the time line: "12/21/2026, 06:51:07 · 5s" */
+  #root .events_table .ev_cell_duration {
+    grid-area: time;
+    justify-self: end;
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+  }
+
+  #root .events_table .event_actions {
+    gap: 0.35rem;
+  }
+
+  #root .events_table .event_action_btn {
+    width: 36px;
+    min-width: 36px;
+    height: 36px;
+    padding: 0 !important;
+    display: inline-grid;
+    place-items: center;
+  }
+}

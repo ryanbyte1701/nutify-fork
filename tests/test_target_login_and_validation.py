@@ -216,3 +216,30 @@ class WebhookDefaultTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class TodayWindowTests(unittest.TestCase):
+    """Today's From/To times from the period menu narrow the query window."""
+
+    def test_today_uses_chosen_times(self):
+        import pytz
+        from datetime import datetime as dt
+
+        proxy = _load('core.multi_nut.domain_proxy')
+        tz = pytz.timezone('America/Phoenix')
+        fixed_now = tz.localize(dt(2026, 12, 21, 10, 30))
+
+        class FakeDatetime(dt):
+            @classmethod
+            def now(cls, tz=None):
+                return fixed_now
+
+        with mock.patch.object(proxy, 'datetime', FakeDatetime):
+            start, end = proxy._normalize_period_window(tz, 'today', '08:00', '09:00')
+            self.assertEqual((start.hour, start.minute, end.hour, end.minute), (8, 0, 9, 0))
+            # A To time later than now is capped at now.
+            _start, end = proxy._normalize_period_window(tz, 'today', '08:00', '23:00')
+            self.assertEqual((end.hour, end.minute), (10, 30))
+            # Without times it is still midnight to now.
+            start, end = proxy._normalize_period_window(tz, 'today')
+            self.assertEqual((start.hour, end.hour, end.minute), (0, 10, 30))

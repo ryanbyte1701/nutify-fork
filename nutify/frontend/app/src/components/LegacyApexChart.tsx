@@ -75,7 +75,11 @@ function loadApexScript(): Promise<void> {
   return apexLoaderPromise
 }
 
-function mergeChartOptions(options: Record<string, unknown>, series: ApexSeries): Record<string, unknown> {
+function mergeChartOptions(
+  options: Record<string, unknown>,
+  series: ApexSeries,
+  fitContainer = false,
+): Record<string, unknown> {
   const chartConfig =
     options.chart && typeof options.chart === 'object' && !Array.isArray(options.chart)
       ? (options.chart as Record<string, unknown>)
@@ -84,11 +88,52 @@ function mergeChartOptions(options: Record<string, unknown>, series: ApexSeries)
   const hasExplicitGrid = Object.prototype.hasOwnProperty.call(options, 'grid')
   const shouldDisableGrid = !hasExplicitGrid && (chartType === 'line' || chartType === 'area')
 
-  return {
+  const merged: Record<string, unknown> = {
     ...mergeApexThemeOptions(options),
     ...(shouldDisableGrid ? { grid: { show: false } } : {}),
     series,
   }
+
+  // Phones: path animations are cut short when the browser pauses
+  // requestAnimationFrame (switching apps, screen off, scrolling), which can
+  // leave lines blank until the next update. Draw instantly on touch screens.
+  // Phones: rotated y-axis titles take half the width when a chart has two or
+  // three axes. The legend already names each series by colour, so drop them.
+  if (isNarrowScreen() && Array.isArray(merged.yaxis) && merged.yaxis.length > 1) {
+    merged.yaxis = (merged.yaxis as Array<Record<string, unknown>>).map((axis) => ({
+      ...axis,
+      title: { ...((axis?.title as Record<string, unknown>) ?? {}), text: undefined },
+    }))
+  }
+
+  const chart =
+    merged.chart && typeof merged.chart === 'object' && !Array.isArray(merged.chart)
+      ? (merged.chart as Record<string, unknown>)
+      : {}
+  merged.chart = {
+    ...chart,
+    ...(prefersStaticCharts() ? { animations: { enabled: false } } : {}),
+    // Inside a .chart_container the box sets the height (260-300px on
+    // phones). A fixed 350/450px chart overflowed it and its time axis and
+    // lower lines were hidden under the next card.
+    ...(fitContainer ? { height: '100%' } : {}),
+  }
+  return merged
+}
+
+function isNarrowScreen(): boolean {
+  return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+    && window.matchMedia('(max-width: 600px)').matches
+}
+
+function prefersStaticCharts(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return false
+  }
+  return (
+    window.matchMedia('(pointer: coarse)').matches ||
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  )
 }
 
 function isDetachedApexError(error: unknown): boolean {
@@ -107,6 +152,7 @@ export function LegacyApexChart({ options, series, className, style }: ApexChart
   const seriesRef = useRef(series)
   const destroyedRef = useRef(false)
   const readyRef = useRef(false)
+  const fitRef = useRef(false)
 
   useEffect(() => {
     optionsRef.current = options
@@ -131,9 +177,15 @@ export function LegacyApexChart({ options, series, className, style }: ApexChart
       }
 
       try {
+        fitRef.current = Boolean(elementRef.current.parentElement?.classList.contains('chart_container'))
+        if (fitRef.current) {
+          elementRef.current.style.height = '100%'
+        }
+        const mountedOptions = optionsRef.current
+        const mountedSeries = seriesRef.current
         const chart = new window.ApexCharts(
           elementRef.current,
-          mergeChartOptions(optionsRef.current, seriesRef.current),
+          mergeChartOptions(mountedOptions, mountedSeries, fitRef.current),
         )
         await chart.render()
         if (disposed || destroyedRef.current) {
@@ -148,6 +200,12 @@ export function LegacyApexChart({ options, series, className, style }: ApexChart
         }
         chartRef.current = chart
         readyRef.current = true
+        // Data that arrived while the script loaded or the first render ran
+        // was skipped by the update effect (chart not ready yet). Apply it now,
+        // otherwise the chart keeps its empty first state: axes, no lines.
+        if (optionsRef.current !== mountedOptions || seriesRef.current !== mountedSeries) {
+          void chart.updateOptions(mergeChartOptions(optionsRef.current, seriesRef.current, fitRef.current), true, false, false)
+        }
       } catch (error) {
         if (!isDetachedApexError(error)) {
           console.error('Failed to mount ApexCharts instance', error)
@@ -182,7 +240,7 @@ export function LegacyApexChart({ options, series, className, style }: ApexChart
     }
 
     try {
-      void chart.updateOptions(mergeChartOptions(options, series), false, false, false)
+      void chart.updateOptions(mergeChartOptions(options, series, fitRef.current), false, false, false)
     } catch (error) {
       if (!isDetachedApexError(error)) {
         console.error('Failed to update ApexCharts instance', error)
@@ -197,7 +255,7 @@ export function LegacyApexChart({ options, series, className, style }: ApexChart
         return
       }
       try {
-        void chart.updateOptions(mergeChartOptions(options, series), false, false, false)
+        void chart.updateOptions(mergeChartOptions(options, series, fitRef.current), false, false, false)
       } catch (error) {
         if (!isDetachedApexError(error)) {
           console.error('Failed to update ApexCharts theme', error)

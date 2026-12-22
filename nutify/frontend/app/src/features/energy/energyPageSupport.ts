@@ -6,6 +6,7 @@
 
 import type { PeriodMode, PeriodSelection } from '../../components/PeriodToolbar'
 import { toNumericOrNaN } from '../../lib/utils/numeric'
+import { appendTodayWindow } from '../../lib/utils/todayWindow'
 
 export type CostDistribution = {
   morning: number
@@ -294,6 +295,7 @@ function buildPeriodQuery(period: PeriodSelection): URLSearchParams {
   }
 
   params.set('type', 'today')
+  appendTodayWindow(params, period)
   return params
 }
 

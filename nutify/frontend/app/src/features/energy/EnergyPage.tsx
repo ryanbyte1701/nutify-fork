@@ -453,14 +453,18 @@ export function EnergyPage() {
 
       <div className="stats_grid">
         <MetricCard
-          title="Total Energy Used"
+          title={isRealtimeMode ? 'Power Draw' : 'Total Energy Used'}
           value={formatEnergyMetric(summary.totalEnergyWh, period.mode)}
           periodLabel={formatPeriodLabel(period)}
           icon="fa-bolt"
         />
         <MetricCard
-          title="Total Cost"
-          value={`${totalCostCurrencySymbol}${summary.totalCost.toFixed(isRealtimeMode ? 4 : 2)}`}
+          title={isRealtimeMode ? 'Cost Rate' : 'Total Cost'}
+          value={
+            isRealtimeMode
+              ? `${totalCostCurrencySymbol}${summary.totalCost.toFixed(4)}/h`
+              : `${totalCostCurrencySymbol}${summary.totalCost.toFixed(summary.totalCost < 1 ? 3 : 2)}`
+          }
           periodLabel={formatPeriodLabel(period)}
           icon={getCurrencyIcon(summary.currencyCode)}
         />
@@ -472,7 +476,7 @@ export function EnergyPage() {
         />
         <MetricCard
           title="CO₂ Emissions"
-          value={`${summary.co2Kg.toFixed(2)} kg`}
+          value={isRealtimeMode ? `${summary.co2Kg.toFixed(3)} kg/h` : `${summary.co2Kg.toFixed(2)} kg`}
           periodLabel={formatPeriodLabel(period)}
           icon="fa-leaf"
         />

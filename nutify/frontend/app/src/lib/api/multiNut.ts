@@ -373,3 +373,62 @@ export async function testTargetRecovery(targetId: number): Promise<RecoveryTest
   })
   return payload.data.result
 }
+
+/* ------------------------------------------------------------ optional NUT login per target */
+
+const targetCredentialsSchema = z.object({
+  target_id: z.number(),
+  username: z.string(),
+  has_password: z.boolean(),
+  configured: z.boolean(),
+  updated_at: z.string().nullable().optional(),
+})
+
+const targetCredentialsResponseSchema = z.object({
+  success: z.boolean(),
+  data: targetCredentialsSchema,
+})
+
+const loginProbeSchema = z.object({
+  success: z.boolean(),
+  data: z.object({
+    success: z.boolean(),
+    level: z.string(),
+    message: z.string(),
+  }),
+})
+
+export type TargetCredentials = z.infer<typeof targetCredentialsSchema>
+export type LoginProbeResult = z.infer<typeof loginProbeSchema>['data']
+
+export type TargetCredentialsPayload = {
+  username?: string
+  /** Write-only: omit to keep the stored password. */
+  password?: string
+  /** Remove the saved login completely. */
+  clear?: boolean
+}
+
+export async function getTargetCredentials(targetId: number): Promise<TargetCredentials> {
+  const payload = await requestJson(`/api/multi-nut/targets/${targetId}/credentials`, targetCredentialsResponseSchema)
+  return payload.data
+}
+
+export async function saveTargetCredentials(targetId: number, body: TargetCredentialsPayload): Promise<TargetCredentials> {
+  const payload = await requestJson(`/api/multi-nut/targets/${targetId}/credentials`, targetCredentialsResponseSchema, {
+    method: 'PUT',
+    body: JSON.stringify(body),
+  })
+  return payload.data
+}
+
+export async function testTargetCredentials(
+  targetId: number,
+  body: { username?: string; password?: string } = {},
+): Promise<LoginProbeResult> {
+  const payload = await requestJson(`/api/multi-nut/targets/${targetId}/credentials/test`, loginProbeSchema, {
+    method: 'POST',
+    body: JSON.stringify(body),
+  })
+  return payload.data
+}

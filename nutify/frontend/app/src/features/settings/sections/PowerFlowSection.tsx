@@ -357,6 +357,7 @@ export function PowerFlowSection() {
                   <label htmlFor="currency">Currency</label>
                   <select
                     id="currency"
+                    className="options_input"
                     name="currency"
                     value={currency}
                     onChange={(event) => setCurrency(event.target.value)}
@@ -380,6 +381,7 @@ export function PowerFlowSection() {
                   <div className="input-with-icon">
                     <input
                       type="number"
+                      className="options_input"
                       id="kwh_cost"
                       name="kwh_cost"
                       value={kwhCost}
@@ -388,7 +390,7 @@ export function PowerFlowSection() {
                       min="0"
                       required
                     />
-                    <span id="currencySymbol">{currencySymbol}</span>
+                    <span id="currencySymbol">{currencySymbol}/kWh</span>
                   </div>
                 </div>
               </div>
@@ -402,6 +404,7 @@ export function PowerFlowSection() {
                   <div className="input-with-icon">
                     <input
                       type="number"
+                      className="options_input"
                       id="co2_factor"
                       name="co2_factor"
                       value={co2Factor}

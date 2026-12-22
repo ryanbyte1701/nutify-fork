@@ -17,6 +17,7 @@ from core.upsc_readiness import (
 )
 
 from .renamer import canonicalize_payload
+from .target_validation import safe_upsc_command, validate_host, validate_ups_name
 
 
 def _safe_float(value):
@@ -67,7 +68,13 @@ def run_upsc_command(
     target_id: int | None = None,
 ) -> Tuple[bool, Dict[str, str], str]:
     """Run upsc and return parsed payload."""
-    cmd = command_path or UPSC_BIN
+    cmd = safe_upsc_command(command_path, UPSC_BIN)
+    try:
+        ups_name = validate_ups_name(ups_name)
+        if str(host or '').strip():
+            host = validate_host(host)
+    except ValueError as exc:
+        return False, {}, str(exc)
     primary_target = build_target_identifier(ups_name, host, port)
 
     def execute_once(target_identifier: str) -> Tuple[bool, Dict[str, str], str]:
@@ -145,7 +152,7 @@ def test_target_connection(payload: Dict[str, object]) -> Dict[str, object]:
     timeout = int(payload.get('timeout') or 10)
     readiness_timeout = max(float(payload.get('readiness_timeout') or 0), 0.0)
     readiness_interval = max(float(payload.get('readiness_interval') or 1), 0.0)
-    command_path = str(payload.get('command_path') or UPSC_BIN).strip()
+    command_path = safe_upsc_command(payload.get('command_path'), UPSC_BIN)
 
     if not ups_name or not host:
         return {
@@ -153,6 +160,11 @@ def test_target_connection(payload: Dict[str, object]) -> Dict[str, object]:
             'message': 'ups_name and host are required',
             'metrics': {},
         }
+    try:
+        ups_name = validate_ups_name(ups_name)
+        host = validate_host(host)
+    except ValueError as exc:
+        return {'success': False, 'message': str(exc), 'metrics': {}}
 
     deadline = time.monotonic() + readiness_timeout
     while True:

@@ -191,3 +191,148 @@
   .fleet_meter_fill { transition: none; }
 }
 :root[data-ui-skin="material"] .fleet_banner { border-radius: 16px; }
+
+/* ---- Trends per UPS (power, load, input voltage) ---- */
+.fleet_trends {
+  margin: 1.25rem 0;
+}
+
+.fleet_trends_head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.fleet_range {
+  display: inline-flex;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  padding: 3px;
+  gap: 2px;
+  background: var(--bg-card);
+}
+
+.fleet_range_btn {
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 0.35rem 0.85rem;
+  border-radius: 999px;
+  cursor: pointer;
+  min-height: 34px;
+}
+
+.fleet_range_btn:hover {
+  color: var(--text-primary);
+}
+
+.fleet_range_btn.is-active {
+  background: var(--primary-color);
+  color: var(--bg-card, #fff);
+}
+
+.fleet_range_btn:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
+}
+
+.fleet_trend_grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  gap: 1rem;
+}
+
+.fleet_trend_card {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.fleet_trend_head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.fleet_trend_head h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.fleet_trend_head h3 i {
+  color: var(--primary-color);
+  margin-right: 0.3rem;
+}
+
+.fleet_trend_now {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.fleet_trend_now > div {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+}
+
+.fleet_trend_now dt {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--text-secondary);
+}
+
+.fleet_trend_now dd {
+  margin: 0;
+  font-weight: 600;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.fleet_trend_swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+#root .fleet_trend_chart.chart_container {
+  height: 260px;
+  min-height: 0;
+}
+
+.fleet_trend_empty {
+  padding: 2rem 0;
+  text-align: center;
+}
+
+@media (max-width: 600px) {
+  .fleet_trends_head {
+    align-items: stretch;
+  }
+
+  .fleet_range {
+    width: 100%;
+  }
+
+  .fleet_range_btn {
+    flex: 1 1 0;
+    padding: 0.35rem 0.25rem;
+  }
+
+  #root .fleet_trend_chart.chart_container {
+    height: 220px;
+  }
+}

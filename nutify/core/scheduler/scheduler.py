@@ -4,6 +4,7 @@ Implements core runtime logic and helpers used by this feature.
 """
 
 import schedule
+from core.scheduler.cron_due import register as register_cron_job
 import threading
 import time
 from datetime import datetime, timedelta, date
@@ -202,19 +203,21 @@ class Scheduler:
             if hasattr(schedule_item, 'cron_expression') and schedule_item.cron_expression:
                 cron_parts = schedule_item.cron_expression.split()
                 if len(cron_parts) == 5:
-                    minute, hour, day, month, day_of_week = cron_parts
-                    
-                    # Configure job based on cron parts
-                    if minute != "*":
-                        for m in minute.split(','):
-                            schedule.every().day.at(f"{hour.zfill(2)}:{m.zfill(2)}").do(job_function).tag(job_id)
-                    else:
-                        # For complex schedules, use a more generic approach
-                        schedule.every().minute.do(
-                            lambda: self._should_run_job(
-                                minute, hour, day, month, day_of_week, job_function
+                    # Time is UTC, weekdays are in the schedule's own timezone;
+                    # see core/scheduler/cron_due.py (weekdays used to be ignored).
+                    schedule_target_id = getattr(schedule_item, 'target_id', None)
+
+                    def schedule_tz(target_id=schedule_target_id):
+                        with self.app.app_context():
+                            return resolve_schedule_timezone(
+                                target_id=target_id,
+                                fallback_tz=current_app.CACHE_TIMEZONE,
                             )
-                        ).tag(job_id)
+
+                    register_cron_job(
+                        schedule, job_id, schedule_item.cron_expression, job_function,
+                        tz_getter=schedule_tz, logger=scheduler_logger,
+                    )
                     
                     scheduler_logger.info(f"✅ Added job {job_id} with cron: {schedule_item.cron_expression}")
                     return True

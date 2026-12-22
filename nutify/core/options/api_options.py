@@ -22,7 +22,8 @@ from .options import (
     get_filtered_logs,
     clear_logs,
     get_variable_config,
-    get_variable_config_row
+    get_variable_config_row,
+    seed_variable_row_from_peer
 )
 from .operations_runtime import get_operation_settings, save_operation_settings
 from core.logger import options_logger as logger
@@ -492,6 +493,7 @@ def save_variables_config():
                 config = model_class()
                 if hasattr(config, 'target_id'):
                     config.target_id = scoped_target_id
+                seed_variable_row_from_peer(config, model_class, exclude_target_id=scoped_target_id)
                 db.session.add(config)
             
             # Update fields
@@ -1177,6 +1179,7 @@ def update_initial_setup_options():
             variable_row = variable_model()
             if hasattr(variable_row, 'target_id'):
                 variable_row.target_id = resolved_scope
+            seed_variable_row_from_peer(variable_row, variable_model, exclude_target_id=resolved_scope)
             db.session.add(variable_row)
 
         previous_timezone = str(getattr(variable_row, 'timezone', '') or 'UTC')

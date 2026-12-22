@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import {
   ACCENT_OPTIONS,
   APPEARANCE_EVENT,
+  DEFAULT_CUSTOM_ACCENT,
   applyAppearance,
   getAppearancePreference,
   type AccentColor,
@@ -10,6 +11,7 @@ import {
   type ColorPreference,
   type InterfaceSkin,
 } from '../lib/theme/appearance'
+import { normalizeHex } from '../lib/theme/customAccent'
 
 // Material 3 is the default skin, so it is listed first.
 const SKIN_OPTIONS: ReadonlyArray<{ id: InterfaceSkin; label: string; hint: string }> = [
@@ -48,6 +50,13 @@ export function AppearanceController() {
   const updateSkin = (skin: InterfaceSkin) => setAppearance(applyAppearance({ ...appearance, skin }))
   const updateColor = (color: ColorPreference) => setAppearance(applyAppearance({ ...appearance, color }))
   const updateAccent = (accent: AccentColor) => setAppearance(applyAppearance({ ...appearance, accent }))
+  const updateCustomAccent = (value: string) => {
+    const hex = normalizeHex(value)
+    if (hex) setAppearance(applyAppearance({ ...appearance, accent: 'custom', customAccent: hex }))
+  }
+  const [hexDraft, setHexDraft] = useState(appearance.customAccent)
+  useEffect(() => setHexDraft(appearance.customAccent), [appearance.customAccent])
+  const customActive = appearance.accent === 'custom'
 
   return (
     <div ref={controllerRef} className="appearance-controller">
@@ -120,6 +129,44 @@ export function AppearanceController() {
                   <span className="sr-only">{option.label}</span>
                 </button>
               ))}
+              <label
+                className={`appearance-custom-swatch ${customActive ? 'active' : ''}`}
+                title="Custom colour"
+              >
+                <span
+                  className="accent-swatch accent-swatch-custom"
+                  style={customActive ? { background: appearance.customAccent } : undefined}
+                  aria-hidden="true"
+                >
+                  {customActive ? null : <i className="fas fa-eye-dropper" />}
+                </span>
+                <input
+                  type="color"
+                  aria-label="Pick a custom accent colour"
+                  value={appearance.customAccent || DEFAULT_CUSTOM_ACCENT}
+                  onChange={(event) => updateCustomAccent(event.target.value)}
+                />
+              </label>
+            </div>
+            <div className="appearance-custom-row">
+              <label htmlFor="appearance-custom-hex">Custom</label>
+              <input
+                id="appearance-custom-hex"
+                type="text"
+                inputMode="text"
+                spellCheck={false}
+                maxLength={7}
+                placeholder="#ff6b35"
+                value={hexDraft}
+                onChange={(event) => {
+                  setHexDraft(event.target.value)
+                  if (normalizeHex(event.target.value)) updateCustomAccent(event.target.value)
+                }}
+                onBlur={() => setHexDraft(appearance.customAccent)}
+              />
+              <span className="appearance-custom-name">
+                {customActive ? 'In use' : ACCENT_OPTIONS.find((option) => option.id === appearance.accent)?.label ?? ''}
+              </span>
             </div>
           </fieldset>
         </div>

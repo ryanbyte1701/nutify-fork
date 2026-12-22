@@ -31,12 +31,15 @@ from core.mail import (
 )
 from core.multi_nut.target_scope import resolve_settings_target_id
 from core.multi_nut.domain_proxy import (
-    build_energy_cost_series,
-    build_energy_payload,
     get_metric_history,
     get_metric_stats,
 )
 from core.report.chart_time_axis import resolve_report_time_axis
+from core.energy.tou_energy import (
+    build_energy_cost_series_tou,
+    build_energy_payload_tou,
+    get_rate_context,
+)
 from flask import render_template, jsonify, request, current_app, has_app_context
 import json
 import os
@@ -250,23 +253,22 @@ class ReportManager:
         try:
             if target_id is not None:
                 history_period = self._resolve_target_period_args(from_date, to_date)
-                energy_payload = build_energy_payload(
-                    target_id=target_id,
-                    tz=self.tz,
-                    period=history_period['period'],
-                    from_time=history_period['from_time'],
-                    to_time=history_period['to_time'],
-                    selected_date=history_period['selected_date'],
-                    selected_day=history_period['selected_day'],
+                energy_payload = build_energy_payload_tou(
+                    get_rate_context(target_id, self.tz),
+                    self.tz,
+                    history_period['period'],
+                    history_period['from_time'],
+                    history_period['to_time'],
+                    history_period['selected_date'],
+                    history_period['selected_day'],
                 )
-                cost_trend = build_energy_cost_series(
-                    target_id=target_id,
-                    tz=self.tz,
-                    period=history_period['period'],
-                    from_time=history_period['from_time'],
-                    to_time=history_period['to_time'],
-                    selected_date=history_period['selected_date'],
-                    selected_day=history_period['selected_day'],
+                cost_trend = build_energy_cost_series_tou(
+                    get_rate_context(target_id, self.tz),
+                    history_period['period'],
+                    history_period['from_time'],
+                    history_period['to_time'],
+                    history_period['selected_date'],
+                    history_period['selected_day'],
                 )
                 energy_stats = {
                     'totalEnergy': round(float(energy_payload.get('totalEnergy', 0.0)) / 1000.0, 2),
@@ -921,14 +923,14 @@ class ReportManager:
                     max_points=1600,
                 )
 
-                energy_payload = build_energy_payload(
-                    target_id=target_id,
-                    tz=self.tz,
-                    period=period_args['period'],
-                    from_time=period_args['from_time'],
-                    to_time=period_args['to_time'],
-                    selected_date=period_args['selected_date'],
-                    selected_day=period_args['selected_day'],
+                energy_payload = build_energy_payload_tou(
+                    get_rate_context(target_id, self.tz),
+                    self.tz,
+                    period_args['period'],
+                    period_args['from_time'],
+                    period_args['to_time'],
+                    period_args['selected_date'],
+                    period_args['selected_day'],
                 )
                 realpower_nominal = self._stat_or_zero(stats, 'ups_realpower_nominal')
                 power_nominal = self._stat_or_zero(stats, 'ups_power_nominal')
@@ -2386,7 +2388,7 @@ class ReportManager:
                 if not success:
                     logger.error(f"Failed to send email: {message}")
                     # Try to get more specific error information
-                    from core.mail import interpret_email_error
+                    from core.mail.mail import interpret_email_error
                     error_diagnosis = interpret_email_error(message)
                     logger.error(f"Email error diagnosis: {error_diagnosis}")
                     
@@ -3010,81 +3012,48 @@ class ReportManager:
             return {'success': False, 'error': str(e)}
 
     def _schedule_report_job(self, schedule_id, cron_expr):
-        """Schedule a report job using the scheduler"""
+        """Schedule a report job.
+
+        The cron time is UTC and the weekdays are in the schedule's timezone;
+        see core/scheduler/cron_due.py. The previous version registered every
+        timed schedule as daily (weekdays ignored) and read the UTC time as
+        the container's local time.
+        """
+        from core.scheduler.cron_due import register as register_cron_job
+
+        if len(str(cron_expr or '').split()) != 5:
+            logger.error(f"Invalid cron expression format: {cron_expr}")
+            return False
         try:
-            # Parse the cron expression
-            cron_parts = cron_expr.split()
-            
-            if len(cron_parts) != 5:
-                logger.error(f"Invalid cron expression format: {cron_expr}")
-                return False
-            
-            minute, hour, day, month, day_of_week = cron_parts
-            
-            # Clear any existing schedule with this ID
+            schedule.clear(f"report_{schedule_id}")
+        except Exception:
+            pass
+
+        def schedule_tz():
             try:
-                schedule.clear(f"report_{schedule_id}")
-                logger.debug(f"Cleared existing schedule job report_{schedule_id}")
+                from flask import current_app
+                from core.scheduler.periods import resolve_schedule_timezone
+
+                app = getattr(self, 'app', None) or current_app._get_current_object()
+                with app.app_context():
+                    model = db.ModelClasses.ReportSchedule
+                    row = model.query.get(schedule_id)
+                    return resolve_schedule_timezone(
+                        target_id=getattr(row, 'target_id', None),
+                        fallback_tz=app.CACHE_TIMEZONE,
+                    )
             except Exception:
-                pass
-            
-            # Register a new job with the parsed cron expression
-            if minute != '*' and hour != '*':
-                # Schedule at specific time
-                schedule.every().day.at(f"{hour.zfill(2)}:{minute.zfill(2)}").do(
-                    self.scheduled_report_job, schedule_id
-                ).tag(f"report_{schedule_id}")
-                logger.info(f"Scheduled report {schedule_id} to run at {hour.zfill(2)}:{minute.zfill(2)}")
-            else:
-                # More complex cron expressions - use best approximation with schedule library
-                if day_of_week != '*':
-                    # Schedule weekly
-                    days = {
-                        '0': schedule.every().sunday,
-                        '1': schedule.every().monday,
-                        '2': schedule.every().tuesday,
-                        '3': schedule.every().wednesday,
-                        '4': schedule.every().thursday,
-                        '5': schedule.every().friday,
-                        '6': schedule.every().saturday
-                    }
-                    
-                    if day_of_week in days and hour != '*':
-                        days[day_of_week].at(f"{hour.zfill(2)}:00").do(
-                            self.scheduled_report_job, schedule_id
-                        ).tag(f"report_{schedule_id}")
-                        logger.info(f"Scheduled report {schedule_id} to run weekly on day {day_of_week} at {hour.zfill(2)}:00")
-                    else:
-                        # Fallback to daily at midnight
-                        schedule.every().day.at("00:00").do(
-                            self.scheduled_report_job, schedule_id
-                        ).tag(f"report_{schedule_id}")
-                        logger.info(f"Scheduled report {schedule_id} to run daily at midnight (cron fallback)")
-                elif day != '*':
-                    # Schedule monthly
-                    if hour != '*':
-                        # Run at specific hour on the specified day of month
-                        schedule.every().day.at(f"{hour.zfill(2)}:00").do(
-                            self._check_day_of_month, day, schedule_id
-                        ).tag(f"report_{schedule_id}")
-                        logger.info(f"Scheduled report {schedule_id} to run monthly on day {day} at {hour.zfill(2)}:00")
-                    else:
-                        # Run at midnight on the specified day of month
-                        schedule.every().day.at("00:00").do(
-                            self._check_day_of_month, day, schedule_id
-                        ).tag(f"report_{schedule_id}")
-                        logger.info(f"Scheduled report {schedule_id} to run monthly on day {day} at midnight")
-                else:
-                    # Daily at midnight fallback
-                    schedule.every().day.at("00:00").do(
-                        self.scheduled_report_job, schedule_id
-                    ).tag(f"report_{schedule_id}")
-                    logger.info(f"Scheduled report {schedule_id} to run daily at midnight (cron fallback)")
-            
+                return None
+
+        try:
+            register_cron_job(
+                schedule, f"report_{schedule_id}", cron_expr,
+                lambda: self.scheduled_report_job(schedule_id), tz_getter=schedule_tz, logger=logger,
+            )
+            logger.info(f"Scheduled report {schedule_id} with cron {cron_expr}")
             return True
-            
         except Exception as e:
-            logger.error(f"Error scheduling report job: {str(e)}", exc_info=True)
+            logger.error(f"Error scheduling report job: {str(e)}")
             return False
 
     def _check_day_of_month(self, target_day, schedule_id):

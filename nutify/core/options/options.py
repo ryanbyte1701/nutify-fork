@@ -726,6 +726,45 @@ def clear_logs(log_type: str) -> tuple[bool, str]:
         logger.error(f"Error clearing logs: {str(e)}")
         return False, str(e) 
 
+_SEEDED_VARIABLE_FIELDS = ('timezone', 'currency', 'price_per_kwh', 'co2_factor', 'polling_interval')
+
+
+def seed_variable_row_from_peer(new_row, variable_model, exclude_target_id=None):
+    """Copy shared defaults into a newly created per-UPS settings row.
+
+    Without this a second UPS starts on the column defaults (UTC, EUR), which
+    moves its "today" window off local midnight and labels costs in the wrong
+    currency. The primary UPS row is preferred, then any other UPS row.
+    """
+    try:
+        query = variable_model.query
+        if hasattr(variable_model, 'target_id'):
+            query = query.filter(variable_model.target_id.isnot(None))
+            if exclude_target_id is not None:
+                query = query.filter(variable_model.target_id != int(exclude_target_id))
+        peer = None
+        try:
+            primary_id = db.session.execute(
+                text("SELECT id FROM ups_monitor_targets WHERE is_primary = 1 ORDER BY id ASC LIMIT 1")
+            ).scalar()
+            if primary_id is not None and hasattr(variable_model, 'target_id'):
+                peer = query.filter(variable_model.target_id == int(primary_id)).first()
+        except Exception:
+            peer = None
+        if peer is None:
+            peer = query.order_by(variable_model.id.asc()).first()
+        if peer is None:
+            return False
+        for field in _SEEDED_VARIABLE_FIELDS:
+            value = getattr(peer, field, None)
+            if value not in (None, '') and hasattr(new_row, field):
+                setattr(new_row, field, value)
+        return True
+    except Exception as seed_error:
+        logger.debug(f"Could not seed new variable row from another UPS: {seed_error}")
+        return False
+
+
 def get_variable_config_row(target_id=None, include_global_fallback=True):
     """
     Return the VariableConfig ORM row for the current target scope.

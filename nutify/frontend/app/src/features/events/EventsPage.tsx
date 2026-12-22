@@ -437,7 +437,7 @@ export function EventsPage() {
           <tbody id="eventsTableBody">
             {filteredEvents.map((row) => (
               <tr key={row.id}>
-                <td>
+                <td className="ev_cell_check">
                   <input
                     className="event-checkbox"
                     type="checkbox"
@@ -446,22 +446,22 @@ export function EventsPage() {
                     onChange={(event) => toggleRowSelection(row.id, event.target.checked)}
                   />
                 </td>
-                <td>{formatDateTime(row.timestamp_utc_begin, timezone)}</td>
-                <td>
+                <td className="ev_cell_time">{formatDateTime(row.timestamp_utc_begin, timezone)}</td>
+                <td className="ev_cell_type">
                   <span className={`event_badge ${row.event_type.toLowerCase()}`}>{formatEventType(row.event_type)}</span>
                 </td>
-                <td>
+                <td className="ev_cell_status">
                   <span className={`status-badge ${row.acknowledged ? 'seen' : 'new'}`}>{row.acknowledged ? 'Seen' : 'New'}</span>
                 </td>
-                <td>{getEventDurationLabel(row)}</td>
-                <td>
+                <td className="ev_cell_duration">{getEventDurationLabel(row)}</td>
+                <td className="ev_cell_actions">
                   <div className="event_actions">
                     {!row.acknowledged ? (
-                      <button className="event_action_btn" type="button" onClick={() => void acknowledgeEvent(row.id)}>
+                      <button className="event_action_btn" type="button" title="Mark as seen" aria-label="Mark as seen" onClick={() => void acknowledgeEvent(row.id)}>
                         <i className="fas fa-check" />
                       </button>
                     ) : null}
-                    <button className="event_action_btn" type="button" onClick={() => void deleteEvent(row.id)}>
+                    <button className="event_action_btn" type="button" title="Delete event" aria-label="Delete event" onClick={() => void deleteEvent(row.id)}>
                       <i className="fas fa-trash" />
                     </button>
                   </div>

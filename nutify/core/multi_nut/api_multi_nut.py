@@ -21,6 +21,7 @@ from .active_target import (
 from .connection import normalize_metrics, run_upsc_command, test_target_connection
 from .polling import get_multi_nut_runtime_state
 from . import stale_recovery
+from . import target_credentials
 from .renamer import build_catalog_rows, build_source_list, save_target_mappings, target_mapping_sources
 from .storage import (
     create_target,
@@ -365,6 +366,62 @@ def test_target_recovery_route(target_id: int):
         return _json_error('Recovery test failed to run', 500)
     return jsonify({'success': True, 'data': {'target_id': target.id, 'result': result.to_dict()}})
 
+@api_multi_nut.route('/targets/<int:target_id>/credentials', methods=['GET'])
+@require_admin
+def get_target_credentials_route(target_id: int):
+    """Optional upsd login for this target (the password is never returned)."""
+    target, _policy = get_target_with_policy(target_id)
+    if not target:
+        return _json_error('Target not found', 404)
+    try:
+        return jsonify({'success': True, 'data': target_credentials.load(target.id).to_dict()})
+    except Exception as exc:
+        logger.error(f"Error loading NUT login for target {target_id}: {exc}")
+        return _json_error('Could not load the NUT login', 500)
+
+@api_multi_nut.route('/targets/<int:target_id>/credentials', methods=['PUT'])
+@require_admin
+def update_target_credentials_route(target_id: int):
+    """Save or clear the optional upsd login (password is write-only)."""
+    target, _policy = get_target_with_policy(target_id)
+    if not target:
+        return _json_error('Target not found', 404)
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return _json_error('JSON object expected', 400)
+    try:
+        stored = target_credentials.save(target.id, payload)
+    except ValueError as exc:
+        return _json_error(str(exc), 400)
+    except Exception as exc:
+        logger.error(f"Error saving NUT login for target {target_id}: {exc}")
+        return _json_error('Could not save the NUT login', 500)
+    return jsonify({'success': True, 'data': stored.to_dict()})
+
+@api_multi_nut.route('/targets/<int:target_id>/credentials/test', methods=['POST'])
+@require_admin
+def test_target_credentials_route(target_id: int):
+    """Check a login against the target's NUT server without changing anything.
+
+    Uses the user name/password in the request body when given, otherwise the
+    stored login.
+    """
+    target, _policy = get_target_with_policy(target_id)
+    if not target:
+        return _json_error('Target not found', 404)
+    payload = request.get_json(silent=True) or {}
+    stored_user, stored_password = target_credentials.load_login(target.id)
+    username = str(payload.get('username') or stored_user or '').strip()
+    password = payload.get('password') or stored_password or ''
+    if not username or not password:
+        return _json_error('Enter a user name and password first', 400)
+    if any(ch.isspace() or ord(ch) < 32 for ch in username + str(password)):
+        return _json_error('User name and password must not contain spaces or control characters', 400)
+    result = target_credentials.probe_login(
+        str(target.host or ''), int(target.port or 3493), str(target.ups_name or ''), username, str(password)
+    )
+    return jsonify({'success': True, 'data': result})
+
 @api_multi_nut.route('/renamer/catalog', methods=['GET'])
 @require_auth_json
 def renamer_catalog_route():
@@ -436,6 +493,7 @@ def delete_target_route(target_id: int):
     """Delete non-primary target."""
     try:
         result = delete_target(target_id)
+        target_credentials.delete(target_id)
         return jsonify({'success': True, 'data': result})
     except Exception as exc:
         db.session.rollback()

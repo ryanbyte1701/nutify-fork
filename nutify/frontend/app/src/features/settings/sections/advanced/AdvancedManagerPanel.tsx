@@ -11,6 +11,7 @@ import { composeTargetLocation, type AlertState, type TargetForm } from './advan
 import { AdvancedTargetLocationFields } from './AdvancedTargetLocationFields'
 import { AdvancedScriptInfoModal } from './AdvancedScriptInfoModal'
 import { AdvancedTargetRecoveryCard } from './AdvancedTargetRecoveryCard'
+import { AdvancedTargetLoginCard } from './AdvancedTargetLoginCard'
 
 type AdvancedManagerPanelProps = {
   active: boolean
@@ -373,6 +374,9 @@ export function AdvancedManagerPanel({
             />
           </form>
           {editorVisible && Number(targetForm.id) > 0 ? (
+            <AdvancedTargetLoginCard targetId={Number(targetForm.id)} targetName={targetForm.name || targetForm.ups_name} />
+          ) : null}
+          {editorVisible && Number(targetForm.id) > 0 ? (
             <AdvancedTargetRecoveryCard
               targetId={Number(targetForm.id)}
               targetName={targetForm.name || targetForm.ups_name}
@@ -380,7 +384,7 @@ export function AdvancedManagerPanel({
             />
           ) : editorVisible ? (
             <div className="card_subtitle nut_recovery_card">
-              <i className="fas fa-first-aid" /> Save the target first to configure stale data recovery.
+              <i className="fas fa-first-aid" /> Save the target first to add a NUT login or configure stale data recovery.
             </div>
           ) : null}
         </div>

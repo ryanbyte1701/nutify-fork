@@ -13,6 +13,7 @@ from core.db.nut_parser import get_nut_mode, get_ups_connection_params
 from core.db.ups import db
 from core.logger import system_logger as logger
 from core.settings import DB_URI, INSTANCE_PATH, UPSC_BIN, get_workspace_monitoring_profile as get_workspace_profile_setting
+from .target_validation import safe_upsc_command, validate_host, validate_ups_name
 
 PROFILE_SINGLE = 'single'
 PROFILE_MULTI = 'multi'
@@ -531,6 +532,8 @@ def create_target(payload: Dict[str, object]) -> Dict[str, object]:
     host = str(payload.get('host', '')).strip()
     if not ups_name or not host:
         raise ValueError('ups_name and host are required')
+    ups_name = validate_ups_name(ups_name)
+    host = validate_host(host)
 
     port = coerce_int(payload.get('port', 3493), 3493, 1, 65535)
     existing_names = {item.name for item in Target.query.all()}
@@ -553,7 +556,7 @@ def create_target(payload: Dict[str, object]) -> Dict[str, object]:
         host=host,
         port=port,
         nut_mode=normalize_mode(payload.get('nut_mode')),
-        command_path=str(payload.get('command_path') or UPSC_BIN).strip() or UPSC_BIN,
+        command_path=safe_upsc_command(payload.get('command_path'), UPSC_BIN),
         source='wizard',
         enabled=bool(payload.get('enabled', True)),
         is_primary=bool(payload.get('is_primary', False)),
@@ -610,9 +613,12 @@ def update_target(target_id: int, payload: Dict[str, object]) -> Dict[str, objec
                 raise ValueError('Target name already exists')
             target.name = requested_name
 
-    for field in ['ups_name', 'host', 'command_path']:
-        if field in payload and payload.get(field):
-            setattr(target, field, str(payload.get(field)).strip())
+    if payload.get('ups_name'):
+        target.ups_name = validate_ups_name(payload.get('ups_name'))
+    if payload.get('host'):
+        target.host = validate_host(payload.get('host'))
+    if payload.get('command_path'):
+        target.command_path = safe_upsc_command(payload.get('command_path'), UPSC_BIN)
 
     if (
         'location_enabled' in payload

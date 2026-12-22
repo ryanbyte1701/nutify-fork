@@ -6,6 +6,7 @@
 
 import type { BatteryHistoryPayload, BatteryPoint } from './batteryCharts'
 import { toNumericOrNaN } from '../../lib/utils/numeric'
+import { appendTodayWindow } from '../../lib/utils/todayWindow'
 
 export type MetricStats = {
   min: number
@@ -126,6 +127,7 @@ export function buildStatsQuery(period: {
   }
 
   params.set('period', 'today')
+  appendTodayWindow(params, period)
   return params
 }
 
@@ -158,5 +160,6 @@ export function buildHistoryQuery(period: {
   }
 
   params.set('period', 'today')
+  appendTodayWindow(params, period)
   return params
 }

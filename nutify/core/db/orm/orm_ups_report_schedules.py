@@ -47,6 +47,9 @@ class ReportSchedule:
             'id': self.id,
             'target_id': self.target_id,
             'time': self.time,
+            # 'time' is stored in UTC; this is the same time in the schedule's
+            # timezone, which is what the user picked and expects to see.
+            'time_local': self._local_time(),
             'days': [int(d) for d in self.days.split(',') if d.isdigit()],
             'reports': reports,
             'email': self.email,
@@ -59,6 +62,21 @@ class ReportSchedule:
             'updated_at': utc_to_local(self.updated_at).isoformat() if self.updated_at else None
         }
     
+    def _local_time(self):
+        try:
+            from datetime import datetime, timezone
+
+            from core.scheduler.periods import resolve_schedule_timezone
+
+            hour, minute = (int(part) for part in str(self.time or '').split(':')[:2])
+            now = datetime.now(timezone.utc)
+            utc_moment = now.replace(hour=hour, minute=minute, second=0, microsecond=0)
+            tz = resolve_schedule_timezone(target_id=self.target_id)
+            local = utc_moment.astimezone(tz) if tz is not None else utc_moment
+            return f"{local.hour:02d}:{local.minute:02d}"
+        except Exception:
+            return self.time
+
     @classmethod
     def utc_to_local(cls, utc_dt):
         """

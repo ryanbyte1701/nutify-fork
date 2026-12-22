@@ -6,6 +6,7 @@
 
 import { formatChartAxisTimestamp } from '../../lib/utils/chartDateTime'
 import { toNumericOrNaN } from '../../lib/utils/numeric'
+import { appendTodayWindow } from '../../lib/utils/todayWindow'
 
 export type Point = {
   timestamp: number
@@ -156,5 +157,6 @@ export function buildHistoryQuery(period: {
   }
 
   params.set('period', 'today')
+  appendTodayWindow(params, period)
   return params
 }

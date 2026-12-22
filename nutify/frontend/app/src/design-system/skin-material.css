@@ -42,6 +42,12 @@
 :root[data-ui-skin="material"][data-accent="amber"]   { --md-ref-hue: 72;  --md-ref-chroma: 0.95; }
 :root[data-ui-skin="material"][data-accent="rose"]    { --md-ref-hue: 12;  --md-ref-chroma: 1.05; }
 :root[data-ui-skin="material"][data-accent="slate"]   { --md-ref-hue: 255; --md-ref-chroma: 0.35; }
+:root[data-ui-skin="material"][data-accent="cyan"]    { --md-ref-hue: 215; --md-ref-chroma: 1; }
+:root[data-ui-skin="material"][data-accent="indigo"]  { --md-ref-hue: 277; --md-ref-chroma: 1.1; }
+:root[data-ui-skin="material"][data-accent="pink"]    { --md-ref-hue: 354; --md-ref-chroma: 1.1; }
+:root[data-ui-skin="material"][data-accent="red"]     { --md-ref-hue: 27;  --md-ref-chroma: 1.15; }
+:root[data-ui-skin="material"][data-accent="orange"]  { --md-ref-hue: 47;  --md-ref-chroma: 1.05; }
+:root[data-ui-skin="material"][data-accent="lime"]    { --md-ref-hue: 131; --md-ref-chroma: 1; }
 
 /* ------------------------------------------------------------------ */
 /* 2. System tokens                                                    */

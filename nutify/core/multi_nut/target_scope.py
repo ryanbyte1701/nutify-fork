@@ -6,7 +6,7 @@ import time
 from typing import Optional, Tuple
 
 from flask import current_app, has_app_context, has_request_context
-from sqlalchemy import or_
+from sqlalchemy import and_, or_
 
 from .active_target import get_request_or_active_target_id
 from .storage import get_monitoring_profile
@@ -102,5 +102,36 @@ def apply_target_scope_with_global(model_class, query, target_id: Optional[int])
         or_(
             model_class.target_id == int(target_id),
             model_class.target_id.is_(None),
+        )
+    )
+
+
+def apply_event_target_scope(model_class, query, target_id: Optional[int]):
+    """Target filter for UPS events.
+
+    Events recorded while the install used the Single profile are stored with
+    no target_id (Single keeps everything global). After switching to Multi,
+    the strict filter hid all of that history. In Multi this also matches
+    those unassigned events by the target's NUT UPS name.
+    """
+    if not hasattr(model_class, "target_id") or target_id is None:
+        return apply_target_scope(model_class, query, target_id)
+
+    ups_name = None
+    try:
+        from .storage_core import get_target_with_policy
+
+        target, _policy = get_target_with_policy(int(target_id))
+        ups_name = getattr(target, 'ups_name', None)
+    except Exception:
+        ups_name = None
+
+    if not ups_name or not hasattr(model_class, 'ups_name'):
+        return apply_target_scope(model_class, query, target_id)
+
+    return query.filter(
+        or_(
+            model_class.target_id == int(target_id),
+            and_(model_class.target_id.is_(None), model_class.ups_name == str(ups_name)),
         )
     )

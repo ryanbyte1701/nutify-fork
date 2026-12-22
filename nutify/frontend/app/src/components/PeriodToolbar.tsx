@@ -23,6 +23,8 @@ export type PeriodSelection = {
   selectedDate: string
   rangeFrom: string
   rangeTo: string
+  /** True once the user edits Today's From/To times; only then are they sent. */
+  customTime?: boolean
 }
 
 type PeriodToolbarProps = {
@@ -157,7 +159,7 @@ export function PeriodToolbar({
                 className="input-base"
                 type="time"
                 value={value.fromTime}
-                onChange={(event) => patch({ fromTime: event.target.value })}
+                onChange={(event) => patch({ fromTime: event.target.value, customTime: true })}
                 disabled={disabled}
               />
             </label>
@@ -167,7 +169,7 @@ export function PeriodToolbar({
                 className="input-base"
                 type="time"
                 value={value.toTime}
-                onChange={(event) => patch({ toTime: event.target.value })}
+                onChange={(event) => patch({ toTime: event.target.value, customTime: true })}
                 disabled={disabled}
               />
             </label>
@@ -326,8 +328,9 @@ export function PeriodCompactControl({
     }
 
     if (mode === 'today') {
-      nextValue.fromTime = nextValue.fromTime || '00:00'
+      nextValue.fromTime = '00:00'
       nextValue.toTime = nowHHMM()
+      nextValue.customTime = false
     }
 
     patch(nextValue)
@@ -414,7 +417,7 @@ export function PeriodCompactControl({
               <input
                 type="time"
                 value={value.fromTime}
-                onChange={(event) => patch({ fromTime: event.target.value })}
+                onChange={(event) => patch({ fromTime: event.target.value, customTime: true })}
                 disabled={disabled}
               />
             </div>
@@ -423,7 +426,7 @@ export function PeriodCompactControl({
               <input
                 type="time"
                 value={value.toTime}
-                onChange={(event) => patch({ toTime: event.target.value })}
+                onChange={(event) => patch({ toTime: event.target.value, customTime: true })}
                 disabled={disabled}
               />
             </div>

@@ -4,6 +4,49 @@
 
 <!-- Add verified release notes here before preparing a new version. -->
 
+### Security
+* **Fixed remote code execution through NUT Manager targets.** `command_path`, `ups_name` and `host` from the target API were passed straight to `subprocess.run`. `POST /api/multi-nut/targets/test` with `command_path=/usr/bin/python3` and an `ups_name` starting with `-c` ran arbitrary Python as the web user, and a saved target re-ran it on every poll. Admin-only with login on; reachable from any LAN address with `AUTH_ENABLED=false`. Only an absolute path to a real `upsc` binary is accepted now (anything else falls back to `UPSC_BIN`), and UPS names and hosts are validated (no leading `-`, no shell or option characters). A saved target that names another program now runs `upsc` instead.
+* New webhooks created through the API verify TLS by default (the UI already did).
+
+### NUT Manager
+* Optional **NUT server login per target**: a user name and password for NUT servers that only accept UPS commands, variable changes or driver reloads from a named `upsd.users` account. Stored encrypted, never returned by the API, used first by UPS Commands, UPS Variables and stale-data recovery. **Test login** checks it without changing anything on the server and says whether the account can change settings or is monitor-only.
+
+### Interface
+* Six more accent colours (Cyan, Indigo, Pink, Red, Orange, Lime) and a **custom colour** picker with hex entry, in all three skins, light and dark.
+* Next skin primary buttons follow the accent instead of a fixed teal gradient.
+* Dropdowns no longer grow past their card (NUT config file picker); long values end with an ellipsis.
+* Placeholders are lighter and regular weight, so empty fields no longer look filled in (Sign-in & SSO, Material skin). Typed values are no longer bold.
+* PowerFlow cost, CO₂ and currency fields have proper padding and their units sit beside the box; settings stat cards stack on phones.
+* The notification matrix fits all four channels at desktop width; channels with nothing set up show a disabled "None set up" dropdown instead of an empty one.
+* Inline alerts have padding, and success/warning messages are styled.
+* **Time picker fixed.** In the Material skin the page banner clipped the Real Time / Today / Date Range menu on Power, Energy, Battery and Voltage, so only a sliver showed. The banner shapes are now drawn as backgrounds and the menu opens in full.
+* **Today's From/To times now work.** They were never sent with chart requests and the server ignored them; Power, Battery, Voltage and Energy now show exactly the chosen window.
+
+### Phones
+* Charts on Power, Battery, Voltage and Energy were fixed at 350-450px inside 260-300px boxes, so the time axis and lower lines were hidden under the next card. Charts now fill their box; y-axis titles are dropped on phones (the legend names each line) and chart animations are off on touch screens.
+* Chart data that arrived while a chart was still being drawn is no longer dropped.
+* UPS Info, UPS Commands and UPS Variables use one column on phones; values were running off the right edge of two narrow columns.
+* Events show as one compact card per event on phones instead of a table that needed sideways scrolling. "No communication" events get a coloured badge, and the action buttons have labels for screen readers.
+* All 11 bottom-bar tabs fit on 360-430px screens, and the time menu stays on screen.
+
+### Overview
+* New **Trends** card: one chart each for power (W), load (%) and input voltage (V), with a line per UPS in a fixed colour. Ranges 1 h / 6 h / 24 h / 7 d (remembered); the header row is the legend and shows each UPS's latest value. Gaps in data break the line instead of drawing across them. Backed by `GET /api/fleet/history?window=`.
+
+### Energy and pricing
+* **A second UPS no longer starts on UTC and EUR.** In multi-UPS mode a newly added UPS got the column defaults, so its "Today" ran from 17:00 the day before (in Arizona) and its costs were labelled in euros. New UPS settings now copy the primary UPS's timezone, currency, price per kWh and CO₂ factor. *Existing installs: check each UPS under Settings > PowerFlow / General; a UPS added earlier may still be on UTC/EUR.*
+* **Totals always match the chart.** The Energy page headline numbers, the cost-trend bars, the time-of-day split and emailed reports now come from one calculation. Previously a 2-day range could show 449 Wh in the tile but bars adding up to 329 Wh, because the tile bridged data gaps of up to 20 minutes while the bars counted only minutes that had readings.
+* **Time-of-use prices apply everywhere.** Emailed reports and the Multi-UPS table's 24 h cost used the flat price even when a schedule was set; both now price each interval by its local-time rate. Flat-rate UPS units go through the same code with one price, and their chart bars now show energy (kWh) as well as cost.
+* Prices are labelled per kWh: schedule rows and PowerFlow show `$/kWh` / `USD/kWh` beside the box.
+* Real-time mode labels what it shows: **Power Draw** (W), **Cost Rate** ($/h) and CO₂ (kg/h), instead of "Total" values without a time unit. Totals under $1 show three decimals.
+* Chart tooltips no longer call watt-hours "W"; an energy figure estimated from cost is marked `≈ kWh`.
+* Minutes with no readings add no energy.
+
+### Events and reports
+* Events recorded before switching from single to multi-UPS show up under their UPS again.
+* **Scheduled reports honour their weekdays** and run at the chosen local time (they ran every day, and at the container's time). The schedule list shows local times and days.
+* Report preview renders the report (sandboxed) instead of showing raw HTML; dates are local days, so a report no longer starts a day early west of UTC. Each card shows its own messages.
+* Sending reports no longer needs an SMTP user name, accepts LAN domains (`ops@home.lan`) and reports mail errors properly (a broken import hid them).
+
 ## Version 1.0.0 (nutify-fork, Stable, 20/12/2026)
 
 First release of the maintained fork. Upgrades in place from upstream 0.3.0.

@@ -103,6 +103,15 @@ def resolve_endpoint(target_id: Optional[int] = None) -> Tuple[str, Optional[str
             port = 3493
         if ups_name and host:
             target = f'{ups_name}@{host}' if port == 3493 else f'{ups_name}@{host}:{port}'
+            # A login saved for this target in the NUT Manager always wins.
+            try:
+                from core.multi_nut.target_credentials import load_login
+
+                saved_user, saved_password = load_login(row.id)
+            except Exception:
+                saved_user = saved_password = None
+            if saved_user and saved_password:
+                return target, saved_user, saved_password
             is_local = host.lower() in _LOCAL_HOSTS and str(getattr(row, 'nut_mode', '') or '') != 'netclient'
             if is_local and admin_user and admin_password:
                 return target, admin_user, admin_password

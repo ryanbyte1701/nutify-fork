@@ -154,12 +154,9 @@ def get_ups_variables(target_id=None):
 
         logger.info(f"Interrogation of variables for UPS {ups_target}")
 
-        cmd = ['upsrw']
-        if UPS_USER and UPS_PASSWORD:
-            cmd.extend(['-u', UPS_USER, '-p', UPS_PASSWORD])
-        cmd.append(ups_target)
+        from core.nut_client_exec import run_nut_client
 
-        result = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
+        result = run_nut_client('upsrw', [ups_target], UPS_USER, UPS_PASSWORD, timeout=30)
         
         if result.returncode != 0:
             logger.error(f"Error in the execution of upsrw: {result.stderr}")
@@ -214,16 +211,13 @@ def set_ups_variable(name, value, target_id=None):
             return False, str(exc)
 
         # Execute the set command
-        cmd = ['upsrw']
-        if UPS_USER and UPS_PASSWORD:
-            cmd.extend(['-u', UPS_USER, '-p', UPS_PASSWORD])
-        cmd.extend(['-s', f"{safe_name}={safe_value}", ups_target])
+        from core.nut_client_exec import build_client_command, run_nut_client
 
-        from core.upscmd.endpoint import redact_command
+        arguments = ['-s', f"{safe_name}={safe_value}", ups_target]
+        logger.debug(f"Execution of command: {' '.join(build_client_command('upsrw', arguments, UPS_USER))}")
 
-        logger.debug(f"Execution of command: {redact_command(cmd)}")
-
-        result = subprocess.run(cmd, capture_output=True, text=True)
+        # The password goes to upsrw's stdin, never onto its command line.
+        result = run_nut_client('upsrw', arguments, UPS_USER, UPS_PASSWORD, timeout=60)
         logger.debug(f"Command output: stdout={result.stdout}, stderr={result.stderr}")
 
         # upsrw exits with status 0 when upsd accepts the write; do not

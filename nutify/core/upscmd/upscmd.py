@@ -16,7 +16,8 @@ import time
 from ..socket import notify_command_executed
 from core.logger import ups_logger as logger
 from core.multi_nut.target_scope import apply_target_scope, resolve_settings_target_id
-from .endpoint import is_valid_command_name, is_valid_command_value, redact_command, resolve_endpoint
+from .endpoint import is_valid_command_name, is_valid_command_value, resolve_endpoint
+from core.nut_client_exec import build_client_command, run_nut_client
 
 logger.info("🌍 Initializing upscmd")
 
@@ -67,11 +68,8 @@ def get_ups_commands(target_id=None):
             return []
 
         logger.info(f"Listing instant commands for {ups_target}")
-        cmd = [UPSCMD_BIN]
-        if UPSCMD_USER and UPSCMD_PASSWORD:
-            cmd.extend(['-u', UPSCMD_USER, '-p', UPSCMD_PASSWORD])
-        cmd.extend(['-l', ups_target])
-        result = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
+        # Listing commands needs no login, so no credentials are sent.
+        result = run_nut_client(UPSCMD_BIN, ['-l', ups_target], timeout=30)
 
         logger.debug(f"Command output: {result.stdout}")
         if result.stderr:
@@ -128,18 +126,25 @@ def execute_command(command, target_id=None, value=None):
             logger.error(str(exc))
             return False, [str(exc)]
 
+        # Only commands the UPS itself reports are sent (#220). If the list can't
+        # be read, upsd still refuses unknown commands, so don't block on that.
+        try:
+            reported = {item['name'] for item in get_ups_commands(target_id)}
+        except Exception:
+            reported = set()
+        if reported and command not in reported:
+            return False, [f"Command {command} is not supported by this UPS"]
+
         logger.info(f"Executing UPS command {command} on {ups_target}")
 
-        cmd = [UPSCMD_BIN]
-        if UPSCMD_USER and UPSCMD_PASSWORD:
-            cmd.extend(['-u', UPSCMD_USER, '-p', UPSCMD_PASSWORD])
-        cmd.extend([ups_target, command])
+        arguments = [ups_target, command]
         if value not in (None, ''):
-            cmd.append(str(value))
+            arguments.append(str(value))
 
-        logger.debug(f"Complete command: {redact_command(cmd)}")
+        logger.debug(f"Complete command: {' '.join(build_client_command(UPSCMD_BIN, arguments, UPSCMD_USER))}")
 
-        result = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+        # The password goes to upscmd's stdin, never onto its command line.
+        result = run_nut_client(UPSCMD_BIN, arguments, UPSCMD_USER, UPSCMD_PASSWORD, timeout=60)
         success = result.returncode == 0
         
         output = []

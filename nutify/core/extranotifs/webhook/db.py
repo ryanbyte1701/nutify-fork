@@ -139,10 +139,31 @@ def get_default_config(target_id=None, include_secrets=False):
         return None
 
 
+def validate_webhook_url(url) -> str:
+    """Return the URL if it is an absolute http(s) address, else raise ValueError.
+
+    ``urllib.request.urlopen`` also opens ``file://`` and ``ftp://`` addresses,
+    so a webhook URL must be limited to web addresses.
+    """
+    from urllib.parse import urlsplit
+
+    value = str(url or '').strip()
+    parts = urlsplit(value)
+    if parts.scheme.lower() not in ('http', 'https') or not parts.netloc:
+        raise ValueError('Webhook URL must start with http:// or https://')
+    return value
+
+
 def save_config(config_data, target_id=None):
     """Create or update one global webhook configuration."""
     try:
         from app import db
+
+        if 'url' in config_data or not config_data.get('id'):
+            try:
+                config_data['url'] = validate_webhook_url(config_data.get('url'))
+            except ValueError as exc:
+                return {"success": False, "message": str(exc)}
 
         model = get_webhook_model()
         if not model:

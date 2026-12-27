@@ -18,10 +18,10 @@ jobs:
     runs-on: ubuntu-24.04
     strategy:
       matrix:
-        python-version: ["3.11", "3.13"]
+        python-version: ["3.13", "3.14"]
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python-version }}
           cache: pip
@@ -31,7 +31,14 @@ jobs:
       - run: python -m compileall -q nutify
       - run: python -m unittest discover -s tests -v
       - name: Import runtime dependencies
-        run: python -c "import authlib, eventlet, flask, joserfc, kaleido, numpy, pandas, sqlalchemy"
+        run: python -c "import authlib, eventlet, flask, joserfc, matplotlib, numpy, pandas, sqlalchemy"
+      - name: Audit Python dependencies
+        # CVE-2026-137940: Pillow ImageMath integer overflow, no fixed release yet
+        # (13.0.0 is the latest). Nutify never uses ImageMath. Remove the ignore
+        # once Pillow ships a fix.
+        run: |
+          python -m pip install pip-audit
+          pip-audit -r nutify/requirements.txt --ignore-vuln CVE-2026-137940
 
   frontend:
     runs-on: ubuntu-24.04
@@ -39,8 +46,8 @@ jobs:
       run:
         working-directory: nutify/frontend/app
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
           cache: npm
@@ -53,7 +60,7 @@ jobs:
   deployment-files:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Validate shell syntax
         run: |
           bash -n src/docker-entrypoint

@@ -7,6 +7,8 @@ replaced with random ones, and upsd.users / upsmon.conf stay consistent.
 Run with: python -m unittest discover -s tests -v
 """
 
+import numpy  # noqa: F401  numpy 2 cannot be imported twice in one process; load it before any
+import pandas  # noqa: F401  sys.modules patch below can remove and re-import it
 from contextlib import ExitStack
 import importlib
 import os

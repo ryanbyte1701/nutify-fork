@@ -1110,6 +1110,14 @@ def init_app():
             telegram_bp = create_telegram_blueprint()
             app.register_blueprint(telegram_bp)
             
+            # Browser push notifications (#213)
+            try:
+                from core.extranotifs.webpush.routes import api_webpush
+                if api_webpush.name not in app.blueprints:
+                    app.register_blueprint(api_webpush)
+            except Exception as webpush_error:
+                logger.error(f"Web Push routes not registered: {webpush_error}")
+
             # Initialize Webhook model
             logger.info("🌐 Initializing Webhook module...")
             from core.extranotifs.webhook import get_webhook_model

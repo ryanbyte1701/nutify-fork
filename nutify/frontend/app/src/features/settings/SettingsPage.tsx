@@ -26,6 +26,7 @@ import { RenamerSection } from './sections/RenamerSection'
 import { OperationsSection } from './sections/OperationsSection'
 import { AdminSection } from './sections/AdminSection'
 import { AboutSection } from './sections/AboutSection'
+import { AppSection } from './sections/AppSection'
 import { ScriptActionsSection } from './sections/ScriptActionsSection'
 import { AuthenticationSection } from './sections/AuthenticationSection'
 import { ProvisionSection } from './sections/ProvisionSection'
@@ -208,6 +209,17 @@ const SETTINGS_TABS: SettingsTab[] = [
     legacyContentId: 'Admin_tab',
   },
   {
+    id: 'app',
+    label: 'App & Language',
+    icon: 'fa-mobile-alt',
+    group: 'system',
+    scope: 'system',
+    targetAware: true,
+    keywords: 'language translation chinese push notifications browser phone install pwa web app device',
+    legacyDataTab: 'App',
+    legacyContentId: 'App_tab',
+  },
+  {
     id: 'about',
     label: 'About',
     icon: 'fa-info-circle',
@@ -346,6 +358,8 @@ function renderTab(tabId: string) {
       return <AuthenticationSection />
     case 'about':
       return <AboutSection />
+    case 'app':
+      return <AppSection />
     case 'provision':
       return <ProvisionSection />
     case 'scripts':
@@ -386,7 +400,7 @@ export function SettingsPage() {
   const visibleTabs = useMemo(
     () =>
       SETTINGS_TABS.filter((tab) => {
-        if (tab.id === 'about') {
+        if (tab.id === 'about' || tab.id === 'app') {
           return true
         }
         if (tab.id === 'authentication' || tab.id === 'provision') {

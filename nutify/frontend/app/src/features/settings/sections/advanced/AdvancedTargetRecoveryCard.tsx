@@ -18,6 +18,7 @@ import {
   type RecoveryPolicyPayload,
 } from '../../../../lib/api/multiNut'
 import type { AlertState } from './advancedNutHelpers'
+import { confirmAction } from '../../../../i18n/translate'
 
 type Props = {
   targetId: number
@@ -203,7 +204,7 @@ export function AdvancedTargetRecoveryCard({ targetId, targetName, upsName }: Pr
     }
     if (
       policy.action === 'driver_reload' &&
-      !window.confirm(`Ask the NUT server to reload the "${upsName}" driver now? Readings pause for a few seconds.`)
+      !confirmAction(`Ask the NUT server to reload the "${upsName}" driver now? Readings pause for a few seconds.`)
     ) {
       return
     }

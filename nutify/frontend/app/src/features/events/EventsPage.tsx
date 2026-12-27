@@ -21,6 +21,7 @@ import {
   type NotificationPermission,
   type StatsSnapshot,
 } from './helpers'
+import { confirmAction, showAlert } from '../../i18n/translate'
 
 function notify(message: string, type: 'success' | 'error' | 'warning' | 'info') {
   const notifyFn = (window as Window & { notify?: (text: string, level: string, timeout?: number) => void }).notify
@@ -29,7 +30,7 @@ function notify(message: string, type: 'success' | 'error' | 'warning' | 'info')
     return
   }
   if (type === 'error') {
-    window.alert(message)
+    showAlert(message)
   }
 }
 
@@ -168,7 +169,7 @@ export function EventsPage() {
   }
 
   const deleteEvent = async (eventId: number) => {
-    if (!window.confirm('Are you sure you want to delete this event?')) {
+    if (!confirmAction('Are you sure you want to delete this event?')) {
       return
     }
     try {
@@ -219,7 +220,7 @@ export function EventsPage() {
       notify('Select at least one event', 'warning')
       return
     }
-    if (!window.confirm('Are you sure you want to delete the selected events?')) {
+    if (!confirmAction('Are you sure you want to delete the selected events?')) {
       return
     }
     try {
@@ -243,7 +244,7 @@ export function EventsPage() {
   }
 
   const clearAllStats = () => {
-    if (!window.confirm('Are you sure you want to reset the statistics counters?')) {
+    if (!confirmAction('Are you sure you want to reset the statistics counters?')) {
       return
     }
     setStats({

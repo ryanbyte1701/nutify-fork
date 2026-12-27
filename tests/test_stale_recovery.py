@@ -9,6 +9,7 @@ from contextlib import ExitStack
 from datetime import datetime, timedelta, timezone
 import importlib
 import json
+import os
 import logging
 from pathlib import Path
 import subprocess
@@ -343,7 +344,8 @@ class DriverReloadTests(StaleRecoveryTestBase):
 
         def runner(cmd, **kwargs):
             calls.append(list(cmd))
-            self.stdin_inputs.append(kwargs.get('input'))
+            stdin = kwargs.get('stdin')
+            self.stdin_inputs.append(os.read(stdin, 1024).decode() if isinstance(stdin, int) and stdin >= 0 else None)
             self.assertIn('timeout', kwargs)
             if '-l' in cmd:
                 return completed(cmd, 0, listing)

@@ -385,3 +385,35 @@
     transform-origin: top left;
   }
 }
+
+/* Chart export menu (#190): ApexCharts hardcodes a white menu, unreadable in dark mode. */
+.apexcharts-canvas .apexcharts-menu {
+  color: var(--text-primary);
+  background: var(--md-sys-color-surface-container, var(--bg-secondary, #1e293b));
+  border-color: var(--border-color, rgba(148, 163, 184, 0.3));
+}
+.apexcharts-canvas .apexcharts-menu .apexcharts-menu-item:hover {
+  color: var(--text-primary);
+  background: var(--hover-bg, rgba(148, 163, 184, 0.16));
+}
+/* The chart background exists only for exported images; on screen the card shows through. */
+.apexcharts-canvas,
+.apexcharts-canvas .apexcharts-svg {
+  background: transparent !important;
+}
+
+/* Settings > App & Language */
+.settings_app_actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+.settings_app_state { flex: 1 1 240px; color: var(--text-primary); }
+.settings_app_note { color: var(--text-secondary); font-size: 0.9rem; margin: 8px 0; }
+.settings_app_subhead { font-size: 1rem; font-weight: 600; margin: 20px 0 8px; color: var(--text-primary); }
+.settings_app_events { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px 16px; }
+.settings_app_event { display: flex; gap: 8px; align-items: center; color: var(--text-primary); min-height: 32px; }
+.settings_app_event input { width: 18px; height: 18px; flex: none; }
+.settings_app_devices { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.settings_app_devices li { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center;
+  padding: 10px 12px; border: 1px solid var(--border-color, rgba(148, 163, 184, 0.3)); border-radius: 10px; }
+.settings_app_device_actions { display: flex; gap: 6px; }
+.settings_app_muted { color: var(--text-secondary); font-size: 0.85rem; }
+.settings_app_badge { margin-left: 8px; font-size: 0.75rem; padding: 2px 8px; border-radius: 999px;
+  background: var(--accent-soft, rgba(37, 125, 224, 0.15)); color: var(--text-primary); }

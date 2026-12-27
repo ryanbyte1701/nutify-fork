@@ -116,6 +116,27 @@ def get_ups_monitor_config() -> Tuple[str, str]:
         logger.error(f"Error reading UPS monitor configuration: {str(e)}")
         return None, None
 
+_UPSD_PASSWORD_RE = re.compile(
+    r"""^\s*password\s*=\s*(?:"((?:[^"\\]|\\.)*)"|'([^']*)'|([^\s#"']+))""",
+    re.IGNORECASE | re.MULTILINE,
+)
+
+
+def parse_upsd_password(config_block: str) -> Optional[str]:
+    """Return the password of one upsd.users user block, quoted or not, else None.
+
+    ``password = secret`` (no quotes) is valid NUT syntax; reading only
+    ``"..."`` made commands and variable changes fail with an access error
+    for such users.
+    """
+    match = _UPSD_PASSWORD_RE.search(str(config_block or ''))
+    if not match:
+        return None
+    if match.group(1) is not None:
+        return re.sub(r'\\(.)', r'\1', match.group(1))
+    return match.group(2) if match.group(2) is not None else match.group(3)
+
+
 def get_upsd_users() -> Dict[str, Dict[str, Any]]:
     """
     Read users from upsd.users file
@@ -143,10 +164,8 @@ def get_upsd_users() -> Dict[str, Dict[str, Any]]:
                 'is_monitor': False
             }
             
-            # Extract password
-            password_match = re.search(r'password\s*=\s*"([^"]*)"', config_block)
-            if password_match:
-                users[username]['password'] = password_match.group(1)
+            # Extract password: NUT accepts "quoted", 'quoted' and bare values
+            users[username]['password'] = parse_upsd_password(config_block)
                 
             # Check if admin user (has SET action)
             if re.search(r'actions\s*=.*?SET', config_block):

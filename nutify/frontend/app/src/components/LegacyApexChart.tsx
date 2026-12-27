@@ -6,6 +6,7 @@
 
 import { useEffect, useRef, type CSSProperties } from 'react'
 
+import { translateChartTexts } from '../i18n/chartTexts'
 import { mergeApexThemeOptions, watchChartTheme } from '../lib/charts/theme'
 
 type ApexSeries = unknown[]
@@ -89,7 +90,7 @@ function mergeChartOptions(
   const shouldDisableGrid = !hasExplicitGrid && (chartType === 'line' || chartType === 'area')
 
   const merged: Record<string, unknown> = {
-    ...mergeApexThemeOptions(options),
+    ...translateChartTexts(mergeApexThemeOptions(options)),
     ...(shouldDisableGrid ? { grid: { show: false } } : {}),
     series,
   }

@@ -26,6 +26,7 @@ import {
   type CommandLog,
   type CommandStats,
 } from './helpers'
+import { showAlert } from '../../i18n/translate'
 
 export function UpsCmdPage() {
   const bootstrapTimezone = useAppStore((state) => state.bootstrap?.timezone ?? 'UTC')
@@ -232,7 +233,7 @@ export function UpsCmdPage() {
       await refreshAll()
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Error clearing logs'
-      window.alert(message)
+      showAlert(message)
     } finally {
       setClearModalOpen(false)
     }

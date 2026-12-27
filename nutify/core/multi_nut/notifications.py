@@ -278,6 +278,22 @@ def dispatch_target_event_notifications(
             result['success'] = False
             logger.warning(f"Multi-NUT telegram notification failed for target {target.id}: {exc}")
 
+    # Browser push (#213): independent of the channel choice, but not when this
+    # UPS has notifications off or routed to one channel only. Each event is
+    # enabled per UPS under Settings > App & Language.
+    if scope == 'global':
+        try:
+            from core.extranotifs.webpush import send_event_notification as send_webpush_notification
+
+            push_result = send_webpush_notification(normalized_event, int(target.id), unified_card)
+            if not push_result.get('skipped'):
+                result['results']['webpush'] = push_result
+                if not push_result.get('success'):
+                    result['success'] = False
+        except Exception as exc:
+            result['results']['webpush'] = {'success': False, 'message': str(exc)}
+            logger.warning(f"Multi-NUT web push notification failed for target {target.id}: {exc}")
+
     try:
         compact_results = {
             channel: {

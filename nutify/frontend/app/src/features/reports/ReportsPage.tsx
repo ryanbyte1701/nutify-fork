@@ -35,6 +35,7 @@ import { getMailConfigs } from '../../lib/api/settings'
 import { useAppStore } from '../../store/appStore'
 import { resolveRollingPeriod } from '../../lib/utils/reportPeriods'
 import './reports.css'
+import { confirmAction } from '../../i18n/translate'
 
 type ScheduleRow = {
   id: number
@@ -329,7 +330,7 @@ export function ReportsPage() {
   }
 
   const handleDeleteSchedule = async (scheduleId: number) => {
-    if (!window.confirm('Delete this report schedule?')) return
+    if (!confirmAction('Delete this report schedule?')) return
     setPendingAction(`delete-${scheduleId}`)
     setScheduleMessage(null)
     try {

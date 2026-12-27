@@ -729,6 +729,12 @@ def api_admin_delete_user(user_id):
         
         # Permanently delete user
         if LoginAuth.delete_user(user.username):
+            try:
+                from core.extranotifs.webpush.store import delete_user_devices
+
+                delete_user_devices(user_id)
+            except Exception as push_error:
+                logger.warning(f"🔐 Could not remove push devices of deleted user {user_id}: {push_error}")
             logger.info(f"🔐 Admin deleted user: {user.username}")
             return jsonify({'success': True, 'message': 'User deleted successfully'})
         else:

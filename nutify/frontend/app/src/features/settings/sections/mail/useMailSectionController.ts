@@ -34,6 +34,7 @@ import {
 } from './utils'
 import { validateSaveSchedule, validateSendReportNow, validateTestSchedule } from './validators'
 import { deleteMailConfigById, editMailConfigById } from './configHandlers'
+import { confirmAction } from '../../../../i18n/translate'
 
 export function useMailSectionController() {
   const queryClient = useQueryClient()
@@ -325,7 +326,7 @@ export function useMailSectionController() {
     }
   }
   const handleDeleteConfig = async (configId: number) => {
-    if (!window.confirm('Are you sure you want to delete this email configuration?')) {
+    if (!confirmAction('Are you sure you want to delete this email configuration?')) {
       return
     }
     try {

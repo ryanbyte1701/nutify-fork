@@ -4,6 +4,15 @@ on:
   push:
     branches: [main]
     tags: ["v*"]
+  # Pull requests only build the images (all four Dockerfiles); nothing is
+  # logged in to or published. See the pr-build job.
+  pull_request:
+    paths:
+      - "Dockerfile/**"
+      - "nutify/requirements.txt"
+      - "nutify/frontend/app/package.json"
+      - "nutify/frontend/app/package-lock.json"
+      - ".github/workflows/image.yml"
   workflow_dispatch:
 
 permissions:
@@ -15,7 +24,60 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  pr-build:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux/amd64
+            dockerfile: Dockerfile/Dockerfile.AMD64
+            suffix: amd64
+            timeout: 60
+          - platform: linux/arm64
+            dockerfile: Dockerfile/Dockerfile.RaspberryPi5
+            suffix: arm64
+            timeout: 120
+          - platform: linux/arm64
+            dockerfile: Dockerfile/Dockerfile.MacArm64
+            suffix: macarm64
+            timeout: 120
+          # 32-bit Pi 3/4: Python wheels come from piwheels. If a pinned version
+          # has no armv7 wheel there, pip compiles it under emulation, which is
+          # what this time limit catches.
+          - platform: linux/arm/v7
+            dockerfile: Dockerfile/Dockerfile.RaspberryPi4
+            suffix: armv7
+            timeout: 240
+    timeout-minutes: ${{ matrix.timeout }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130 # v3.7.0
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+      - name: Build ${{ matrix.suffix }} image (not published)
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          platforms: ${{ matrix.platform }}
+          push: false
+          load: ${{ matrix.platform == 'linux/amd64' }}
+          tags: nutify-pr-check:${{ matrix.suffix }}
+          cache-from: type=gha,scope=${{ matrix.suffix }}
+          cache-to: type=gha,mode=max,scope=pr-${{ matrix.suffix }}
+      - name: Smoke test (amd64)
+        if: matrix.platform == 'linux/amd64'
+        run: |
+          docker run --rm --entrypoint python3 nutify-pr-check:amd64 -c \
+            "import authlib, eventlet, flask, matplotlib, numpy, pandas, sqlalchemy; import matplotlib.pyplot; print('python imports ok')"
+          docker run --rm --entrypoint sh nutify-pr-check:amd64 -c \
+            "upsc -V && upscmd -V && upsrw -V && test -x /usr/sbin/upsd && echo nut binaries ok"
+
   build:
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
@@ -57,6 +119,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=${{ matrix.suffix }}
 
   manifest:
+    if: github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-24.04
     steps:

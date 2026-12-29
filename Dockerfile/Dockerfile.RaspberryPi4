@@ -81,7 +81,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
        rm -f /tmp/nut-$NUT_VERSION.tar.gz
 
 # Frontend build stage (React/Vite)
-FROM --platform=$BUILDPLATFORM node:22-trixie-slim AS frontend-builder
+FROM --platform=$BUILDPLATFORM node:26-trixie-slim AS frontend-builder
 WORKDIR /app/nutify/frontend/app
 COPY nutify/frontend/app/package*.json ./
 RUN npm ci --no-audit --no-fund

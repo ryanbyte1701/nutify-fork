@@ -1,5 +1,5 @@
 # Build stage
-FROM python:3.13-slim-trixie AS builder
+FROM python:3.15-slim-trixie AS builder
 
 ENV NUT_VERSION=2.8.5
 # SHA-256 published by NUT for nut-2.8.5.tar.gz; the build stops if the download differs.
@@ -94,7 +94,7 @@ COPY nutify/frontend/app/src ./src
 RUN npm run build
 
 # Final stage
-FROM python:3.13-slim-trixie
+FROM python:3.15-slim-trixie
 
    # Combine all setup commands in a single layer
    # Upgrade first so that every build includes current Debian security fixes

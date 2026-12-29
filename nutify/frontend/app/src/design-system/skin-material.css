@@ -239,6 +239,7 @@
   --chart-grid-color: var(--md-sys-color-outline-variant);
   --chart-tooltip-bg: var(--md-sys-color-inverse-surface);
   --chart-tooltip-text: var(--md-sys-color-inverse-on-surface);
+  --chart-export-bg: var(--md-sys-color-surface-container-low);
 }
 
 /* ------------------------------------------------------------------ */

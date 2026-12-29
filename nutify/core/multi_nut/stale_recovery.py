@@ -637,7 +637,8 @@ def _fallback_credentials(target: Dict[str, object]) -> Tuple[Optional[str], Opt
 def run_driver_reload(target: Dict[str, object], username: Optional[str], password: Optional[str],
                       runner=subprocess.run) -> RecoveryResult:
     """Ask the NUT server to restart the target's driver via upscmd."""
-    from core.upscmd.endpoint import is_valid_command_name, redact_command
+    from core.upscmd.endpoint import is_valid_command_name
+    from core.nut_client_exec import build_client_command, run_nut_client
 
     started = time.monotonic()
     spec = build_target_spec(target['ups_name'], target['host'], target.get('port'))
@@ -671,11 +672,13 @@ def run_driver_reload(target: Dict[str, object], username: Optional[str], passwo
             'and enter it in the recovery settings.'
         ))
 
-    cmd = [_upscmd_bin(), '-u', str(user), '-p', str(pwd), spec, chosen]
-    rendered = redact_command(cmd)
+    # The password goes to upscmd's stdin, never onto its command line.
+    rendered = ' '.join(build_client_command(_upscmd_bin(), [spec, chosen], str(user)))
     logger.info('Stale recovery: running %s (%s)', rendered, source)
     try:
-        result = runner(cmd, capture_output=True, text=True, timeout=UPSCMD_TIMEOUT)
+        result = run_nut_client(
+            _upscmd_bin(), [spec, chosen], str(user), str(pwd), timeout=UPSCMD_TIMEOUT, runner=runner,
+        )
     except subprocess.TimeoutExpired:
         return done(False, f'upscmd timed out after {UPSCMD_TIMEOUT}s', rendered)
     except Exception as exc:

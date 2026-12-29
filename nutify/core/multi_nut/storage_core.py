@@ -710,8 +710,15 @@ def delete_target(target_id: int) -> Dict[str, object]:
     Target, Policy, Data = models()
     Policy.query.filter_by(target_id=target.id).delete(synchronize_session=False)
     Data.query.filter_by(target_id=target.id).delete(synchronize_session=False)
+    # Every other row keyed by this target (settings, rates, events, rollups,
+    # notification channels, credentials...): the id can be reused by SQLite.
+    from .target_purge import forget_target_state, purge_target_rows
+
+    purged = purge_target_rows(db.session, deleted_target_id)
     Target.query.filter_by(id=target.id).delete(synchronize_session=False)
     db.session.commit()
+    if purged:
+        logger.info(f"Deleted target {deleted_target_id}: removed its rows from {', '.join(purged)}")
 
     try:
         from .stale_recovery import delete_target_recovery_data
@@ -719,6 +726,7 @@ def delete_target(target_id: int) -> Dict[str, object]:
         delete_target_recovery_data(deleted_target_id)
     except Exception as exc:
         logger.debug(f"Could not clean stale-recovery data for target {deleted_target_id}: {exc}")
+    forget_target_state(deleted_target_id)
 
     return {'success': True, 'deleted_target_id': deleted_target_id}
 

@@ -188,6 +188,8 @@ if your proxy rewrites the `Host` header.
 | `AUTH_TRUSTED_HEADER` | *(empty)* | Reverse-proxy SSO header with the username (e.g. `Remote-User`); only from `TRUSTED_PROXIES`. Existing Nutify accounts only unless `AUTH_TRUSTED_HEADER_AUTOCREATE=true`. |
 | `AUTH_TRUSTED_HEADER_GROUPS` / `AUTH_TRUSTED_HEADER_ADMIN_GROUP` | *(empty)* | Groups header and the group that maps to administrator (with auto-create). |
 | `PUBLIC_STATUS_API` | `false` | Serve `/api/data/all` without login (dashboard widgets). |
+| `NUTIFY_WEBPUSH_SUBJECT` | fork URL | Contact URL or `mailto:` sent to push services with browser notifications. |
+| `NUTIFY_WEBPUSH_HOSTS` | *(empty)* | Extra push-service host names to accept, comma-separated (Google, Mozilla, Apple and Microsoft are built in). |
 | `NTP_ENABLED` | `true` | Clock-drift monitoring. |
 | `NTP_SERVERS` | `pool.ntp.org,time.cloudflare.com` | Servers to compare against (`host` or `host:port`). |
 | `NTP_CHECK_INTERVAL` | `3600` | Seconds between checks. |

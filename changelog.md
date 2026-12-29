@@ -4,6 +4,27 @@
 
 <!-- Add verified release notes here before preparing a new version. -->
 
+### Security hardening (upstream 0.4.0 review)
+* **NUT passwords are no longer visible in the process list.** UPS Commands, UPS Variables and stale-data recovery passed `-p PASSWORD` to `upscmd`/`upsrw`, where `ps` (or any process sharing the PID namespace) could read it. The password now reaches the client through a pipe on standard input. Concurrent requests no longer risk hanging the web server: subprocess `input=` deadlocks under eventlet, so the pipe is filled before the client starts.
+* UPS commands are limited to the ones the UPS reports (#220).
+* Webhook URLs must be `http://` or `https://`; `file://` and other schemes are refused when saving and when sending.
+* The `upsc` service checks no longer run through a shell.
+* Deleting a UPS removes everything stored under its id: settings, rate schedule, events, readings, notification choices, NUT login. It also clears its in-memory power and communication state. SQLite reuses the id for the next UPS added, which used to inherit it all (a new UPS could start "on battery").
+* `upsd.users` passwords written without quotes (`password = secret`) are read correctly.
+
+### Dependencies and images
+* Report charts are drawn with matplotlib. Plotly and Kaleido (which bundled a headless browser) are gone.
+* Python libraries updated to the versions in upstream 0.4.0: Authlib 1.10, SQLAlchemy 2.1, pandas 3, numpy 2.5, eventlet 0.41, cryptography 51, Flask-Limiter 4, Flask-WTF 1.3, Flask-SocketIO 5.7, requests 2.34, pytz 2026.6, psutil 7.2, email-validator 2.4. `pip-audit` reports one advisory: Pillow CVE-2026-137940 (ImageMath, not used by Nutify, no fixed release yet).
+* ECharts 6.1 (GHSA-fgmj-fm8m-jvvx), React 19.3, Font Awesome 7.3.1. `npm audit`: 0 vulnerabilities.
+* Removed Font Awesome `@font-face` rules that pointed at hashed file names from an old build. After any Font Awesome update they would have left icons blank.
+* Docker images use Debian 13 (trixie) and Python 3.13 on every platform (the Pi 4 image was on 3.11). The NUT source download is checked against its published SHA-256, and apt security updates are applied at build time.
+* CI: Python vulnerability scan (`pip-audit`), tests on Python 3.13 and 3.14, GitHub Actions pinned to commit SHAs, and Dependabot now also watches the Docker base images.
+
+### From upstream 0.4.0
+* **Interface translations** (#209), starting with Simplified Chinese: Settings > App & Language, or follow the browser language. Untranslated text (including fork-only screens) stays in English.
+* **Browser push notifications** (#213): Settings > App & Language > "Turn on for this browser", then choose which events notify for each UPS. Works in desktop browsers, on Android, and on iPhone/iPad from the Home Screen. Needs HTTPS (or localhost). Push is sent when the UPS uses all notification channels, and follows the per-event delay. Payloads are end-to-end encrypted (RFC 8291) and only Google/Mozilla/Apple/Microsoft push services are accepted (`NUTIFY_WEBPUSH_HOSTS` adds others). App icons and manifest updated for installing Nutify as an app.
+* The chart export menu is readable in dark mode, and exported images have a solid background with readable axes (#190).
+
 ### Security
 * **Fixed remote code execution through NUT Manager targets.** `command_path`, `ups_name` and `host` from the target API were passed straight to `subprocess.run`. `POST /api/multi-nut/targets/test` with `command_path=/usr/bin/python3` and an `ups_name` starting with `-c` ran arbitrary Python as the web user, and a saved target re-ran it on every poll. Admin-only with login on; reachable from any LAN address with `AUTH_ENABLED=false`. Only an absolute path to a real `upsc` binary is accepted now (anything else falls back to `UPSC_BIN`), and UPS names and hosts are validated (no leading `-`, no shell or option characters). A saved target that names another program now runs `upsc` instead.
 * New webhooks created through the API verify TLS by default (the UI already did).

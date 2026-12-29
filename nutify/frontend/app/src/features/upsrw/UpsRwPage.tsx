@@ -12,6 +12,7 @@ import { withTarget } from '../../lib/api/client'
 import { getVariableConfig } from '../../lib/api/settings'
 import { useAppStore } from '../../store/appStore'
 import '../../design-system/features-extra.css'
+import { showAlert } from '../../i18n/translate'
 
 type UpsVariable = {
   name: string
@@ -259,7 +260,7 @@ export function UpsRwPage() {
       await refreshAll()
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : 'Error during saving'
-      window.alert(`Error: ${message}`)
+      showAlert(`Error: ${message}`)
     }
   }
 
@@ -280,7 +281,7 @@ export function UpsRwPage() {
       setClearModalOpen(false)
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : 'Error clearing history'
-      window.alert(`Error: ${message}`)
+      showAlert(`Error: ${message}`)
     }
   }
 

@@ -516,6 +516,13 @@ class WebhookNotifier:
         verify_param = True
         
         try:
+            from core.extranotifs.webhook.db import validate_webhook_url
+            validate_webhook_url(self.url)
+        except ValueError as exc:
+            logger.error(f"Webhook not sent: {exc}")
+            return {'success': False, 'message': str(exc), 'error_type': 'invalid_url'}
+
+        try:
             # --- Prepare payload, initial headers, auth, verify param ---
             payload = self._prepare_payload(event_type, event_data or {}, custom_payload)
 

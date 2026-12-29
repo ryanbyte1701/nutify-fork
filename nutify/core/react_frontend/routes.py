@@ -15,6 +15,10 @@ from core.react_frontend.api_catalog import build_api_catalog
 
 api_react_frontend = Blueprint('api_react_frontend', __name__, url_prefix='/api/frontend')
 REACT_DIST_URL_PREFIX = '/frontend-dist'
+# Served from the site root: a service worker only controls pages below its own path.
+WEB_APP_FILES = {
+    'service-worker.js': 'text/javascript',
+}
 
 VALID_SETTINGS_VIEWS = {'target', 'system'}
 
@@ -279,10 +283,29 @@ def frontend_api_catalog():
     )
 
 
+def serve_web_app_file():
+    """Serve root-level web app files (the push service worker) from the Vite build."""
+    file_name = request.path.rsplit('/', 1)[-1]
+    if file_name not in WEB_APP_FILES or not (_react_dist_root() / file_name).is_file():
+        raise NotFound()
+    response = send_from_directory(_react_dist_root(), file_name, mimetype=WEB_APP_FILES[file_name])
+    response.headers['Cache-Control'] = 'no-cache'
+    return response
+
+
 def register_react_frontend_api(app):
     """Register React frontend helper API blueprint."""
     if api_react_frontend.name not in app.blueprints:
         app.register_blueprint(api_react_frontend)
+
+    if 'react_web_app_file' not in app.view_functions:
+        for file_name in WEB_APP_FILES:
+            app.add_url_rule(
+                f'/{file_name}',
+                endpoint='react_web_app_file',
+                view_func=serve_web_app_file,
+                methods=['GET'],
+            )
 
     if 'react_frontend_dist_asset' not in app.view_functions:
         app.add_url_rule(

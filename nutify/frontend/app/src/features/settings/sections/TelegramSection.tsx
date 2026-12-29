@@ -7,6 +7,7 @@
 import { testTelegramConfig } from '../../../lib/api/settings'
 import { LegacyNotificationGrid } from './shared/LegacyNotificationGrid'
 import { useTelegramSectionController } from './telegram/useTelegramSectionController'
+import { confirmAction } from '../../../i18n/translate'
 
 type TelegramSectionProps = {
   showProviderConfig?: boolean
@@ -258,7 +259,7 @@ export function TelegramSection({
                     type="button"
                     className="options_btn options_btn_secondary"
                     onClick={() => {
-                      if (window.confirm('Are you sure you want to delete this Telegram configuration?')) {
+                      if (confirmAction('Are you sure you want to delete this Telegram configuration?')) {
                         deleteMutation.mutate(config.id)
                       }
                     }}

@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { setupDefaults } from '../setupDefaults'
+import { confirmAction } from '../../../../i18n/translate'
 
 export function registerPreviewEditorRuntime(ctx) {
   const { elements, state } = ctx
@@ -39,7 +40,7 @@ export function registerPreviewEditorRuntime(ctx) {
   ctx.actions.toggleEditor = function toggleEditor() {
     ctx.actions.initializeEditor()
     if (state.editor.isActive) {
-      if (ctx.actions.hasEditorChanges() && !window.confirm('You have unsaved changes. Are you sure you want to close the editor without saving?')) {
+      if (ctx.actions.hasEditorChanges() && !confirmAction('You have unsaved changes. Are you sure you want to close the editor without saving?')) {
         return
       }
       elements.configEditorContainer.classList.add('hidden')

@@ -33,6 +33,7 @@ import {
 } from './adminSectionShared'
 import { AdminActionModal, type DynamicModalState } from './admin/AdminActionModal'
 import { AdminPermissionModals } from './admin/AdminPermissionModals'
+import { confirmAction } from '../../../i18n/translate'
 
 export function AdminSection() {
   const queryClient = useQueryClient()
@@ -175,7 +176,7 @@ export function AdminSection() {
 
   const handleDeleteUser = async (user: (typeof users)[number]) => {
     if (user.id === 1 || user.id === Number(currentUser?.id)) return
-    if (!window.confirm(`Are you sure you want to delete user "${user.username}"?`)) return
+    if (!confirmAction(`Are you sure you want to delete user "${user.username}"?`)) return
     await withBusy(`delete:${user.id}`, async () => {
       try {
         await deleteAdminUser(user.id)

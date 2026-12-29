@@ -113,9 +113,10 @@ def check_service_status(service_name):
                     # Check if we can get UPS data, which means drivers are working
                     ups_name, ups_host = get_ups_monitor_config()
                     if ups_name and ups_host:
-                        test_cmd = f"{UPSC_BIN} {ups_name}@{ups_host}"
+                        # Argument list, no shell: the UPS name and host come from upsmon.conf.
+                        test_cmd = [UPSC_BIN, f"{ups_name}@{ups_host}"]
                         try:
-                            test_result = subprocess.run(test_cmd, shell=True, capture_output=True, text=True, timeout=3)
+                            test_result = subprocess.run(test_cmd, capture_output=True, text=True, timeout=3)
                             if test_result.returncode == 0 and test_result.stdout.strip():
                                 logger.debug(f"upsdrvctl considered running because upsd is running and data is available")
                                 return True
@@ -400,15 +401,15 @@ def test_ups_connection(ups_name, ups_host):
         logger.info(f"🔌 Testing UPS connection to {ups_spec}")
         system_logger.info(f"🔌 Testing UPS connection to {ups_spec}")
         
-        command = f"{UPSC_BIN} {ups_spec}"
-        system_logger.info(f"📋 Executing command: {command}")
+        # Argument list, no shell: the UPS name and host come from upsmon.conf.
+        command = [UPSC_BIN, ups_spec]
+        system_logger.info(f"📋 Executing command: {' '.join(command)}")
         logger.info(f"⏱️ Waiting for response from UPS at {ups_host}...")
         
         start_time = time.time()
         system_logger.info(f"⏱️ Starting upsc test at {time.strftime('%H:%M:%S')}")
         result = subprocess.run(
-            command, 
-            shell=True, 
+            command,
             capture_output=True,
             text=True,
             timeout=10

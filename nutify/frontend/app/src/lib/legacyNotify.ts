@@ -4,6 +4,8 @@
  * Frontend module used by Nutify React UI flows and state management.
  */
 
+import { t } from '../i18n/translate'
+
 type NotificationType = 'info' | 'success' | 'error' | 'warning'
 
 type NotifyFn = (message: string, type?: NotificationType, duration?: number | boolean) => HTMLDivElement | null
@@ -186,7 +188,7 @@ function notify(message: string, type: NotificationType = 'info', duration?: num
   const icon = document.createElement('i')
   icon.className = `fas ${getIconClass(type)}`
   const text = document.createElement('span')
-  text.textContent = String(message ?? '')
+  text.textContent = t(String(message ?? ''))
   notification.append(icon, text)
 
   const container = getNotificationContainer()

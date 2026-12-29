@@ -15,6 +15,8 @@ export type ChartTheme = {
   gridColor: string
   tooltipBackground: string
   tooltipTextColor: string
+  /** Solid background baked into exported PNG/SVG images (#190); transparent on screen. */
+  exportBackground: string
 }
 
 export type ChartJsThemeTarget = {
@@ -96,6 +98,7 @@ export function resolveChartTheme(): ChartTheme {
       gridColor: 'rgba(255, 255, 255, 0.08)',
       tooltipBackground: 'rgba(15, 23, 42, 0.92)',
       tooltipTextColor: '#ffffff',
+      exportBackground: '#0f172a',
     }
   }
 
@@ -111,6 +114,7 @@ export function resolveChartTheme(): ChartTheme {
       gridColor: readCssVar(style, '--chart-grid-color', 'rgba(15, 23, 42, 0.12)'),
       tooltipBackground: readCssVar(style, '--chart-tooltip-bg', 'rgba(255, 255, 255, 0.96)'),
       tooltipTextColor: readCssVar(style, '--chart-tooltip-text', readCssVar(style, '--text-primary', '#0f172a')),
+      exportBackground: readCssVar(style, '--chart-export-bg', '#ffffff'),
     }
   }
 
@@ -121,6 +125,7 @@ export function resolveChartTheme(): ChartTheme {
     gridColor: readCssVar(style, '--chart-grid-color', 'rgba(255, 255, 255, 0.08)'),
     tooltipBackground: readCssVar(style, '--chart-tooltip-bg', 'rgba(15, 23, 42, 0.92)'),
     tooltipTextColor: readCssVar(style, '--chart-tooltip-text', '#ffffff'),
+    exportBackground: readCssVar(style, '--chart-export-bg', '#0f172a'),
   }
 }
 
@@ -154,6 +159,9 @@ export function mergeApexThemeOptions(options: Record<string, unknown>): Record<
   return {
     ...options,
     chart: {
+      // Exported images get a solid background so axes and legend stay readable;
+      // CSS keeps the on-screen chart transparent over its card.
+      background: theme.exportBackground,
       ...chartConfig,
       foreColor,
     },

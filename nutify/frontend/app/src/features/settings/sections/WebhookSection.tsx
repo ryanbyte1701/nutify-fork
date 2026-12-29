@@ -7,6 +7,7 @@
 import { testWebhookConfig } from '../../../lib/api/settings'
 import { LegacyNotificationGrid } from './shared/LegacyNotificationGrid'
 import { useWebhookSectionController } from './webhook/useWebhookSectionController'
+import { confirmAction } from '../../../i18n/translate'
 
 type WebhookSectionProps = {
   showProviderConfig?: boolean
@@ -380,7 +381,7 @@ export function WebhookSection({
                     type="button"
                     className="options_btn options_btn_secondary"
                     onClick={() => {
-                      if (window.confirm('Are you sure you want to delete this webhook configuration?')) {
+                      if (confirmAction('Are you sure you want to delete this webhook configuration?')) {
                         deleteMutation.mutate(config.id)
                       }
                     }}

@@ -56,6 +56,7 @@ import { AdvancedDiagnosticsPanel } from './advanced/AdvancedDiagnosticsPanel'
 import { AdvancedManagerPanel } from './advanced/AdvancedManagerPanel'
 import { AdvancedPrimaryPanel } from './advanced/AdvancedPrimaryPanel'
 import { NtpClockCard } from './advanced/NtpClockCard'
+import { confirmAction } from '../../../i18n/translate'
 
 type SectionKey = 'primary' | 'fleet' | 'diagnostics' | 'clock'
 
@@ -315,7 +316,7 @@ export function AdvancedNutSection() {
   }
 
   const onDeleteTarget = async (targetId: number, targetName: string) => {
-    if (!window.confirm(`Delete target "${targetName}"? Stored snapshots for this target will also be removed.`)) {
+    if (!confirmAction(`Delete target "${targetName}"? Stored snapshots for this target will also be removed.`)) {
       return
     }
     await deleteTarget(targetId)

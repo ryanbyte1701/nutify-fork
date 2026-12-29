@@ -7,6 +7,7 @@
 import { testNtfyConfig } from '../../../lib/api/settings'
 import { LegacyNotificationGrid } from './shared/LegacyNotificationGrid'
 import { useNtfySectionController } from './ntfy/useNtfySectionController'
+import { confirmAction } from '../../../i18n/translate'
 
 type NtfySectionProps = {
   showProviderConfig?: boolean
@@ -321,7 +322,7 @@ export function NtfySection({
                     type="button"
                     className="options_btn options_btn_secondary"
                     onClick={() => {
-                      if (window.confirm('Are you sure you want to delete this Ntfy configuration?')) {
+                      if (confirmAction('Are you sure you want to delete this Ntfy configuration?')) {
                         deleteMutation.mutate(config.id)
                       }
                     }}

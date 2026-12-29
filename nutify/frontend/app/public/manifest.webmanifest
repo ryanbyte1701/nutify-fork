@@ -2,12 +2,15 @@
   "name": "Nutify",
   "short_name": "Nutify",
   "description": "UPS monitoring dashboard",
+  "id": "/",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "background_color": "#07111b",
   "theme_color": "#0f1a27",
   "icons": [
-    { "src": "/Nutify-Logo.png", "sizes": "any", "type": "image/png", "purpose": "any" }
+    { "src": "/frontend-dist/app-icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/frontend-dist/app-icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/frontend-dist/app-icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

@@ -9,6 +9,7 @@ from contextlib import ExitStack
 from datetime import datetime, timedelta, timezone
 import importlib
 import json
+import os
 import logging
 from pathlib import Path
 import subprocess
@@ -339,9 +340,12 @@ class StaleTrackerTests(StaleRecoveryTestBase):
 class DriverReloadTests(StaleRecoveryTestBase):
     def runner_for(self, listing, reload_rc=0, reload_out='OK\n', reload_err=''):
         calls = []
+        self.stdin_inputs = []
 
         def runner(cmd, **kwargs):
             calls.append(list(cmd))
+            stdin = kwargs.get('stdin')
+            self.stdin_inputs.append(os.read(stdin, 1024).decode() if isinstance(stdin, int) and stdin >= 0 else None)
             self.assertIn('timeout', kwargs)
             if '-l' in cmd:
                 return completed(cmd, 0, listing)
@@ -355,8 +359,11 @@ class DriverReloadTests(StaleRecoveryTestBase):
             result = self.sr.run_driver_reload(self.target, 'nutify', 'p@ss-word', runner=runner)
         self.assertTrue(result.success, result.detail)
         self.assertEqual(calls[0], ['upscmd', '-l', 'GameRoom@gr-ups-nut'])
-        self.assertEqual(calls[1], ['upscmd', '-u', 'nutify', '-p', 'p@ss-word', 'GameRoom@gr-ups-nut', 'driver.reload-or-exit'])
-        self.assertEqual(result.command, 'upscmd -u nutify -p ****** GameRoom@gr-ups-nut driver.reload-or-exit')
+        # The password is sent on stdin, never on the command line (ps would show it).
+        self.assertEqual(calls[1], ['upscmd', '-u', 'nutify', 'GameRoom@gr-ups-nut', 'driver.reload-or-exit'])
+        self.assertEqual(self.stdin_inputs[1], 'p@ss-word\n')
+        self.assertNotIn('p@ss-word', ' '.join(calls[1]))
+        self.assertEqual(result.command, 'upscmd -u nutify GameRoom@gr-ups-nut driver.reload-or-exit')
         self.assertNotIn('p@ss-word', '\n'.join(logs.output))
         self.assertNotIn('p@ss-word', json.dumps(result.to_dict()))
 

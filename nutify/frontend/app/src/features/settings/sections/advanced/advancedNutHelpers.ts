@@ -5,6 +5,7 @@
  */
 
 import type { MultiNutTarget, MultiNutTargetPayload } from '../../../../lib/api/multiNut'
+import { confirmAction } from '../../../../i18n/translate'
 
 export type Tone = 'success' | 'danger' | 'info'
 
@@ -424,7 +425,7 @@ export async function validateTargetLocationBeforeSave(
     const confirmMessage = validationUnavailable
       ? 'Location validation service is currently unavailable. Do you want to save this target anyway?'
       : `Location "${payload.location || 'provided address'}" was not found. Do you want to save this target anyway?`
-    const shouldContinue = window.confirm(confirmMessage)
+    const shouldContinue = confirmAction(confirmMessage)
     if (!shouldContinue) {
       return { confirmed: false, found: false, validationUnavailable, target }
     }
@@ -441,7 +442,7 @@ export async function validateTargetLocationBeforeSave(
     }
   } catch (error) {
     const message = error instanceof Error ? error.message : 'unknown error'
-    const shouldContinue = window.confirm(
+    const shouldContinue = confirmAction(
       `Unable to validate location right now (${message}). Do you want to save this target anyway?`,
     )
     if (!shouldContinue) {
